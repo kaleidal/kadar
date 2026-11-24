@@ -22,18 +22,23 @@ export const commands = {
 		trim?: Trim | null,
 	}, options?: CallOptions) => invoke<null>("library.setTrim", params, options),
 	settingsGet: (options?: CallOptions) => invoke<Settings>("settings.get", {}, options),
+	settingsSaveShortcut: (options?: CallOptions) => invoke<SaveShortcut>("settings.saveShortcut", {}, options),
 	settingsSet: (params: {
 		capture: Capture,
 		replaySeconds: number,
 		framerate: number,
+		quality: Quality,
 		microphone: boolean,
 		startAtLogin: boolean,
+		saveShortcut: Hotkey,
+		storageLimit: number | null,
 	}, options?: CallOptions) => invoke<Settings>("settings.set", params, options),
 };
 
 export const events = {
 	clipperSaved: (callback: (payload: Clip) => void) => listen<Clip>("clipper.saved", callback),
 	clipperState: (callback: (payload: ClipperState) => void) => listen<ClipperState>("clipper.state", callback),
+	libraryPruned: (callback: (payload: string[]) => void) => listen<string[]>("library.pruned", callback),
 };
 
 export type Capture = "games" | "always";
@@ -67,17 +72,35 @@ export type GameInfo = {
 	logo: string | null,
 };
 
+export type Hotkey = {
+	ctrl: boolean,
+	alt: boolean,
+	shift: boolean,
+	meta: boolean,
+	key: string,
+};
+
 export type Library = {
 	folder: string,
 	clips: Clip[],
+};
+
+export type Quality = "compact" | "balanced" | "best";
+
+export type SaveShortcut = {
+	registered: Hotkey,
+	desktopManaged: boolean,
 };
 
 export type Settings = {
 	capture: Capture,
 	replaySeconds: number,
 	framerate: number,
+	quality: Quality,
 	microphone: boolean,
 	startAtLogin: boolean,
+	saveShortcut: Hotkey,
+	storageLimit: number | null,
 };
 
 export type Trim = {

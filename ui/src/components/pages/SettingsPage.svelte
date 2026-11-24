@@ -1,20 +1,28 @@
 <script lang="ts">
   import { shell } from "@lantharos/sabine";
   import { clipper } from "../../lib/clipper.svelte";
+  import { same } from "../../lib/hotkey";
   import { library } from "../../lib/library.svelte";
+  import HotkeyField from "../settings/HotkeyField.svelte";
   import Row from "../settings/Row.svelte";
   import Segmented from "../settings/Segmented.svelte";
   import Switch from "../settings/Switch.svelte";
   import PageHeader from "./PageHeader.svelte";
 
   const settings = $derived(clipper.settings);
+  const shortcutHint = $derived.by(() => {
+    const shortcut = clipper.shortcut;
+    if (!settings || !shortcut) return undefined;
+    if (!same(settings.saveShortcut, shortcut.registered)) return "Takes effect the next time Kadar starts";
+    return shortcut.desktopManaged ? "Your desktop's shortcut settings can override it" : undefined;
+  });
 </script>
 
 <div class="scrollbar-thin h-full overflow-y-auto pr-8 pb-10 pl-4">
   <PageHeader title="Settings" />
   {#if settings}
     <div class="mt-5 max-w-[720px]">
-      <Row label="Record" hint="Nothing is written to disk until you press F8">
+      <Row label="Record" hint="Nothing is written to disk until you press {clipper.saveKey}">
         <Segmented
           label="Record"
           value={settings.capture}
@@ -50,14 +58,40 @@
           onchange={(framerate) => clipper.configure({ framerate })}
         />
       </Row>
+      <Row label="Quality">
+        <Segmented
+          label="Quality"
+          value={settings.quality}
+          options={[
+            { value: "compact", label: "Smaller" },
+            { value: "balanced", label: "Balanced" },
+            { value: "best", label: "Sharper" },
+          ]}
+          onchange={(quality) => clipper.configure({ quality })}
+        />
+      </Row>
       <Row label="Microphone" hint="Recorded on its own track, so you can mute it later">
         <Switch label="Microphone" checked={settings.microphone} onchange={(microphone) => clipper.configure({ microphone })} />
       </Row>
       <Row label="Start with your computer">
         <Switch label="Start with your computer" checked={settings.startAtLogin} onchange={(startAtLogin) => clipper.configure({ startAtLogin })} />
       </Row>
-      <Row label="Save clip">
-        <kbd class="rounded-lg bg-coal px-3 py-1.5 font-sans text-[13px] font-medium shadow-[inset_0_-2px_0_0_var(--color-ink)]">F8</kbd>
+      <Row label="Save clip" hint={shortcutHint}>
+        <HotkeyField label="Save clip" value={settings.saveShortcut} onchange={(saveShortcut) => clipper.configure({ saveShortcut })} />
+      </Row>
+      <Row label="Storage limit" hint="The oldest clips you haven't trimmed or renamed go to the trash">
+        <Segmented
+          label="Storage limit"
+          value={settings.storageLimit ?? 0}
+          options={[
+            { value: 0, label: "Off" },
+            { value: 10, label: "10 GB" },
+            { value: 25, label: "25 GB" },
+            { value: 50, label: "50 GB" },
+            { value: 100, label: "100 GB" },
+          ]}
+          onchange={(limit) => clipper.configure({ storageLimit: limit || null })}
+        />
       </Row>
       <Row label="Clips folder" hint={library.folder}>
         <button

@@ -16,7 +16,7 @@ use std::{
 
 use anyhow::Result;
 
-use super::{Packet, Settings};
+use super::{Packet, Quality, Settings};
 use api::{Api, call, extended_struct_version, struct_version};
 use session::Session;
 
@@ -80,10 +80,11 @@ impl Encoder {
         surfaces: &[Surface],
         size: (u32, u32),
         framerate: u32,
+        quality: Quality,
         sink: impl FnMut(Packet) + Send + 'static,
     ) -> Result<Self> {
         let session = Session::open(Api::load()?, device)?;
-        let settings = Settings::new(session.codec()?, size.0, size.1, framerate);
+        let settings = Settings::new(session.codec()?, size.0, size.1, framerate, quality);
         session.initialize(&settings)?;
         let session = Arc::new(session);
         let slots = surfaces

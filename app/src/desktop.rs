@@ -1,12 +1,54 @@
+use std::sync::OnceLock;
+
 use sabine::{
     AutostartEntry, GlobalShortcutActivation, GlobalShortcutRegistration, PlatformEvent, Shortcut,
-    SingleInstancePolicy, TrayActivation, TrayMenuItem, prelude::*, resource_path,
+    ShortcutModifiers, SingleInstancePolicy, TrayActivation, TrayMenuItem, prelude::*,
+    resource_path,
 };
+use serde::Serialize;
+use specta::Type;
 
-use crate::{clipper, settings};
+use crate::{
+    clipper,
+    settings::{self, Hotkey},
+};
 
 pub const BACKGROUND: &str = "--background";
 const SAVE_CLIP: &str = "save-clip";
+
+static REGISTERED: OnceLock<Hotkey> = OnceLock::new();
+
+#[derive(Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveShortcut {
+    registered: Hotkey,
+    desktop_managed: bool,
+}
+
+pub fn registered() -> &'static Hotkey {
+    REGISTERED
+        .get()
+        .expect("the shortcut registers with the window")
+}
+
+pub fn save_shortcut(_: clipper::Request) -> Result<SaveShortcut, BridgeError> {
+    Ok(SaveShortcut {
+        registered: registered().clone(),
+        desktop_managed: cfg!(target_os = "linux"),
+    })
+}
+
+fn shortcut(hotkey: &Hotkey) -> Shortcut {
+    Shortcut {
+        modifiers: ShortcutModifiers {
+            ctrl: hotkey.ctrl,
+            alt: hotkey.alt,
+            shift: hotkey.shift,
+            meta: hotkey.meta,
+        },
+        key: hotkey.key.clone(),
+    }
+}
 
 pub fn integrate(window: SabineWindow) -> SabineResult<SabineWindow> {
     let executable = std::env::current_exe().map_err(|error| SabineError::CreationFailed {
@@ -33,7 +75,7 @@ pub fn integrate(window: SabineWindow) -> SabineResult<SabineWindow> {
         })
         .global_shortcut(GlobalShortcutRegistration {
             id: SAVE_CLIP.into(),
-            shortcut: Shortcut::new("F8"),
+            shortcut: shortcut(REGISTERED.get_or_init(|| settings::current().save_shortcut)),
             action: SAVE_CLIP.into(),
             description: Some("Save a clip".into()),
         })

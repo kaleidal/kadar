@@ -43,6 +43,7 @@ impl Session {
         let capture = capture::Capture {
             screen: source,
             framerate: settings.framerate,
+            quality: settings.quality,
             microphone: settings.microphone,
             replay,
             snapshots: snapshot_requests,

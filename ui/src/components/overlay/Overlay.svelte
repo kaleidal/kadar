@@ -5,7 +5,7 @@
 
   const VISIBLE = 2800;
 
-  let { notice, game }: { notice: "recording" | "saved"; game: string } = $props();
+  let { notice, game, saveKey }: { notice: "recording" | "saved"; game: string; saveKey: string } = $props();
 
   let phase = $state<"hidden" | "in" | "out">("hidden");
 
@@ -35,7 +35,7 @@
         <span class="detail">{game}</span>
       {:else}
         <span class="title flex items-center gap-1.5">
-          Press <kbd>F8</kbd> to clip
+          Press <kbd>{saveKey}</kbd> to clip
         </span>
         <span class="detail">{game}</span>
       {/if}

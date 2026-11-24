@@ -77,6 +77,7 @@ impl Session {
         let pipeline = Arc::new(Mutex::new(Pipeline::new(
             gpu,
             settings.framerate,
+            settings.quality,
             replay.clone(),
         )?));
         let clips = Clips {

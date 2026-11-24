@@ -33,8 +33,10 @@ fn main() {
                 .bridge_typed_async("clipper.retry", clipper::retry)
                 .bridge_typed("settings.get", clipper::settings)
                 .bridge_typed_async("settings.set", clipper::configure)
+                .bridge_typed("settings.saveShortcut", desktop::save_shortcut)
                 .bridge_event(&clipper::STATE)
-                .bridge_event(&clipper::SAVED);
+                .bridge_event(&clipper::SAVED)
+                .bridge_event(&library::PRUNED);
             Ok(window)
         },
         |process| {

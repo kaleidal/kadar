@@ -1,19 +1,27 @@
 import { app } from "@lantharos/sabine";
-import { commands, events, type ClipperState, type Settings } from "../bindings";
+import { commands, events, type ClipperState, type SaveShortcut, type Settings } from "../bindings";
+import { label } from "./hotkey";
 import { report } from "./report.svelte";
 
 class Clipper {
   state = $state<ClipperState>({ recording: false, paused: false, game: null, error: null });
   settings = $state<Settings | null>(null);
+  shortcut = $state<SaveShortcut | null>(null);
+  saveKey = $derived(this.shortcut ? label(this.shortcut.registered) : "");
 
   constructor() {
     events.clipperState((state) => (this.state = state));
   }
 
   async load() {
-    const [state, settings] = await Promise.all([commands.clipperState(), commands.settingsGet()]);
+    const [state, settings, shortcut] = await Promise.all([
+      commands.clipperState(),
+      commands.settingsGet(),
+      commands.settingsSaveShortcut(),
+    ]);
     this.state = state;
     this.settings = settings;
+    this.shortcut = shortcut;
   }
 
   async save() {

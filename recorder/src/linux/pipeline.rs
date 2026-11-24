@@ -10,7 +10,10 @@ use anyhow::Result;
 use super::gpu::{self, Blit, Buffer, Cuda, Dmabuf, Egl, Image, Texture};
 use crate::{
     clip::Thumbnail,
-    encode::nvenc::{Device, Encoder, SLOTS, Surface},
+    encode::{
+        Quality,
+        nvenc::{Device, Encoder, SLOTS, Surface},
+    },
     replay::Replay,
 };
 
@@ -43,6 +46,7 @@ pub struct Pipeline {
     egl: Egl,
     cuda: Cuda,
     framerate: u32,
+    quality: Quality,
     replay: Arc<Mutex<Replay>>,
     target: Option<Target>,
     images: HashMap<usize, Image>,
@@ -50,13 +54,19 @@ pub struct Pipeline {
 }
 
 impl Pipeline {
-    pub fn new(framerate: u32, replay: Arc<Mutex<Replay>>, epoch: Instant) -> Result<Self> {
+    pub fn new(
+        framerate: u32,
+        quality: Quality,
+        replay: Arc<Mutex<Replay>>,
+        epoch: Instant,
+    ) -> Result<Self> {
         let egl = Egl::open()?;
         let cuda = Cuda::for_current_gl_context()?;
         Ok(Self {
             egl,
             cuda,
             framerate,
+            quality,
             replay,
             target: None,
             images: HashMap::new(),
@@ -96,6 +106,7 @@ impl Pipeline {
             &surfaces,
             (format.width, format.height),
             self.framerate,
+            self.quality,
             move |packet| {
                 replay
                     .lock()

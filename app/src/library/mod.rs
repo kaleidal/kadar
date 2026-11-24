@@ -1,5 +1,6 @@
 mod probe;
 mod sidecar;
+mod storage;
 
 use std::{
     fs,
@@ -7,13 +8,15 @@ use std::{
     time::UNIX_EPOCH,
 };
 
-use sabine::prelude::*;
+use sabine::{BridgeEvent, prelude::*};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::games::{self, Game, GameInfo};
 
 const EXTENSION: &str = "mp4";
+
+pub const PRUNED: BridgeEvent<Vec<String>> = BridgeEvent::new("library.pruned");
 
 #[derive(Clone, Copy, Serialize, Deserialize, Type)]
 pub struct Trim {
@@ -130,6 +133,19 @@ pub fn set_trim(request: SetTrim) -> Result<(), BridgeError> {
         ..sidecar::notes(&path)
     };
     sidecar::write_notes(&path, &notes).map_err(|error| failed("Couldn't save the trim", error))
+}
+
+pub fn prune(limit_gigabytes: u32) -> Result<Vec<String>, BridgeError> {
+    let folder = folder()?;
+    if !folder.is_dir() {
+        return Ok(Vec::new());
+    }
+    let removed = storage::prune(&folder, limit_gigabytes)
+        .map_err(|error| failed("Couldn't move old clips to the trash", error))?;
+    Ok(removed
+        .into_iter()
+        .map(|path| path.to_string_lossy().into_owned())
+        .collect())
 }
 
 pub fn tag(path: &Path, game: Option<Game>) -> Result<(), BridgeError> {

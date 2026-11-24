@@ -39,7 +39,7 @@
       </div>
     </div>
     {#if entry.clips.length === 0}
-      <p class="mt-10 text-[15px] text-dust">Press F8 while you play to save the last minute.</p>
+      <p class="mt-10 text-[15px] text-dust">Press {clipper.saveKey} while you play to save the last minute.</p>
     {:else}
       <ClipGrid clips={entry.clips} showGame={false} />
     {/if}
