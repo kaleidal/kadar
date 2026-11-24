@@ -13,14 +13,44 @@ pub enum Capture {
     Always,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Quality {
+    Compact,
+    Balanced,
+    Best,
+}
+
+impl From<Quality> for kadar_recorder::Quality {
+    fn from(quality: Quality) -> Self {
+        match quality {
+            Quality::Compact => Self::Compact,
+            Quality::Balanced => Self::Balanced,
+            Quality::Best => Self::Best,
+        }
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct Hotkey {
+    pub ctrl: bool,
+    pub alt: bool,
+    pub shift: bool,
+    pub meta: bool,
+    pub key: String,
+}
+
 #[derive(Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub capture: Capture,
     pub replay_seconds: u32,
     pub framerate: u32,
+    pub quality: Quality,
     pub microphone: bool,
     pub start_at_login: bool,
+    pub save_shortcut: Hotkey,
+    pub storage_limit: Option<u32>,
 }
 
 impl Default for Settings {
@@ -29,18 +59,28 @@ impl Default for Settings {
             capture: Capture::Games,
             replay_seconds: 60,
             framerate: 60,
+            quality: Quality::Balanced,
             microphone: true,
             start_at_login: true,
+            save_shortcut: Hotkey {
+                ctrl: false,
+                alt: false,
+                shift: false,
+                meta: false,
+                key: "F8".into(),
+            },
+            storage_limit: None,
         }
     }
 }
 
 impl Settings {
-    pub fn with_start_at_login(self, start_at_login: bool) -> Self {
-        Self {
-            start_at_login,
-            ..self
-        }
+    pub fn records_like(&self, other: &Self) -> bool {
+        self.capture == other.capture
+            && self.replay_seconds == other.replay_seconds
+            && self.framerate == other.framerate
+            && self.quality == other.quality
+            && self.microphone == other.microphone
     }
 }
 

@@ -98,6 +98,19 @@ pub fn save_in_background() {
     });
 }
 
+pub fn prune_in_background() {
+    let Some(limit) = settings::current().storage_limit else {
+        return;
+    };
+    sabine::async_runtime().spawn_blocking(move || match library::prune(limit) {
+        Ok(removed) if !removed.is_empty() => {
+            clipper().events.send(&library::PRUNED, &removed);
+        }
+        Ok(_) => {}
+        Err(error) => eprintln!("{}", error.message),
+    });
+}
+
 pub fn pause_in_background(paused: bool) {
     sabine::async_runtime().spawn(async move { set_paused(Pause { paused }).await });
 }
@@ -125,8 +138,11 @@ pub async fn set_paused(request: Pause) -> Result<ClipperState, BridgeError> {
 pub async fn configure(next: settings::Settings) -> Result<settings::Settings, BridgeError> {
     let previous = settings::current();
     settings::store(next.clone())?;
-    if previous.with_start_at_login(next.start_at_login) != next {
+    if !previous.records_like(&next) {
         clipper().refresh().await.map_err(BridgeError::new)?;
+    }
+    if previous.storage_limit != next.storage_limit {
+        prune_in_background();
     }
     Ok(next)
 }
@@ -161,6 +177,7 @@ impl Clipper {
         library::tag(&path, inner.game.clone(), false)?;
         let clip = library::info(&path)?;
         self.events.send(&SAVED, &clip);
+        prune_in_background();
         if from_shortcut {
             kadar_recorder::cue::saved();
             if let Some(game) = &inner.game {
@@ -255,6 +272,7 @@ async fn start(settings: &settings::Settings, window: Option<isize>) -> Result<R
     let settings = kadar_recorder::Settings {
         replay: Duration::from_secs(u64::from(settings.replay_seconds)),
         framerate: settings.framerate,
+        quality: settings.quality.into(),
         microphone: settings.microphone,
         window,
         clips: library::folder().map_err(|error| error.message)?,

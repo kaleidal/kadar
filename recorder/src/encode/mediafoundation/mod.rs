@@ -15,7 +15,7 @@ use windows::Win32::{
 };
 use windows::core::Interface;
 
-use super::{Codec, Packet, Settings};
+use super::{Codec, Packet, Quality, Settings};
 use crate::{mp4::nal, windows::Agile};
 use transform::{Output, Transform};
 
@@ -36,9 +36,10 @@ impl Encoder {
         textures: &[ID3D11Texture2D],
         size: (u32, u32),
         framerate: u32,
+        quality: Quality,
         sink: impl FnMut(Packet) + Send + 'static,
     ) -> Result<Self> {
-        let settings = Settings::new(Codec::H264, size.0, size.1, framerate);
+        let settings = Settings::new(Codec::H264, size.0, size.1, framerate, quality);
         let (frames, pending) = mpsc::channel();
         let (done, finished) = mpsc::channel();
         let (ready, started) = mpsc::channel();

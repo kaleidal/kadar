@@ -8,6 +8,7 @@ class Library {
 
   constructor() {
     events.clipperSaved((clip) => this.insert(clip));
+    events.libraryPruned((paths) => this.forget(paths));
     window.addEventListener("focus", () => this.load());
   }
 
@@ -35,6 +36,12 @@ class Library {
       await commands.librarySetTrim({ path: clip.path, trim });
       this.replace(clip, { ...clip, trim });
     });
+  }
+
+  private forget(paths: string[]) {
+    const removed = new Set(paths);
+    for (const clip of this.clips) if (removed.has(clip.path)) navigation.close(clip);
+    this.clips = this.clips.filter((clip) => !removed.has(clip.path));
   }
 
   private insert(clip: Clip) {

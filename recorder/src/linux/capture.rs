@@ -17,12 +17,16 @@ use super::{
     pipeline::Pipeline,
     video::{self, Source},
 };
-use crate::output::{Output, Thumbnail};
+use crate::{
+    encode::Quality,
+    output::{Output, Thumbnail},
+};
 use tokio::sync::oneshot;
 
 pub struct Capture {
     pub screen: Source,
     pub framerate: u32,
+    pub quality: Quality,
     pub microphone: bool,
     pub output: Arc<Mutex<Output>>,
     pub snapshots: pw::channel::Receiver<oneshot::Sender<Thumbnail>>,
@@ -74,6 +78,7 @@ pub fn run(capture: Capture, quit: pw::channel::Receiver<()>) -> Result<()> {
     let pipeline = Rc::new(RefCell::new(Pipeline::new(
         capture.framerate,
         capture.output.clone(),
+        capture.quality,
         epoch,
     )?));
     let _screen = video::connect(

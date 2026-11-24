@@ -4,6 +4,9 @@ name = "Kadar"
 version = "0.1.0"
 icon = "assets/icon.svg"
 publisher = "Kaleidal"
+maintainer = "Kaleidal <hello@kaleid.al>"
+license = "MIT"
+homepage = "https://github.com/kaleidal/kadar"
 generic_name = "Game Clips"
 categories = ["AudioVideo", "Video", "Game"]
 keywords = ["clips", "replay", "recording", "gameplay", "highlights"]
@@ -24,3 +27,7 @@ path = "ui/src/bindings.ts"
 
 [resources]
 tray-icon = "assets/tray.png"
+
+[sandbox]
+unsandboxed = true
+reason = "It reads which game each running program belongs to and finds game libraries on every drive."

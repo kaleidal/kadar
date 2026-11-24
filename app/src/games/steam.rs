@@ -3,16 +3,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use super::Game;
+use super::{Art, Game};
 
 pub const PREFIX: &str = "steam:";
-
-#[derive(Default)]
-pub struct Art {
-    pub cover: Option<String>,
-    pub hero: Option<String>,
-    pub logo: Option<String>,
-}
 
 pub fn game(app: u32) -> Option<Game> {
     let manifest = format!("appmanifest_{app}.acf");

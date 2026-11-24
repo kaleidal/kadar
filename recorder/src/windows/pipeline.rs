@@ -17,7 +17,7 @@ use windows::{
 use super::gpu::{Gpu, Nv12, Shaders, Thumbnails, texture};
 use crate::{
     encode::{
-        Packet, mediafoundation,
+        Packet, Quality, mediafoundation,
         nvenc::{self, Device, SLOTS, Surface},
     },
     output::{Output, Thumbnail},
@@ -44,6 +44,7 @@ pub struct Pipeline {
     shaders: Shaders,
     framerate: u32,
     output: Arc<Mutex<Output>>,
+    quality: Quality,
     target: Option<Target>,
     next: Duration,
 }
@@ -51,12 +52,18 @@ pub struct Pipeline {
 unsafe impl Send for Pipeline {}
 
 impl Pipeline {
-    pub fn new(gpu: Gpu, framerate: u32, output: Arc<Mutex<Output>>) -> Result<Self> {
+    pub fn new(
+        gpu: Gpu,
+        framerate: u32,
+        output: Arc<Mutex<Output>>,
+        quality: Quality,
+    ) -> Result<Self> {
         Ok(Self {
             shaders: Shaders::new(&gpu.device)?,
             gpu,
             framerate,
             output,
+            quality,
             target: None,
             next: Duration::ZERO,
         })
@@ -115,6 +122,7 @@ impl Pipeline {
             &surfaces,
             size,
             self.framerate,
+            self.quality,
             self.sink(),
         );
         let failure = match nvenc {
@@ -126,9 +134,15 @@ impl Pipeline {
             .map(|_| texture(device, size, DXGI_FORMAT_NV12, D3D11_BIND_RENDER_TARGET))
             .collect::<Result<Vec<_>>>()?;
         let convert = Nv12::new(device, slots, &frames, size)?;
-        let encoder =
-            mediafoundation::Encoder::new(device, &frames, size, self.framerate, self.sink())
-                .map_err(|error| anyhow!("{failure:#}, and {error:#}"))?;
+        let encoder = mediafoundation::Encoder::new(
+            device,
+            &frames,
+            size,
+            self.framerate,
+            self.quality,
+            self.sink(),
+        )
+        .map_err(|error| anyhow!("{failure:#}, and {error:#}"))?;
         Ok(Backend::MediaFoundation { encoder, convert })
     }
 

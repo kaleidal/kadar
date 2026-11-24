@@ -9,6 +9,8 @@ use sabine::{
     prelude::*,
 };
 
+use crate::desktop;
+
 const SHOWN: Duration = Duration::from_millis(3600);
 
 #[derive(Clone, Copy)]
@@ -21,13 +23,14 @@ pub enum Notice {
 
 impl Notice {
     fn page(self, game: &str) -> String {
+        let shortcut = serde_json::to_string(desktop::registered()).expect("shortcuts serialize");
         let kind = match self {
             Self::Clipping => "clipping",
             Self::Saved => "saved",
             Self::Recording => "recording",
             Self::Recorded => "recorded",
         };
-        format!("#overlay/{kind}/{}", encode(game))
+        format!("#overlay/{kind}/{}/{}", encode(game), encode(&shortcut))
     }
 }
 

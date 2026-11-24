@@ -12,6 +12,7 @@ use std::path::PathBuf;
 
 use anyhow::Result;
 
+pub use encode::Quality;
 pub use settings::Settings;
 
 #[cfg(target_os = "windows")]

@@ -9,7 +9,10 @@ use anyhow::Result;
 
 use super::gpu::{self, Blit, Buffer, Cuda, Dmabuf, Egl, Image, Texture};
 use crate::{
-    encode::nvenc::{Device, Encoder, SLOTS, Surface},
+    encode::{
+        Quality,
+        nvenc::{Device, Encoder, SLOTS, Surface},
+    },
     output::{Output, Thumbnail},
 };
 
@@ -43,13 +46,19 @@ pub struct Pipeline {
     cuda: Cuda,
     framerate: u32,
     output: Arc<Mutex<Output>>,
+    quality: Quality,
     target: Option<Target>,
     images: HashMap<usize, Image>,
     epoch: Instant,
 }
 
 impl Pipeline {
-    pub fn new(framerate: u32, output: Arc<Mutex<Output>>, epoch: Instant) -> Result<Self> {
+    pub fn new(
+        framerate: u32,
+        output: Arc<Mutex<Output>>,
+        quality: Quality,
+        epoch: Instant,
+    ) -> Result<Self> {
         let egl = Egl::open()?;
         let cuda = Cuda::for_current_gl_context()?;
         Ok(Self {
@@ -57,6 +66,7 @@ impl Pipeline {
             cuda,
             framerate,
             output,
+            quality,
             target: None,
             images: HashMap::new(),
             epoch,
@@ -95,6 +105,7 @@ impl Pipeline {
             &surfaces,
             (format.width, format.height),
             self.framerate,
+            self.quality,
             move |packet| {
                 output
                     .lock()

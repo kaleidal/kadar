@@ -46,10 +46,12 @@ fn main() {
                 .bridge_typed_async("cloud.shares", cloud::shares)
                 .bridge_typed_async("cloud.rename", cloud::rename)
                 .bridge_typed_async("cloud.remove", cloud::remove)
+                .bridge_typed("settings.saveShortcut", desktop::save_shortcut)
                 .bridge_event(&clipper::STATE)
                 .bridge_event(&clipper::SAVED)
                 .bridge_event(&cloud::UPLOAD)
-                .bridge_event(&cloud::DISCORD);
+                .bridge_event(&cloud::DISCORD)
+                .bridge_event(&library::PRUNED);
             Ok(window)
         },
         |process| {

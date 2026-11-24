@@ -46,6 +46,8 @@
     <Row label="Storage">
       <Quota used={account.used} limit={account.limits.storage} />
     </Row>
+  {:else if cloud.loaded && !cloud.reachable}
+    <Row label="Share clips" hint="Kadar can't reach its servers right now" />
   {:else if cloud.loaded}
     <Row label="Share clips" hint="Sign in to get a link for any clip" />
     <SignIn />

@@ -5,6 +5,7 @@ import { problem, report } from "./report.svelte";
 class Cloud {
   account = $state<Account | null>(null);
   loaded = $state(false);
+  reachable = $state(true);
   busy = $state(false);
   awaitingDiscord = $state(false);
   uploads = $state<Record<string, UploadProgress>>({});
@@ -19,7 +20,12 @@ class Cloud {
   }
 
   async load() {
-    await report(async () => (this.account = await commands.cloudAccount()));
+    try {
+      this.account = await commands.cloudAccount();
+      this.reachable = true;
+    } catch {
+      this.reachable = false;
+    }
     this.loaded = true;
   }
 

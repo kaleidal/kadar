@@ -78,6 +78,7 @@ impl Session {
             gpu,
             settings.framerate,
             output.clone(),
+            settings.quality,
         )?));
         let clips = Clips {
             output: output.clone(),

@@ -37,6 +37,23 @@ impl Codec {
 }
 
 #[derive(Clone, Copy)]
+pub enum Quality {
+    Compact,
+    Balanced,
+    Best,
+}
+
+impl Quality {
+    fn scale(self) -> f64 {
+        match self {
+            Self::Compact => 0.6,
+            Self::Balanced => 1.0,
+            Self::Best => 1.6,
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
 pub struct Settings {
     pub codec: Codec,
     pub width: u32,
@@ -46,10 +63,12 @@ pub struct Settings {
 }
 
 impl Settings {
-    pub fn new(codec: Codec, width: u32, height: u32, framerate: u32) -> Self {
-        let bitrate =
-            (f64::from(width) * f64::from(height) * f64::from(framerate) * codec.bits_per_pixel())
-                as u32;
+    pub fn new(codec: Codec, width: u32, height: u32, framerate: u32, quality: Quality) -> Self {
+        let bitrate = (f64::from(width)
+            * f64::from(height)
+            * f64::from(framerate)
+            * codec.bits_per_pixel()
+            * quality.scale()) as u32;
         Self {
             codec,
             width,

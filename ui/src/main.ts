@@ -3,11 +3,18 @@ import "./app.css";
 import type { Notice } from "./components/overlay/Overlay.svelte";
 
 const target = document.querySelector("#app")!;
-const overlay = location.hash.match(/^#overlay\/(clipping|saved|recording|recorded)\/(.*)$/);
+const overlay = location.hash.match(/^#overlay\/(clipping|saved|recording|recorded)\/([^/]*)\/(.*)$/);
 
 if (overlay) {
-  const { default: Overlay } = await import("./components/overlay/Overlay.svelte");
-  mount(Overlay, { target, props: { notice: overlay[1] as Notice, game: decodeURIComponent(overlay[2]) } });
+  const [{ default: Overlay }, { label }] = await Promise.all([import("./components/overlay/Overlay.svelte"), import("./lib/hotkey")]);
+  mount(Overlay, {
+    target,
+    props: {
+      notice: overlay[1] as Notice,
+      game: decodeURIComponent(overlay[2]),
+      saveKey: label(JSON.parse(decodeURIComponent(overlay[3]))),
+    },
+  });
 } else {
   const { default: App } = await import("./App.svelte");
   mount(App, { target });

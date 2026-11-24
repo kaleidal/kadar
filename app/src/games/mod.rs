@@ -1,5 +1,10 @@
+mod heroic;
+#[cfg(target_os = "windows")]
+mod installed;
 #[cfg(target_os = "linux")]
 mod linux;
+#[cfg(target_os = "linux")]
+mod lutris;
 mod steam;
 #[cfg(target_os = "windows")]
 mod windows;
@@ -15,17 +20,34 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 const POLL: Duration = Duration::from_secs(2);
+#[cfg(target_os = "linux")]
+const NATIVE: &str = "native:";
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Type)]
 pub struct Game {
     pub id: String,
     pub name: String,
+}
+
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Launch {
+    Steam(u32),
+    Named(Game),
+    #[cfg(target_os = "linux")]
+    GameMode(u32),
 }
 
 #[derive(Clone)]
 pub struct Running {
     pub game: Game,
     pub window: Option<isize>,
+}
+
+#[derive(Default)]
+pub struct Art {
+    pub cover: Option<String>,
+    pub hero: Option<String>,
+    pub logo: Option<String>,
 }
 
 #[derive(Clone, Serialize, Type)]
@@ -38,12 +60,7 @@ pub struct GameInfo {
 }
 
 pub fn info(game: &Game) -> GameInfo {
-    let art = game
-        .id
-        .strip_prefix(steam::PREFIX)
-        .and_then(|id| id.parse().ok())
-        .map(steam::art)
-        .unwrap_or_default();
+    let art = art(&game.id);
     GameInfo {
         id: game.id.clone(),
         name: game.name.clone(),
@@ -53,10 +70,34 @@ pub fn info(game: &Game) -> GameInfo {
     }
 }
 
-fn unlisted(app: u32, pid: u32) -> Game {
-    Game {
-        id: format!("{}{app}", steam::PREFIX),
-        name: executable(pid).unwrap_or_else(|| format!("Steam game {app}")),
+fn art(id: &str) -> Art {
+    if let Some(app) = id.strip_prefix(steam::PREFIX) {
+        return app.parse().map(steam::art).unwrap_or_default();
+    }
+    #[cfg(target_os = "linux")]
+    if let Some(slug) = id.strip_prefix(lutris::PREFIX) {
+        return lutris::art(slug);
+    }
+    id.split_once(':')
+        .map(|(store, app)| heroic::art(store, app))
+        .unwrap_or_default()
+}
+
+fn resolve(launch: &Launch, pid: u32) -> Game {
+    match launch {
+        Launch::Steam(app) => steam::game(*app).unwrap_or_else(|| Game {
+            id: format!("{}{app}", steam::PREFIX),
+            name: executable(pid).unwrap_or_else(|| format!("Steam game {app}")),
+        }),
+        Launch::Named(game) => game.clone(),
+        #[cfg(target_os = "linux")]
+        Launch::GameMode(pid) => {
+            let name = executable(*pid).unwrap_or_else(|| "Game".into());
+            Game {
+                id: format!("{NATIVE}{name}"),
+                name,
+            }
+        }
     }
 }
 
@@ -65,20 +106,25 @@ pub fn watch(changed: impl Fn(Option<Running>) + Send + 'static) {
         .name("kadar-games".into())
         .spawn(move || {
             let mut processes = Processes::default();
-            let mut current: Option<(u32, Option<isize>)> = None;
+            let mut current: Option<(Launch, Option<isize>)> = None;
             loop {
-                let running: BTreeMap<u32, u32> = processes.steam_games();
-                let app = current
-                    .map(|(app, _)| app)
-                    .filter(|app| running.contains_key(app))
-                    .or_else(|| running.keys().next().copied());
-                let next = app.map(|app| (app, window(running[&app])));
+                let running: BTreeMap<Launch, u32> = processes.running();
+                let launch = current
+                    .as_ref()
+                    .map(|(launch, _)| launch)
+                    .filter(|launch| running.contains_key(launch))
+                    .or_else(|| running.keys().next())
+                    .cloned();
+                let next = launch.map(|launch| {
+                    let window = window(running[&launch]);
+                    (launch, window)
+                });
                 if next != current {
-                    current = next;
-                    changed(next.map(|(app, window)| Running {
-                        game: steam::game(app).unwrap_or_else(|| unlisted(app, running[&app])),
-                        window,
+                    changed(next.as_ref().map(|(launch, window)| Running {
+                        game: resolve(launch, running[launch]),
+                        window: *window,
                     }));
+                    current = next;
                 }
                 thread::sleep(POLL);
             }
