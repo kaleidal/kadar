@@ -1,0 +1,25 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    uses: Lantharos/Sabine/.github/workflows/release-app.yml@b1c22ad805fdbfe05731d421df6743921d267789 # v0.113
+    with:
+      sabine_version: v0.113
+      platforms: linux-x86_64 windows-x86_64
+      linux_packages: libpipewire-0.3-dev
+      # MSI packages need the WiX 7 license: review https://docs.firegiant.com/wix/osmf/ and set this to true
+      accept_wix_eula: false
+    secrets:
+      SABINE_UPDATE_SIGNING_KEY: ${{ secrets.SABINE_UPDATE_SIGNING_KEY }}
+      WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+      WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
