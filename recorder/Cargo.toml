@@ -1,0 +1,20 @@
+[package]
+name = "kadar-recorder"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow = "1"
+dirs = "6"
+libloading = "0.9"
+muxide = { version = "0.5", default-features = false }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "sync", "time"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+futures-util = "0.3"
+ashpd = { version = "0.14", default-features = false, features = ["tokio", "screencast", "global_shortcuts"] }
+glow = "0.18"
+khronos-egl = { version = "6", features = ["dynamic"] }
+pipewire = { version = "0.10", features = ["v1_2_0"] }
+zbus = { version = "5", default-features = false, features = ["tokio"] }

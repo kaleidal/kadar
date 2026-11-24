@@ -1,0 +1,173 @@
+use std::{
+    collections::HashMap,
+    os::fd::RawFd,
+    sync::{Arc, Mutex},
+    time::Instant,
+};
+
+use anyhow::Result;
+
+use super::gpu::{Blit, Buffer, Cuda, Dmabuf, Egl, Image, Texture};
+use crate::{
+    encode::{
+        Settings,
+        nvenc::{Encoder, SLOTS, Surface},
+    },
+    replay::Replay,
+};
+
+const BYTES_PER_PIXEL: usize = 4;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Format {
+    pub width: u32,
+    pub height: u32,
+    pub fourcc: u32,
+    pub modifier: u64,
+}
+
+pub struct Plane {
+    pub fd: RawFd,
+    pub offset: u32,
+    pub stride: u32,
+}
+
+struct Target {
+    format: Format,
+    blit: Blit,
+    texture: Texture,
+    buffers: Vec<Buffer>,
+    encoder: Encoder,
+}
+
+pub struct Pipeline {
+    egl: Egl,
+    cuda: Cuda,
+    framerate: u32,
+    replay: Arc<Mutex<Replay>>,
+    target: Option<Target>,
+    images: HashMap<usize, Image>,
+    started: Instant,
+}
+
+impl Pipeline {
+    pub fn new(framerate: u32, replay: Arc<Mutex<Replay>>) -> Result<Self> {
+        let egl = Egl::open()?;
+        let cuda = Cuda::for_current_gl_context()?;
+        Ok(Self {
+            egl,
+            cuda,
+            framerate,
+            replay,
+            target: None,
+            images: HashMap::new(),
+            started: Instant::now(),
+        })
+    }
+
+    pub fn modifiers(&self, fourcc: u32) -> Vec<u64> {
+        self.egl.modifiers(fourcc)
+    }
+
+    pub fn configure(&mut self, format: Format) -> Result<()> {
+        if self
+            .target
+            .as_ref()
+            .is_some_and(|target| target.format == format)
+        {
+            return Ok(());
+        }
+        self.reset();
+        let settings = Settings::new(format.width, format.height, self.framerate);
+        let blit = Blit::new(&self.egl.gl, format.width, format.height)?;
+        let texture = self.cuda.register(blit.target)?;
+        let row = format.width as usize * BYTES_PER_PIXEL;
+        let buffers = (0..SLOTS)
+            .map(|_| self.cuda.allocate(row, format.height as usize))
+            .collect::<Result<Vec<_>>>()?;
+        let surfaces: Vec<_> = buffers
+            .iter()
+            .map(|buffer| Surface {
+                pointer: buffer.pointer,
+                pitch: buffer.pitch as u32,
+            })
+            .collect();
+        let replay = self.replay.clone();
+        let encoder = Encoder::cuda(self.cuda.context, &surfaces, settings, move |packet| {
+            replay
+                .lock()
+                .expect("replay buffer is poisoned")
+                .push(packet);
+        })?;
+        self.replay
+            .lock()
+            .expect("replay buffer is poisoned")
+            .restart(settings);
+        self.target = Some(Target {
+            format,
+            blit,
+            texture,
+            buffers,
+            encoder,
+        });
+        Ok(())
+    }
+
+    pub fn forget(&mut self, buffer: usize) {
+        if let Some(image) = self.images.remove(&buffer) {
+            self.egl.release(image);
+        }
+    }
+
+    pub fn frame(&mut self, buffer: usize, plane: Plane) -> Result<()> {
+        let Some(target) = self.target.as_mut() else {
+            return Ok(());
+        };
+        let Some(slot) = target.encoder.acquire()? else {
+            return Ok(());
+        };
+        let image = match self.images.entry(buffer) {
+            std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+            std::collections::hash_map::Entry::Vacant(entry) => {
+                entry.insert(self.egl.import(&Dmabuf {
+                    fd: plane.fd,
+                    offset: plane.offset,
+                    stride: plane.stride,
+                    width: target.format.width,
+                    height: target.format.height,
+                    fourcc: target.format.fourcc,
+                    modifier: target.format.modifier,
+                })?)
+            }
+        };
+        target.blit.draw(&self.egl.gl, image.texture);
+        let row = target.format.width as usize * BYTES_PER_PIXEL;
+        self.cuda.copy(
+            &mut target.texture,
+            &target.buffers[slot],
+            row,
+            target.format.height as usize,
+        )?;
+        target.encoder.encode(slot, self.started.elapsed())
+    }
+
+    fn reset(&mut self) {
+        for (_, image) in self.images.drain() {
+            self.egl.release(image);
+        }
+        if let Some(target) = self.target.take() {
+            drop(target.encoder);
+            for buffer in target.buffers {
+                self.cuda.free(buffer);
+            }
+            self.cuda.unregister(target.texture);
+            target.blit.destroy(&self.egl.gl);
+        }
+    }
+}
+
+impl Drop for Pipeline {
+    fn drop(&mut self) {
+        self.reset();
+    }
+}
