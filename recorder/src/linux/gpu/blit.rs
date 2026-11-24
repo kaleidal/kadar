@@ -16,11 +16,12 @@ void main() {
 
 pub struct Blit {
     pub target: glow::Texture,
+    pub width: i32,
+    pub height: i32,
+    pub levels: i32,
     program: glow::Program,
     framebuffer: glow::Framebuffer,
     vertices: glow::VertexArray,
-    width: i32,
-    height: i32,
 }
 
 impl Blit {
@@ -30,7 +31,8 @@ impl Blit {
             let program = program(gl)?;
             let target = gl.create_texture().map_err(anyhow::Error::msg)?;
             gl.bind_texture(glow::TEXTURE_2D, Some(target));
-            gl.tex_storage_2d(glow::TEXTURE_2D, 1, glow::RGBA8, width, height);
+            let levels = width.max(height).ilog2() as i32 + 1;
+            gl.tex_storage_2d(glow::TEXTURE_2D, levels, glow::RGBA8, width, height);
             gl.bind_texture(glow::TEXTURE_2D, None);
             let framebuffer = gl.create_framebuffer().map_err(anyhow::Error::msg)?;
             gl.bind_framebuffer(glow::FRAMEBUFFER, Some(framebuffer));
@@ -56,6 +58,7 @@ impl Blit {
                 vertices,
                 width,
                 height,
+                levels,
             })
         }
     }

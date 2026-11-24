@@ -17,13 +17,15 @@ use super::{
     pipeline::Pipeline,
     video::{self, Source},
 };
-use crate::replay::Replay;
+use crate::{clip::Thumbnail, replay::Replay};
+use tokio::sync::oneshot;
 
 pub struct Capture {
     pub screen: Source,
     pub framerate: u32,
     pub microphone: bool,
     pub replay: Arc<Mutex<Replay>>,
+    pub snapshots: pw::channel::Receiver<oneshot::Sender<Thumbnail>>,
 }
 
 #[derive(Clone)]
@@ -69,11 +71,15 @@ pub fn run(capture: Capture, quit: pw::channel::Receiver<()>) -> Result<()> {
         mainloop: mainloop.clone(),
     };
 
-    let pipeline = Pipeline::new(capture.framerate, capture.replay.clone(), epoch)?;
+    let pipeline = Rc::new(RefCell::new(Pipeline::new(
+        capture.framerate,
+        capture.replay.clone(),
+        epoch,
+    )?));
     let _screen = video::connect(
         &context,
         capture.screen,
-        pipeline,
+        pipeline.clone(),
         capture.framerate,
         &failure,
     )?;
@@ -87,6 +93,15 @@ pub fn run(capture: Capture, quit: pw::channel::Receiver<()>) -> Result<()> {
         .map(|input| audio::connect(&core, input, &capture.replay, epoch, &failure))
         .collect::<Result<Vec<_>>>()?;
 
+    let _snapshots = capture.snapshots.attach(mainloop.loop_(), {
+        move |reply: oneshot::Sender<Thumbnail>| match pipeline.borrow().thumbnail() {
+            Ok(Some(thumbnail)) => {
+                let _ = reply.send(thumbnail);
+            }
+            Ok(None) => {}
+            Err(error) => eprintln!("Couldn't capture a thumbnail: {error:#}"),
+        }
+    });
     let _quit = quit.attach(mainloop.loop_(), {
         let mainloop = mainloop.clone();
         move |()| mainloop.quit()

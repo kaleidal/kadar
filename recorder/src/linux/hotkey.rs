@@ -2,11 +2,11 @@ use anyhow::Result;
 use ashpd::desktop::global_shortcuts::{GlobalShortcuts, NewShortcut};
 use futures_util::StreamExt;
 
-use crate::clip::Clips;
+use super::service::Service;
 
 const SAVE_CLIP: &str = "save-clip";
 
-pub async fn listen(clips: Clips) -> Result<()> {
+pub async fn listen(service: Service) -> Result<()> {
     let portal = GlobalShortcuts::new().await?;
     let session = portal.create_session(Default::default()).await?;
     let shortcut = NewShortcut::new(SAVE_CLIP, "Save a clip").preferred_trigger("F8");
@@ -19,7 +19,7 @@ pub async fn listen(clips: Clips) -> Result<()> {
         if activation.shortcut_id() != SAVE_CLIP {
             continue;
         }
-        match clips.save().await {
+        match service.save().await {
             Ok(path) => println!("Saved {}", path.display()),
             Err(error) => eprintln!("Couldn't save a clip: {error:#}"),
         }

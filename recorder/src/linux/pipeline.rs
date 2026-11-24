@@ -7,8 +7,9 @@ use std::{
 
 use anyhow::Result;
 
-use super::gpu::{Blit, Buffer, Cuda, Dmabuf, Egl, Image, Texture};
+use super::gpu::{self, Blit, Buffer, Cuda, Dmabuf, Egl, Image, Texture};
 use crate::{
+    clip::Thumbnail,
     encode::{
         Settings,
         nvenc::{Encoder, SLOTS, Surface},
@@ -17,6 +18,7 @@ use crate::{
 };
 
 const BYTES_PER_PIXEL: usize = 4;
+const THUMBNAIL_WIDTH: i32 = 640;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Format {
@@ -149,6 +151,13 @@ impl Pipeline {
             target.format.height as usize,
         )?;
         target.encoder.encode(slot, self.epoch.elapsed())
+    }
+
+    pub fn thumbnail(&self) -> Result<Option<Thumbnail>> {
+        self.target
+            .as_ref()
+            .map(|target| gpu::thumbnail(&self.egl.gl, &target.blit, THUMBNAIL_WIDTH))
+            .transpose()
     }
 
     fn reset(&mut self) {

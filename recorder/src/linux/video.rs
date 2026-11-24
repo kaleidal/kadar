@@ -1,4 +1,8 @@
-use std::os::fd::{OwnedFd, RawFd};
+use std::{
+    cell::RefCell,
+    os::fd::{OwnedFd, RawFd},
+    rc::Rc,
+};
 
 use anyhow::{Context, Result, anyhow, bail};
 use pipewire::{
@@ -30,14 +34,14 @@ pub struct Source {
 pub fn connect(
     context: &pw::context::ContextRc,
     source: Source,
-    pipeline: Pipeline,
+    pipeline: Rc<RefCell<Pipeline>>,
     framerate: u32,
     failure: &Failure,
-) -> Result<Connection<Pipeline>> {
+) -> Result<Connection<Rc<RefCell<Pipeline>>>> {
     let formats: Vec<_> = format::FORMATS
         .iter()
         .filter_map(|(video, fourcc)| {
-            let modifiers = pipeline.modifiers(*fourcc);
+            let modifiers = pipeline.borrow().modifiers(*fourcc);
             (!modifiers.is_empty()).then(|| format::dmabuf(*video, &modifiers, framerate))
         })
         .collect();
@@ -71,17 +75,17 @@ pub fn connect(
                     return;
                 }
                 if let Some(param) = param
-                    && let Err(error) = negotiated(stream, pipeline, param)
+                    && let Err(error) = negotiated(stream, &mut pipeline.borrow_mut(), param)
                 {
                     failure.report(error);
                 }
             }
         })
-        .remove_buffer(|_, pipeline, buffer| pipeline.forget(buffer as usize))
+        .remove_buffer(|_, pipeline, buffer| pipeline.borrow_mut().forget(buffer as usize))
         .process({
             let failure = failure.clone();
             move |stream, pipeline| {
-                if let Err(error) = process(stream, pipeline) {
+                if let Err(error) = process(stream, &mut pipeline.borrow_mut()) {
                     failure.report(error);
                 }
             }
