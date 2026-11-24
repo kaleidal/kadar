@@ -1,3 +1,4 @@
+pub mod export;
 mod probe;
 mod sidecar;
 

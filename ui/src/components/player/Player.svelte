@@ -9,6 +9,7 @@
   import { navigation } from "../../lib/navigation.svelte";
   import { problem } from "../../lib/report.svelte";
   import DeleteButton from "./DeleteButton.svelte";
+  import ExportButton from "./ExportButton.svelte";
   import NameField from "./NameField.svelte";
   import Timeline from "./Timeline.svelte";
   import AudioTracks from "./AudioTracks.svelte";
@@ -30,6 +31,11 @@
   let mixed = false;
 
   const trimmed = $derived(trim.start > 0.05 || trim.end < length - 0.05);
+  const audible = $derived(
+    tracks.length > 1
+      ? tracks.flatMap((track, index) => (enabled.includes(track.id) ? [index] : []))
+      : clip.audioTracks.map((_, index) => index),
+  );
 
   onMount(() => {
     let closed = false;
@@ -154,6 +160,7 @@
     </button>
     <NameField name={clip.name} onrename={(name) => library.rename(clip, name)} />
     <div class="ml-auto flex items-center gap-1">
+      <ExportButton {clip} {trim} tracks={audible} />
       <button
         type="button"
         aria-label="Open folder"

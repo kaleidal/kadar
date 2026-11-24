@@ -7,6 +7,7 @@ license.workspace = true
 [dependencies]
 anyhow = "1"
 dirs = "6"
+kadar-export = { path = "../export" }
 kadar-recorder = { path = "../recorder" }
 sabine = { git = "https://github.com/Lantharos/Sabine", tag = "v0.113", package = "sabine" }
 serde = { version = "1", features = ["derive"] }

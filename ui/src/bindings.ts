@@ -9,6 +9,15 @@ export const commands = {
 		paused: boolean,
 	}, options?: CallOptions) => invoke<ClipperState>("clipper.setPaused", params, options),
 	clipperState: (options?: CallOptions) => invoke<ClipperState>("clipper.state", {}, options),
+	libraryCancelExport: (params: {
+		path: string,
+	}, options?: CallOptions) => invoke<null>("library.cancelExport", params, options),
+	libraryExport: (params: {
+		path: string,
+		trim: Trim,
+		tracks: TrackMix[],
+		quality: Quality,
+	}, options?: CallOptions) => invoke<Exported | null>("library.export", params, options),
 	libraryList: (options?: CallOptions) => invoke<Library>("library.list", {}, options),
 	libraryRemove: (params: {
 		path: string,
@@ -34,6 +43,7 @@ export const commands = {
 export const events = {
 	clipperSaved: (callback: (payload: Clip) => void) => listen<Clip>("clipper.saved", callback),
 	clipperState: (callback: (payload: ClipperState) => void) => listen<ClipperState>("clipper.state", callback),
+	libraryExportProgress: (callback: (payload: Progress) => void) => listen<Progress>("library.exportProgress", callback),
 };
 
 export type Capture = "games" | "always";
@@ -59,6 +69,11 @@ export type ClipperState = {
 	error: string | null,
 };
 
+export type Exported = {
+	file: string,
+	folder: string,
+};
+
 export type GameInfo = {
 	id: string,
 	name: string,
@@ -72,12 +87,24 @@ export type Library = {
 	clips: Clip[],
 };
 
+export type Progress = {
+	path: string,
+	progress: number,
+};
+
+export type Quality = "high" | "balanced" | "small";
+
 export type Settings = {
 	capture: Capture,
 	replaySeconds: number,
 	framerate: number,
 	microphone: boolean,
 	startAtLogin: boolean,
+};
+
+export type TrackMix = {
+	index: number,
+	volume: number,
 };
 
 export type Trim = {

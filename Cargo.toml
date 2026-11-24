@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["app", "recorder"]
+members = ["app", "export", "recorder"]
 
 [workspace.package]
 edition = "2024"
