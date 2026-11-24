@@ -6,17 +6,14 @@ license.workspace = true
 
 [dependencies]
 anyhow = "1"
-dirs = "6"
 jiff = "1"
 jpeg-encoder = "0.7"
 libloading = "0.9"
 opus = "0.4"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "sync", "time"] }
+tokio = { version = "1", features = ["rt", "sync"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-futures-util = "0.3"
-ashpd = { version = "0.14", default-features = false, features = ["tokio", "screencast", "global_shortcuts"] }
+ashpd = { version = "0.14", default-features = false, features = ["tokio", "screencast"] }
 glow = "0.18"
 khronos-egl = { version = "6", features = ["dynamic"] }
 pipewire = { version = "0.10", features = ["v1_2_0"] }
-zbus = { version = "5", default-features = false, features = ["tokio"] }

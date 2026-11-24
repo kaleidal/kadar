@@ -3,10 +3,10 @@
   import { scale } from "svelte/transition";
   import type { Clip } from "../../bindings";
   import { clock, duration } from "../../lib/format";
-  import { library } from "../../lib/library.svelte";
+  import { navigation } from "../../lib/navigation.svelte";
   import Mark from "../chrome/Mark.svelte";
 
-  let { clip }: { clip: Clip } = $props();
+  let { clip, showGame }: { clip: Clip; showGame: boolean } = $props();
 
   const length = $derived(clip.trim ? clip.trim.end - clip.trim.start : clip.duration);
 </script>
@@ -14,7 +14,7 @@
 <button
   type="button"
   class="group block w-full text-left"
-  onclick={() => (library.open = clip)}
+  onclick={() => navigation.open(clip)}
   in:scale={{ start: 0.94, duration: 420, opacity: 0 }}
 >
   <div class="relative aspect-video overflow-hidden rounded-[10px] bg-coal">
@@ -45,4 +45,7 @@
     <span class="min-w-0 flex-1 truncate text-[14px] font-medium">{clip.name}</span>
     <span class="shrink-0 text-[12.5px] text-dust tabular-nums">{clock(clip.recordedAt)}</span>
   </div>
+  {#if showGame && clip.game}
+    <span class="mt-0.5 block truncate px-0.5 text-[12.5px] text-dust">{clip.game.name}</span>
+  {/if}
 </button>

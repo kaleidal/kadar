@@ -11,6 +11,8 @@ use sabine::prelude::*;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::games::{self, Game, GameInfo};
+
 const EXTENSION: &str = "mp4";
 
 #[derive(Clone, Copy, Serialize, Deserialize, Type)]
@@ -31,6 +33,7 @@ pub struct Clip {
     size: f64,
     thumbnail: Option<String>,
     trim: Option<Trim>,
+    game: Option<GameInfo>,
     audio_tracks: Vec<String>,
 }
 
@@ -122,13 +125,26 @@ pub fn remove(request: Remove) -> Result<(), BridgeError> {
 
 pub fn set_trim(request: SetTrim) -> Result<(), BridgeError> {
     let path = clip_path(&request.path)?;
-    sidecar::write_notes(&path, &sidecar::Notes { trim: request.trim })
-        .map_err(|error| failed("Couldn't save the trim", error))
+    let notes = sidecar::Notes {
+        trim: request.trim,
+        ..sidecar::notes(&path)
+    };
+    sidecar::write_notes(&path, &notes).map_err(|error| failed("Couldn't save the trim", error))
+}
+
+pub fn tag(path: &Path, game: Option<Game>) -> Result<(), BridgeError> {
+    let notes = sidecar::Notes {
+        game,
+        ..sidecar::notes(path)
+    };
+    sidecar::write_notes(path, &notes)
+        .map_err(|error| failed("Couldn't note the clip's game", error))
 }
 
 pub fn info(path: &Path) -> Result<Clip, BridgeError> {
     let metadata = fs::metadata(path).map_err(|error| failed("Couldn't read the clip", error))?;
     let probe = probe::read(path).map_err(|error| failed("Couldn't read the clip", error))?;
+    let notes = sidecar::notes(path);
     let recorded_at = metadata
         .modified()
         .ok()
@@ -147,7 +163,8 @@ pub fn info(path: &Path) -> Result<Clip, BridgeError> {
         size: metadata.len() as f64,
         thumbnail: sidecar::thumbnail(path)
             .map(|thumbnail| thumbnail.to_string_lossy().into_owned()),
-        trim: sidecar::notes(path).trim,
+        trim: notes.trim,
+        game: notes.game.as_ref().map(games::info),
         audio_tracks: probe.audio,
     })
 }

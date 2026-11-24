@@ -1,0 +1,36 @@
+mod clip;
+mod encode;
+#[cfg(target_os = "linux")]
+mod linux;
+mod mp4;
+mod replay;
+mod settings;
+
+use std::path::PathBuf;
+
+use anyhow::Result;
+
+pub use settings::Settings;
+
+#[cfg(target_os = "linux")]
+use linux::Session;
+
+pub struct Recorder(Session);
+
+impl Recorder {
+    pub async fn start(settings: Settings) -> Result<Self> {
+        Ok(Self(Session::start(settings).await?))
+    }
+
+    pub async fn save(&self) -> Result<PathBuf> {
+        self.0.save().await
+    }
+
+    pub fn ended(&self) -> impl Future<Output = Result<()>> + Send + 'static {
+        self.0.ended()
+    }
+
+    pub async fn stop(self) -> Result<()> {
+        self.0.stop().await
+    }
+}

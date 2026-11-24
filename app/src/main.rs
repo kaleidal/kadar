@@ -1,18 +1,21 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
+mod clipper;
+mod desktop;
+mod games;
 mod library;
-mod recorder;
+mod settings;
 
 use sabine::prelude::*;
 
 fn main() {
+    let background = std::env::args().any(|argument| argument == desktop::BACKGROUND);
     SabineWindow::main_with_process(
         |window| {
-            Ok(window
-                .app()
+            let window = desktop::integrate(window.app().background())?
                 .title("Kadar")
-                .size(1280, 800)
-                .min_size(880, 560)
+                .size(1440, 900)
+                .min_size(960, 600)
                 .transparent(true)
                 .app_chrome(AppChrome {
                     sidebar: 0,
@@ -22,12 +25,21 @@ fn main() {
                 .bridge_typed("library.rename", library::rename)
                 .bridge_typed("library.remove", library::remove)
                 .bridge_typed("library.setTrim", library::set_trim)
-                .bridge_typed_async("recorder.state", recorder::state)
-                .bridge_typed_async("recorder.save", recorder::save)
-                .bridge_typed("recorder.start", recorder::start)
-                .bridge_event(&recorder::STATE)
-                .bridge_event(&recorder::SAVED))
+                .bridge_typed_async("clipper.state", clipper::state)
+                .bridge_typed_async("clipper.save", clipper::save)
+                .bridge_typed_async("clipper.setPaused", clipper::set_paused)
+                .bridge_typed_async("clipper.retry", clipper::retry)
+                .bridge_typed("settings.get", clipper::settings)
+                .bridge_typed_async("settings.set", clipper::configure)
+                .bridge_event(&clipper::STATE)
+                .bridge_event(&clipper::SAVED);
+            Ok(window)
         },
-        |process| recorder::watch(process.bridge_event_emitter()),
+        |process| {
+            clipper::launch(process.bridge_event_emitter());
+            if !background {
+                process.handle().present(None);
+            }
+        },
     );
 }

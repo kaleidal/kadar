@@ -6,6 +6,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use super::Trim;
+use crate::games::Game;
 
 const FOLDER: &str = ".kadar";
 const EXTENSIONS: [&str; 2] = ["jpg", "json"];
@@ -13,6 +14,7 @@ const EXTENSIONS: [&str; 2] = ["jpg", "json"];
 #[derive(Default, Serialize, Deserialize)]
 pub struct Notes {
     pub trim: Option<Trim>,
+    pub game: Option<Game>,
 }
 
 pub fn thumbnail(clip: &Path) -> Option<PathBuf> {
@@ -28,7 +30,7 @@ pub fn notes(clip: &Path) -> Notes {
 
 pub fn write_notes(clip: &Path, notes: &Notes) -> io::Result<()> {
     let path = path(clip, "json");
-    if notes.trim.is_none() {
+    if notes.trim.is_none() && notes.game.is_none() {
         return remove(&path);
     }
     fs::create_dir_all(path.parent().expect("sidecars live in a folder"))?;

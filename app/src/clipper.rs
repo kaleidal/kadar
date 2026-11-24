@@ -1,0 +1,209 @@
+use std::{sync::OnceLock, time::Duration};
+
+use kadar_recorder::Recorder;
+use sabine::{BridgeEvent, BridgeEventEmitter, prelude::*};
+use serde::{Deserialize, Serialize};
+use specta::Type;
+use tokio::sync::Mutex;
+
+use crate::{
+    games::{self, Game, GameInfo},
+    library::{self, Clip},
+    settings::{self, Capture},
+};
+
+pub const STATE: BridgeEvent<ClipperState> = BridgeEvent::new("clipper.state");
+pub const SAVED: BridgeEvent<Clip> = BridgeEvent::new("clipper.saved");
+
+#[derive(Clone, Serialize, Type)]
+pub struct ClipperState {
+    recording: bool,
+    paused: bool,
+    game: Option<GameInfo>,
+    error: Option<String>,
+}
+
+#[derive(Deserialize, Type)]
+pub struct Request {}
+
+#[derive(Deserialize, Type)]
+pub struct Pause {
+    paused: bool,
+}
+
+#[derive(Default)]
+struct Inner {
+    recorder: Option<Recorder>,
+    generation: u64,
+    game: Option<Game>,
+    paused: bool,
+    error: Option<String>,
+}
+
+pub struct Clipper {
+    events: BridgeEventEmitter,
+    inner: Mutex<Inner>,
+}
+
+static CLIPPER: OnceLock<Clipper> = OnceLock::new();
+
+fn clipper() -> &'static Clipper {
+    CLIPPER.get().expect("the clipper starts with the app")
+}
+
+pub fn launch(events: BridgeEventEmitter) {
+    if CLIPPER
+        .set(Clipper {
+            events,
+            inner: Mutex::new(Inner::default()),
+        })
+        .is_err()
+    {
+        return;
+    }
+    games::watch(|game| {
+        sabine::async_runtime().spawn(async move {
+            let clipper = clipper();
+            let mut inner = clipper.inner.lock().await;
+            inner.game = game;
+            clipper.reconcile(&mut inner).await;
+        });
+    });
+    sabine::async_runtime().spawn(async { clipper().refresh().await });
+}
+
+pub fn save_in_background() {
+    sabine::async_runtime().spawn(async {
+        if let Err(error) = clipper().save().await {
+            eprintln!("Couldn't save a clip: {}", error.message);
+        }
+    });
+}
+
+pub fn pause_in_background(paused: bool) {
+    sabine::async_runtime().spawn(async move { set_paused(Pause { paused }).await });
+}
+
+pub async fn state(_: Request) -> Result<ClipperState, BridgeError> {
+    let clipper = clipper();
+    Ok(clipper.state(&*clipper.inner.lock().await))
+}
+
+pub async fn save(_: Request) -> Result<Clip, BridgeError> {
+    clipper().save().await
+}
+
+pub async fn set_paused(request: Pause) -> Result<ClipperState, BridgeError> {
+    let clipper = clipper();
+    let mut inner = clipper.inner.lock().await;
+    inner.paused = request.paused;
+    clipper.reconcile(&mut inner).await;
+    Ok(clipper.state(&inner))
+}
+
+pub async fn configure(next: settings::Settings) -> Result<settings::Settings, BridgeError> {
+    let previous = settings::current();
+    settings::store(next.clone())?;
+    if previous.with_start_at_login(next.start_at_login) != next {
+        clipper().refresh().await;
+    }
+    Ok(next)
+}
+
+pub fn settings(_: Request) -> Result<settings::Settings, BridgeError> {
+    Ok(settings::current())
+}
+
+pub async fn retry(_: Request) -> Result<ClipperState, BridgeError> {
+    let clipper = clipper();
+    clipper.refresh().await;
+    Ok(clipper.state(&*clipper.inner.lock().await))
+}
+
+impl Clipper {
+    pub async fn refresh(&self) {
+        let mut inner = self.inner.lock().await;
+        if let Some(recorder) = inner.recorder.take()
+            && let Err(error) = recorder.stop().await
+        {
+            eprintln!("The recorder stopped with an error: {error:#}");
+        }
+        self.reconcile(&mut inner).await;
+    }
+
+    async fn save(&self) -> Result<Clip, BridgeError> {
+        let inner = self.inner.lock().await;
+        let recorder = inner
+            .recorder
+            .as_ref()
+            .ok_or_else(|| BridgeError::new("Kadar isn't recording right now"))?;
+        let path = recorder
+            .save()
+            .await
+            .map_err(|error| BridgeError::new(format!("{error:#}")))?;
+        library::tag(&path, inner.game.clone())?;
+        let clip = library::info(&path)?;
+        self.events.send(&SAVED, &clip);
+        Ok(clip)
+    }
+
+    async fn reconcile(&self, inner: &mut Inner) {
+        let settings = settings::current();
+        let wanted = !inner.paused && (settings.capture == Capture::Always || inner.game.is_some());
+        match (wanted, inner.recorder.take()) {
+            (true, None) => match start(&settings).await {
+                Ok(recorder) => {
+                    inner.generation += 1;
+                    let generation = inner.generation;
+                    let ended = recorder.ended();
+                    sabine::async_runtime().spawn(async move {
+                        let result = ended.await;
+                        clipper().ended(generation, result).await;
+                    });
+                    inner.recorder = Some(recorder);
+                    inner.error = None;
+                }
+                Err(error) => inner.error = Some(error),
+            },
+            (false, Some(recorder)) => {
+                if let Err(error) = recorder.stop().await {
+                    inner.error = Some(format!("{error:#}"));
+                }
+            }
+            (_, recorder) => inner.recorder = recorder,
+        }
+        self.events.send(&STATE, &self.state(inner));
+    }
+
+    async fn ended(&self, generation: u64, result: anyhow::Result<()>) {
+        let mut inner = self.inner.lock().await;
+        if inner.generation != generation || inner.recorder.is_none() {
+            return;
+        }
+        inner.recorder = None;
+        inner.error = result.err().map(|error| format!("{error:#}"));
+        self.events.send(&STATE, &self.state(&inner));
+    }
+
+    fn state(&self, inner: &Inner) -> ClipperState {
+        ClipperState {
+            recording: inner.recorder.is_some(),
+            paused: inner.paused,
+            game: inner.game.as_ref().map(games::info),
+            error: inner.error.clone(),
+        }
+    }
+}
+
+async fn start(settings: &settings::Settings) -> Result<Recorder, String> {
+    let settings = kadar_recorder::Settings {
+        replay: Duration::from_secs(u64::from(settings.replay_seconds)),
+        framerate: settings.framerate,
+        microphone: settings.microphone,
+        clips: library::folder().map_err(|error| error.message)?,
+        state: settings::data_folder(),
+    };
+    Recorder::start(settings)
+        .await
+        .map_err(|error| format!("{error:#}"))
+}

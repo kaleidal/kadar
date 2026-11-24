@@ -1,0 +1,74 @@
+#[cfg(target_os = "linux")]
+mod linux;
+mod steam;
+
+#[cfg(target_os = "linux")]
+use linux::{Processes, executable};
+
+use std::{collections::BTreeMap, thread, time::Duration};
+
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+const POLL: Duration = Duration::from_secs(2);
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct Game {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Clone, Serialize, Type)]
+pub struct GameInfo {
+    id: String,
+    name: String,
+    cover: Option<String>,
+    hero: Option<String>,
+    logo: Option<String>,
+}
+
+pub fn info(game: &Game) -> GameInfo {
+    let art = game
+        .id
+        .strip_prefix(steam::PREFIX)
+        .and_then(|id| id.parse().ok())
+        .map(steam::art)
+        .unwrap_or_default();
+    GameInfo {
+        id: game.id.clone(),
+        name: game.name.clone(),
+        cover: art.cover,
+        hero: art.hero,
+        logo: art.logo,
+    }
+}
+
+fn unlisted(app: u32, pid: u32) -> Game {
+    Game {
+        id: format!("{}{app}", steam::PREFIX),
+        name: executable(pid).unwrap_or_else(|| format!("Steam game {app}")),
+    }
+}
+
+pub fn watch(changed: impl Fn(Option<Game>) + Send + 'static) {
+    thread::Builder::new()
+        .name("kadar-games".into())
+        .spawn(move || {
+            let mut processes = Processes::default();
+            let mut current: Option<u32> = None;
+            loop {
+                let running: BTreeMap<u32, u32> = processes.steam_games();
+                let next = current
+                    .filter(|app| running.contains_key(app))
+                    .or_else(|| running.keys().next().copied());
+                if next != current {
+                    current = next;
+                    changed(next.map(|app| {
+                        steam::game(app).unwrap_or_else(|| unlisted(app, running[&app]))
+                    }));
+                }
+                thread::sleep(POLL);
+            }
+        })
+        .expect("the game watcher thread starts");
+}

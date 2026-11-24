@@ -6,6 +6,8 @@
   import type { Clip, Trim } from "../../bindings";
   import { duration as format } from "../../lib/format";
   import { library } from "../../lib/library.svelte";
+  import { navigation } from "../../lib/navigation.svelte";
+  import { problem } from "../../lib/report.svelte";
   import DeleteButton from "./DeleteButton.svelte";
   import NameField from "./NameField.svelte";
   import Timeline from "./Timeline.svelte";
@@ -61,9 +63,9 @@
         });
         native.addEventListener("seeked", () => (time = native.currentTime));
         native.addEventListener("trackschange", () => (tracks = native.audioTracks));
-        native.addEventListener("error", () => (library.error = native.error?.message ?? "This clip can't be played"));
+        native.addEventListener("error", () => (problem.message = native.error?.message ?? "This clip can't be played"));
       })
-      .catch((error: Error) => (library.error = error.message));
+      .catch((error: Error) => (problem.message = error.message));
 
     return () => {
       closed = true;
@@ -115,7 +117,7 @@
         setTrim({ start: trim.start, end: Math.max(time, trim.start + 0.5) }, true);
         break;
       case "Escape":
-        library.open = null;
+        navigation.back();
         break;
       default:
         return;
@@ -130,9 +132,9 @@
   <div class="flex items-center gap-2">
     <button
       type="button"
-      aria-label="Back to clips"
+      aria-label="Back"
       class="grid size-8 shrink-0 place-items-center rounded-lg text-dust transition-colors hover:bg-ash hover:text-bone"
-      onclick={() => (library.open = null)}
+      onclick={() => (navigation.back())}
     >
       <ArrowLeft class="size-[18px]" strokeWidth={1.8} />
     </button>

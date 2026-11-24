@@ -1,5 +1,9 @@
 <script lang="ts">
-  import { library } from "../../lib/library.svelte";
+  import { clipper } from "../../lib/clipper.svelte";
+
+  const line = $derived(
+    clipper.settings?.capture === "games" && !clipper.state.game ? "Open a game, then press F8 to save the last minute" : "Saves the last minute",
+  );
 </script>
 
 <div class="grid h-full place-items-center pb-16">
@@ -9,15 +13,6 @@
     >
       F8
     </kbd>
-    <p class="mt-6 font-display text-[22px] font-medium tracking-[-0.01em]">Saves the last minute</p>
-    {#if !library.recording}
-      <button
-        type="button"
-        class="mt-5 h-9 rounded-full bg-signal px-5 text-[14px] font-semibold text-ink transition-colors hover:bg-ember"
-        onclick={() => library.start()}
-      >
-        Start recording
-      </button>
-    {/if}
+    <p class="mt-6 font-display text-[22px] font-medium tracking-[-0.01em]">{line}</p>
   </div>
 </div>

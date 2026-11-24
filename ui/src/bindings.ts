@@ -3,6 +3,12 @@
 import { invoke, listen, type CallOptions } from "@lantharos/sabine";
 
 export const commands = {
+	clipperRetry: (options?: CallOptions) => invoke<ClipperState>("clipper.retry", {}, options),
+	clipperSave: (options?: CallOptions) => invoke<Clip>("clipper.save", {}, options),
+	clipperSetPaused: (params: {
+		paused: boolean,
+	}, options?: CallOptions) => invoke<ClipperState>("clipper.setPaused", params, options),
+	clipperState: (options?: CallOptions) => invoke<ClipperState>("clipper.state", {}, options),
 	libraryList: (options?: CallOptions) => invoke<Library>("library.list", {}, options),
 	libraryRemove: (params: {
 		path: string,
@@ -15,15 +21,22 @@ export const commands = {
 		path: string,
 		trim?: Trim | null,
 	}, options?: CallOptions) => invoke<null>("library.setTrim", params, options),
-	recorderSave: (options?: CallOptions) => invoke<null>("recorder.save", {}, options),
-	recorderStart: (options?: CallOptions) => invoke<null>("recorder.start", {}, options),
-	recorderState: (options?: CallOptions) => invoke<RecorderState>("recorder.state", {}, options),
+	settingsGet: (options?: CallOptions) => invoke<Settings>("settings.get", {}, options),
+	settingsSet: (params: {
+		capture: Capture,
+		replaySeconds: number,
+		framerate: number,
+		microphone: boolean,
+		startAtLogin: boolean,
+	}, options?: CallOptions) => invoke<Settings>("settings.set", params, options),
 };
 
 export const events = {
-	recorderSaved: (callback: (payload: Clip) => void) => listen<Clip>("recorder.saved", callback),
-	recorderState: (callback: (payload: RecorderState) => void) => listen<RecorderState>("recorder.state", callback),
+	clipperSaved: (callback: (payload: Clip) => void) => listen<Clip>("clipper.saved", callback),
+	clipperState: (callback: (payload: ClipperState) => void) => listen<ClipperState>("clipper.state", callback),
 };
+
+export type Capture = "games" | "always";
 
 export type Clip = {
 	path: string,
@@ -35,7 +48,23 @@ export type Clip = {
 	size: number,
 	thumbnail: string | null,
 	trim: Trim | null,
+	game: GameInfo | null,
 	audioTracks: string[],
+};
+
+export type ClipperState = {
+	recording: boolean,
+	paused: boolean,
+	game: GameInfo | null,
+	error: string | null,
+};
+
+export type GameInfo = {
+	id: string,
+	name: string,
+	cover: string | null,
+	hero: string | null,
+	logo: string | null,
 };
 
 export type Library = {
@@ -43,8 +72,12 @@ export type Library = {
 	clips: Clip[],
 };
 
-export type RecorderState = {
-	running: boolean,
+export type Settings = {
+	capture: Capture,
+	replaySeconds: number,
+	framerate: number,
+	microphone: boolean,
+	startAtLogin: boolean,
 };
 
 export type Trim = {

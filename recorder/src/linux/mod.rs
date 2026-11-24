@@ -2,61 +2,84 @@ mod audio;
 mod capture;
 mod format;
 mod gpu;
-mod hotkey;
 mod pipeline;
 mod portal;
-mod service;
 mod video;
 
-use std::sync::{Arc, Mutex};
-
-use anyhow::Result;
-
-use crate::{
-    clip::Clips,
-    replay::Replay,
-    settings::{APP_ID, Settings},
+use std::{
+    path::PathBuf,
+    sync::{Arc, Mutex},
 };
+
+use anyhow::{Result, anyhow};
+use tokio::sync::watch;
+
+use crate::{clip::Clips, replay::Replay, settings::Settings};
 use portal::Screen;
 
-pub async fn run(settings: Settings) -> Result<()> {
-    ashpd::register_host_app(APP_ID.try_into()?).await?;
-    let replay = Arc::new(Mutex::new(Replay::new(settings.replay)));
-    let (snapshots, snapshot_requests) = pipewire::channel::channel();
-    let clips = Clips {
-        replay: replay.clone(),
-        folder: settings.clips.clone(),
-        length: settings.replay,
-        snapshot: Arc::new(move |reply| {
-            let _ = snapshots.send(reply);
-        }),
-    };
-    let (screen, source) = Screen::share(&settings.state).await?;
-    let (quit, quitting) = pipewire::channel::channel();
-    let capture = capture::Capture {
-        screen: source,
-        framerate: settings.framerate,
-        microphone: settings.microphone,
-        replay,
-        snapshots: snapshot_requests,
-    };
-    let mut capture = tokio::task::spawn_blocking(move || capture::run(capture, quitting));
-    let service = service::Service::start(clips).await?;
-    let hotkey = tokio::spawn(hotkey::listen(service));
+type Outcome = Option<Result<(), String>>;
 
-    let captured = tokio::select! {
-        captured = &mut capture => captured,
-        hotkey = hotkey => {
-            hotkey??;
-            let _ = quit.send(());
-            capture.await
+pub struct Session {
+    screen: Screen,
+    clips: Clips,
+    quit: pipewire::channel::Sender<()>,
+    outcome: watch::Receiver<Outcome>,
+}
+
+impl Session {
+    pub async fn start(settings: Settings) -> Result<Self> {
+        let replay = Arc::new(Mutex::new(Replay::new(settings.replay)));
+        let (snapshots, snapshot_requests) = pipewire::channel::channel();
+        let clips = Clips {
+            replay: replay.clone(),
+            folder: settings.clips.clone(),
+            length: settings.replay,
+            snapshot: Arc::new(move |reply| {
+                let _ = snapshots.send(reply);
+            }),
+        };
+        let (screen, source) = Screen::share(&settings.state).await?;
+        let (quit, quitting) = pipewire::channel::channel();
+        let capture = capture::Capture {
+            screen: source,
+            framerate: settings.framerate,
+            microphone: settings.microphone,
+            replay,
+            snapshots: snapshot_requests,
+        };
+        let (report, outcome) = watch::channel(None);
+        std::thread::Builder::new()
+            .name("kadar-capture".into())
+            .spawn(move || {
+                let result = capture::run(capture, quitting).map_err(|error| format!("{error:#}"));
+                report.send_replace(Some(result));
+            })?;
+        Ok(Self {
+            screen,
+            clips,
+            quit,
+            outcome,
+        })
+    }
+
+    pub async fn save(&self) -> Result<PathBuf> {
+        self.clips.save().await
+    }
+
+    pub fn ended(&self) -> impl Future<Output = Result<()>> + Send + 'static {
+        let mut outcome = self.outcome.clone();
+        async move {
+            let outcome = outcome.wait_for(Option::is_some).await?.clone();
+            outcome
+                .expect("waited for an outcome")
+                .map_err(|error| anyhow!(error))
         }
-        signal = tokio::signal::ctrl_c() => {
-            signal?;
-            let _ = quit.send(());
-            capture.await
-        }
-    };
-    screen.stop().await?;
-    captured?
+    }
+
+    pub async fn stop(self) -> Result<()> {
+        let _ = self.quit.send(());
+        let captured = self.ended().await;
+        self.screen.stop().await?;
+        captured
+    }
 }
