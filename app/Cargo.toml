@@ -7,13 +7,15 @@ license.workspace = true
 [dependencies]
 anyhow = "1"
 dirs = "6"
+getrandom = "0.4"
 kadar-recorder = { path = "../recorder" }
 sabine = { git = "https://github.com/Lantharos/Sabine", tag = "v0.113", package = "sabine" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 specta = { version = "=2.0.0-rc.27", features = ["derive"] }
-tokio = { version = "1", features = ["sync"] }
+tokio = { version = "1", features = ["io-util", "net", "rt", "sync", "time"] }
 trash = "5"
+ureq = { version = "3.5", features = ["json"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 windows = { version = "0.62", features = [

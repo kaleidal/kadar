@@ -1,6 +1,7 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
 mod clipper;
+mod cloud;
 mod desktop;
 mod games;
 mod library;
@@ -33,13 +34,26 @@ fn main() {
                 .bridge_typed_async("clipper.retry", clipper::retry)
                 .bridge_typed("settings.get", clipper::settings)
                 .bridge_typed_async("settings.set", clipper::configure)
+                .bridge_typed_async("cloud.account", cloud::account)
+                .bridge_typed_async("cloud.signIn", cloud::sign_in)
+                .bridge_typed_async("cloud.signUp", cloud::sign_up)
+                .bridge_typed_async("cloud.discord", cloud::discord)
+                .bridge_typed_async("cloud.signOut", cloud::sign_out)
+                .bridge_typed_async("cloud.upgrade", cloud::upgrade)
+                .bridge_typed_async("cloud.share", cloud::share)
+                .bridge_typed_async("cloud.shares", cloud::shares)
+                .bridge_typed_async("cloud.rename", cloud::rename)
+                .bridge_typed_async("cloud.remove", cloud::remove)
                 .bridge_event(&clipper::STATE)
-                .bridge_event(&clipper::SAVED);
+                .bridge_event(&clipper::SAVED)
+                .bridge_event(&cloud::UPLOAD)
+                .bridge_event(&cloud::DISCORD);
             Ok(window)
         },
         |process| {
             overlay::launch(process.handle(), process.bridge_event_emitter());
             clipper::launch(process.bridge_event_emitter());
+            cloud::launch(process.bridge_event_emitter());
             if !background {
                 process.handle().present(None);
             }

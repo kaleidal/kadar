@@ -9,6 +9,31 @@ export const commands = {
 		paused: boolean,
 	}, options?: CallOptions) => invoke<ClipperState>("clipper.setPaused", params, options),
 	clipperState: (options?: CallOptions) => invoke<ClipperState>("clipper.state", {}, options),
+	cloudAccount: (options?: CallOptions) => invoke<Account | null>("cloud.account", {}, options),
+	cloudDiscord: (options?: CallOptions) => invoke<Link>("cloud.discord", {}, options),
+	cloudRemove: (params: {
+		id: string,
+	}, options?: CallOptions) => invoke<null>("cloud.remove", params, options),
+	cloudRename: (params: {
+		id: string,
+		title: string,
+	}, options?: CallOptions) => invoke<Share>("cloud.rename", params, options),
+	cloudShare: (params: {
+		path: string,
+		clip?: string | null,
+	}, options?: CallOptions) => invoke<Share>("cloud.share", params, options),
+	cloudShares: (options?: CallOptions) => invoke<Share[]>("cloud.shares", {}, options),
+	cloudSignIn: (params: {
+		email: string,
+		password: string,
+	}, options?: CallOptions) => invoke<Account>("cloud.signIn", params, options),
+	cloudSignOut: (options?: CallOptions) => invoke<null>("cloud.signOut", {}, options),
+	cloudSignUp: (params: {
+		name: string,
+		email: string,
+		password: string,
+	}, options?: CallOptions) => invoke<Account>("cloud.signUp", params, options),
+	cloudUpgrade: (options?: CallOptions) => invoke<Link>("cloud.upgrade", {}, options),
 	libraryList: (options?: CallOptions) => invoke<Library>("library.list", {}, options),
 	libraryRemove: (params: {
 		path: string,
@@ -34,6 +59,17 @@ export const commands = {
 export const events = {
 	clipperSaved: (callback: (payload: Clip) => void) => listen<Clip>("clipper.saved", callback),
 	clipperState: (callback: (payload: ClipperState) => void) => listen<ClipperState>("clipper.state", callback),
+	cloudDiscord: (callback: (payload: DiscordSignIn) => void) => listen<DiscordSignIn>("cloud.discord", callback),
+	cloudUpload: (callback: (payload: UploadProgress) => void) => listen<UploadProgress>("cloud.upload", callback),
+};
+
+export type Account = {
+	name: string,
+	email: string,
+	image: string | null,
+	plan: Plan,
+	used: number,
+	limits: Limits,
 };
 
 export type Capture = "games" | "always";
@@ -59,6 +95,8 @@ export type ClipperState = {
 	error: string | null,
 };
 
+export type DiscordSignIn = { outcome: "signedIn"; account: Account } | { outcome: "failed"; message: string };
+
 export type GameInfo = {
 	id: string,
 	name: string,
@@ -72,6 +110,19 @@ export type Library = {
 	clips: Clip[],
 };
 
+export type Limits = {
+	storage: number,
+	upload: number,
+	seconds: number,
+	days: number | null,
+};
+
+export type Link = {
+	url: string,
+};
+
+export type Plan = "free" | "paid";
+
 export type Settings = {
 	capture: Capture,
 	replaySeconds: number,
@@ -80,7 +131,28 @@ export type Settings = {
 	startAtLogin: boolean,
 };
 
+export type Share = {
+	id: string,
+	url: string,
+	thumbnail: string,
+	title: string,
+	game: string | null,
+	size: number,
+	duration: number,
+	width: number,
+	height: number,
+	createdAt: number,
+	expiresAt: number | null,
+};
+
 export type Trim = {
 	start: number,
 	end: number,
+};
+
+export type UploadProgress = {
+	id: string,
+	path: string,
+	sent: number,
+	total: number,
 };
