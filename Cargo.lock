@@ -1960,7 +1960,10 @@ dependencies = [
  "libloading 0.9.1",
  "opus",
  "pipewire",
+ "rustix",
  "tokio",
+ "wayland-client",
+ "wayland-protocols",
  "windows",
  "windows-core",
 ]

@@ -20,7 +20,7 @@ use pipewire::{
     stream::{Stream, StreamFlags, StreamRc, StreamState},
 };
 
-use super::capture::{Connection, Failure};
+use super::capture::{Connection, Ending};
 use crate::{
     encode::opus::{Encoder, SAMPLE_RATE, samples_duration},
     replay::Replay,
@@ -68,7 +68,7 @@ pub fn connect(
     input: Input,
     replay: &Arc<Mutex<Replay>>,
     epoch: Instant,
-    failure: &Failure,
+    ending: &Ending,
 ) -> Result<Connection<Track>> {
     let (encoder, format) = Encoder::new(input.name(), input.channels(), input.bitrate())?;
     let index = replay
@@ -94,18 +94,18 @@ pub fn connect(
     let listener = stream
         .add_local_listener_with_user_data(track)
         .state_changed({
-            let failure = failure.clone();
+            let ending = ending.clone();
             move |_, _, _, state| {
                 if let StreamState::Error(message) = state {
-                    failure.report(anyhow!("{} audio stopped: {message}", input.name()));
+                    ending.fail(anyhow!("{} audio stopped: {message}", input.name()));
                 }
             }
         })
         .process({
-            let failure = failure.clone();
+            let ending = ending.clone();
             move |stream, track| {
                 if let Err(error) = process(stream, track) {
-                    failure.report(error);
+                    ending.fail(error);
                 }
             }
         })

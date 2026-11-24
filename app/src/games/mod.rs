@@ -22,7 +22,13 @@ pub struct Game {
     pub name: String,
 }
 
-#[derive(Clone)]
+impl Game {
+    pub fn steam_app(&self) -> Option<u32> {
+        self.id.strip_prefix(steam::PREFIX)?.parse().ok()
+    }
+}
+
+#[derive(Clone, PartialEq)]
 pub struct Running {
     pub game: Game,
     pub window: Option<isize>,
@@ -38,12 +44,7 @@ pub struct GameInfo {
 }
 
 pub fn info(game: &Game) -> GameInfo {
-    let art = game
-        .id
-        .strip_prefix(steam::PREFIX)
-        .and_then(|id| id.parse().ok())
-        .map(steam::art)
-        .unwrap_or_default();
+    let art = game.steam_app().map(steam::art).unwrap_or_default();
     GameInfo {
         id: game.id.clone(),
         name: game.name.clone(),

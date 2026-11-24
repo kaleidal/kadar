@@ -20,9 +20,9 @@ use pipewire::{
     stream::{Stream, StreamFlags, StreamRc, StreamState},
 };
 
-use super::{
-    capture::{Connection, Failure},
-    format,
+use super::format;
+use crate::linux::{
+    capture::{Connection, Ending},
     pipeline::{Format, Pipeline, Plane},
 };
 
@@ -36,7 +36,7 @@ pub fn connect(
     source: Source,
     pipeline: Rc<RefCell<Pipeline>>,
     framerate: u32,
-    failure: &Failure,
+    ending: &Ending,
 ) -> Result<Connection<Rc<RefCell<Pipeline>>>> {
     let formats: Vec<_> = format::FORMATS
         .iter()
@@ -61,15 +61,15 @@ pub fn connect(
     let listener = stream
         .add_local_listener_with_user_data(pipeline)
         .state_changed({
-            let failure = failure.clone();
+            let ending = ending.clone();
             move |_, _, _, state| {
                 if let StreamState::Error(message) = state {
-                    failure.report(anyhow!("the screen stream stopped: {message}"));
+                    ending.fail(anyhow!("the screen stream stopped: {message}"));
                 }
             }
         })
         .param_changed({
-            let failure = failure.clone();
+            let ending = ending.clone();
             move |stream, pipeline, id, param| {
                 if id != ParamType::Format.as_raw() {
                     return;
@@ -77,16 +77,16 @@ pub fn connect(
                 if let Some(param) = param
                     && let Err(error) = negotiated(stream, &mut pipeline.borrow_mut(), param)
                 {
-                    failure.report(error);
+                    ending.fail(error);
                 }
             }
         })
         .remove_buffer(|_, pipeline, buffer| pipeline.borrow_mut().forget(buffer as usize))
         .process({
-            let failure = failure.clone();
+            let ending = ending.clone();
             move |stream, pipeline| {
                 if let Err(error) = process(stream, &mut pipeline.borrow_mut()) {
-                    failure.report(error);
+                    ending.fail(error);
                 }
             }
         })
