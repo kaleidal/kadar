@@ -19,6 +19,7 @@ fn main() {
                 .transparent(true)
                 .app_chrome(AppChrome {
                     sidebar: 0,
+                    control_width: 34,
                     ..AppChrome::default()
                 })
                 .bridge_typed("library.list", library::list)
