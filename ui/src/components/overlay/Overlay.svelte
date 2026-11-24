@@ -1,0 +1,162 @@
+<script lang="ts">
+  import { Check } from "@lucide/svelte";
+  import { onMount } from "svelte";
+  import Mark from "../chrome/Mark.svelte";
+
+  const VISIBLE = 2800;
+
+  let { notice, game }: { notice: "recording" | "saved"; game: string } = $props();
+
+  let phase = $state<"hidden" | "in" | "out">("hidden");
+
+  onMount(() => {
+    requestAnimationFrame(() => (phase = "in"));
+    const timer = setTimeout(() => (phase = "out"), VISIBLE);
+    return () => clearTimeout(timer);
+  });
+</script>
+
+<div class="notice" data-phase={phase}>
+  <span class="layer edge"></span>
+  <span class="layer glow"></span>
+  <div class="layer panel">
+    <span class="icon">
+      {#if notice === "saved"}
+        <span class="grid size-7 place-items-center bg-signal text-ink">
+          <Check class="size-[16px]" strokeWidth={2.8} />
+        </span>
+      {:else}
+        <Mark class="size-7" />
+      {/if}
+    </span>
+    <span class="text">
+      {#if notice === "saved"}
+        <span class="title">Clip saved</span>
+        <span class="detail">{game}</span>
+      {:else}
+        <span class="title flex items-center gap-1.5">
+          Press <kbd>F8</kbd> to clip
+        </span>
+        <span class="detail">{game}</span>
+      {/if}
+    </span>
+  </div>
+</div>
+
+<style>
+  .notice {
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    margin-top: 28px;
+    width: 340px;
+    height: 64px;
+  }
+
+  .layer {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 420ms var(--ease);
+  }
+
+  .edge {
+    width: 5px;
+    background: var(--color-signal);
+    clip-path: none;
+    transform: translateX(-100%);
+    transition: transform 240ms var(--ease);
+  }
+
+  .glow {
+    background: color-mix(in oklab, var(--color-signal) 38%, transparent);
+  }
+
+  .panel {
+    left: 5px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 20px 0 16px;
+    background: color-mix(in oklab, var(--color-ink) 94%, transparent);
+    box-shadow: 0 14px 40px rgb(0 0 0 / 0.45);
+  }
+
+  .icon,
+  .text {
+    opacity: 0;
+    transition:
+      opacity 260ms ease,
+      transform 420ms var(--ease);
+  }
+
+  .icon {
+    transform: scale(0.6);
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    transform: translateX(-10px);
+  }
+
+  .title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--color-bone);
+  }
+
+  .detail {
+    font-size: 12.5px;
+    color: var(--color-dust);
+  }
+
+  kbd {
+    background: var(--color-smoke);
+    padding: 0 6px;
+    font: 600 13px var(--font-sans);
+    box-shadow: inset 0 -2px 0 0 var(--color-ink);
+  }
+
+  [data-phase="in"] .edge {
+    transform: none;
+  }
+
+  [data-phase="in"] .glow {
+    clip-path: inset(0 0 0 0);
+    transition-delay: 90ms;
+  }
+
+  [data-phase="in"] .panel {
+    clip-path: inset(0 0 0 0);
+    transition-delay: 170ms;
+  }
+
+  [data-phase="in"] .icon {
+    opacity: 1;
+    transform: none;
+    transition-delay: 330ms;
+  }
+
+  [data-phase="in"] .text {
+    opacity: 1;
+    transform: none;
+    transition-delay: 390ms;
+  }
+
+  [data-phase="out"] .text,
+  [data-phase="out"] .icon {
+    transition-duration: 160ms;
+  }
+
+  [data-phase="out"] .panel {
+    transition-delay: 90ms;
+  }
+
+  [data-phase="out"] .glow {
+    transition-delay: 170ms;
+  }
+
+  [data-phase="out"] .edge {
+    transition-delay: 380ms;
+  }
+</style>

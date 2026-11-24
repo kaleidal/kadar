@@ -7,7 +7,7 @@
       "dependencies": {
         "@fontsource-variable/funnel-display": "^5.3.0",
         "@fontsource-variable/funnel-sans": "^5.3.0",
-        "@lantharos/sabine": "github:Lantharos/Sabine#v0.112",
+        "@lantharos/sabine": "github:Lantharos/Sabine#v0.113",
         "@lucide/svelte": "^1.78.0",
       },
       "devDependencies": {
@@ -43,7 +43,7 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@lantharos/sabine": ["@lantharos/sabine@github:Lantharos/Sabine#9381519", {}, "Lantharos-Sabine-9381519", "sha512-vhq8ImFCw6a+9mEoX/lwFAkiXzPYuoD0PvyBqwU4+kMmhUN8lypZ/BMv/0ySms/RZXRV/JSqD0AvTnhRBFQNEw=="],
+    "@lantharos/sabine": ["@lantharos/sabine@github:Lantharos/Sabine#0583a02", {}, "Lantharos-Sabine-0583a02", "sha512-UBPIaIzpiwRW5Q3oPSvk8MmMEbcu7Px07ign8w/RHOeRdZ7r0kj4wwXW/61RWHDXr06FpuM1FHa5x2lOo+kfxg=="],
 
     "@lucide/svelte": ["@lucide/svelte@1.78.0", "", { "peerDependencies": { "svelte": "^5" } }, "sha512-j/UQMuE3o/JU4oq3DAUlQpmTCG5JsLi4LxEpNS7mIGqVxfmV8wozq3MeOSNHcsk07dHC0RZtUfpBrxyEMelOHA=="],
 

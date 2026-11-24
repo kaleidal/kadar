@@ -1,4 +1,5 @@
 mod clip;
+pub mod cue;
 mod encode;
 #[cfg(target_os = "linux")]
 mod linux;

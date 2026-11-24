@@ -4,6 +4,7 @@ mod clipper;
 mod desktop;
 mod games;
 mod library;
+mod overlay;
 mod settings;
 
 use sabine::prelude::*;
@@ -37,6 +38,7 @@ fn main() {
             Ok(window)
         },
         |process| {
+            overlay::launch(process.handle(), process.bridge_event_emitter());
             clipper::launch(process.bridge_event_emitter());
             if !background {
                 process.handle().present(None);

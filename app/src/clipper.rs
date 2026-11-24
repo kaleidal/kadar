@@ -9,6 +9,7 @@ use tokio::sync::Mutex;
 use crate::{
     games::{self, Game, GameInfo},
     library::{self, Clip},
+    overlay::{self, Notice},
     settings::{self, Capture},
 };
 
@@ -77,7 +78,7 @@ pub fn launch(events: BridgeEventEmitter) {
 
 pub fn save_in_background() {
     sabine::async_runtime().spawn(async {
-        if let Err(error) = clipper().save().await {
+        if let Err(error) = clipper().save(true).await {
             eprintln!("Couldn't save a clip: {}", error.message);
         }
     });
@@ -93,7 +94,7 @@ pub async fn state(_: Request) -> Result<ClipperState, BridgeError> {
 }
 
 pub async fn save(_: Request) -> Result<Clip, BridgeError> {
-    clipper().save().await
+    clipper().save(false).await
 }
 
 pub async fn set_paused(request: Pause) -> Result<ClipperState, BridgeError> {
@@ -134,7 +135,7 @@ impl Clipper {
         self.reconcile(&mut inner).await;
     }
 
-    async fn save(&self) -> Result<Clip, BridgeError> {
+    async fn save(&self, from_shortcut: bool) -> Result<Clip, BridgeError> {
         let inner = self.inner.lock().await;
         let recorder = inner
             .recorder
@@ -147,6 +148,12 @@ impl Clipper {
         library::tag(&path, inner.game.clone())?;
         let clip = library::info(&path)?;
         self.events.send(&SAVED, &clip);
+        if from_shortcut {
+            kadar_recorder::cue::saved();
+            if let Some(game) = &inner.game {
+                overlay::show(Notice::Saved, &game.name);
+            }
+        }
         Ok(clip)
     }
 
@@ -172,6 +179,9 @@ impl Clipper {
                     });
                     inner.recorder = Some(recorder);
                     inner.error = None;
+                    if let Some(game) = &inner.game {
+                        overlay::show(Notice::Recording, &game.name);
+                    }
                 }
                 Err(error) => inner.error = Some(error),
             },

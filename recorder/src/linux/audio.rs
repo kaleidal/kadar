@@ -110,7 +110,7 @@ pub fn connect(
             }
         })
         .register()?;
-    let format = serialize(input.channels());
+    let format = raw_format(input.channels());
     stream.connect(
         Direction::Input,
         None,
@@ -145,7 +145,7 @@ fn process(stream: &Stream, track: &mut Track) -> Result<()> {
     })
 }
 
-fn serialize(channels: u16) -> Vec<u8> {
+pub(crate) fn raw_format(channels: u16) -> Vec<u8> {
     let mut info = AudioInfoRaw::new();
     info.set_format(AudioFormat::F32LE);
     info.set_rate(SAMPLE_RATE);
