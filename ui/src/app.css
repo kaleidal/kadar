@@ -1,0 +1,55 @@
+@import "tailwindcss";
+@import "@fontsource-variable/funnel-sans";
+@import "@fontsource-variable/funnel-display";
+
+@theme {
+  --font-sans: "Funnel Sans Variable", system-ui, sans-serif;
+  --font-display: "Funnel Display Variable", system-ui, sans-serif;
+
+  --color-ink: #0e0d0c;
+  --color-coal: #171513;
+  --color-ash: #211e1b;
+  --color-smoke: #2d2925;
+  --color-bone: #f2ede6;
+  --color-dust: #958d84;
+  --color-signal: #ff5a1f;
+  --color-ember: #ff7845;
+
+  --ease-snap: cubic-bezier(0.2, 0.9, 0.1, 1);
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-bone);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-signal) 45%, transparent);
+}
+
+.drag {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+
+.no-drag {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-smoke) transparent;
+}
