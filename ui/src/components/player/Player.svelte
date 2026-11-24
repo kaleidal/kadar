@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ArrowLeft, FolderOpen, Pause, Play } from "@lucide/svelte";
-  import { fileUrl, NativeVideo, shell, type NativeVideoTrack } from "@lantharos/sabine";
+  import { fileUrl, NativeVideo, shell, type NativeVideoAudioTrack } from "@lantharos/sabine";
   import { onMount, untrack } from "svelte";
   import { fade } from "svelte/transition";
   import type { Clip, Trim } from "../../bindings";
@@ -11,7 +11,7 @@
   import DeleteButton from "./DeleteButton.svelte";
   import NameField from "./NameField.svelte";
   import Timeline from "./Timeline.svelte";
-  import TrackSwitch from "./TrackSwitch.svelte";
+  import AudioTracks from "./AudioTracks.svelte";
 
   const STEP = 5;
 
@@ -25,7 +25,9 @@
   const opened = untrack(() => clip);
   let length = $state(opened.duration);
   let trim = $state<Trim>(opened.trim ?? { start: 0, end: opened.duration });
-  let tracks = $state<NativeVideoTrack[]>([]);
+  let tracks = $state<NativeVideoAudioTrack[]>([]);
+  let enabled = $state<string[]>([]);
+  let mixed = false;
 
   const trimmed = $derived(trim.start > 0.05 || trim.end < length - 0.05);
 
@@ -62,7 +64,12 @@
           cancelAnimationFrame(frame);
         });
         native.addEventListener("seeked", () => (time = native.currentTime));
-        native.addEventListener("trackschange", () => (tracks = native.audioTracks));
+        native.addEventListener("trackschange", () => {
+          tracks = native.audioTracks;
+          if (mixed || tracks.length < 2) return;
+          mixed = true;
+          mix(tracks.map((track) => track.id));
+        });
         native.addEventListener("error", () => (problem.message = native.error?.message ?? "This clip can't be played"));
       })
       .catch((error: Error) => (problem.message = error.message));
@@ -73,6 +80,13 @@
       video?.destroy();
     };
   });
+
+  function mix(next: string[]) {
+    if (!video) return;
+    enabled = next;
+    video.muted = next.length === 0;
+    if (next.length > 0) video.setAudioTracks(next.map((id) => ({ id }))).catch((error: Error) => (problem.message = error.message));
+  }
 
   function toggle() {
     if (!video) return;
@@ -202,7 +216,7 @@
       </button>
     {/if}
     {#if tracks.length > 1}
-      <TrackSwitch {tracks} names={clip.audioTracks} onselect={(track) => video?.selectAudioTrack(track.id)} />
+      <AudioTracks {tracks} {enabled} names={clip.audioTracks} onchange={mix} />
     {/if}
   </div>
 </div>
