@@ -1,6 +1,7 @@
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, HashMap, HashSet},
     path::{Path, PathBuf},
+    time::{Duration, Instant},
 };
 
 use windows::{
@@ -24,39 +25,79 @@ use windows::{
     core::{BOOL, PWSTR},
 };
 
-use super::steam;
+use super::{Launch, installed, steam};
+
+const REFRESH: Duration = Duration::from_secs(30);
+
+struct Install {
+    folder: PathBuf,
+    launch: Launch,
+}
 
 #[derive(Default)]
 pub struct Processes {
     images: HashMap<u32, Option<PathBuf>>,
+    installs: Vec<Install>,
+    refreshed: Option<Instant>,
 }
 
 impl Processes {
-    pub fn steam_games(&mut self) -> BTreeMap<u32, u32> {
-        let Some(app) = running_app() else {
+    pub fn running(&mut self) -> BTreeMap<Launch, u32> {
+        if self
+            .refreshed
+            .is_none_or(|refreshed| refreshed.elapsed() > REFRESH)
+        {
+            self.installs = installed::games()
+                .into_iter()
+                .filter_map(|(folder, game)| {
+                    Some(Install {
+                        folder: comparable(&folder)?,
+                        launch: Launch::Named(game),
+                    })
+                })
+                .collect();
+            self.refreshed = Some(Instant::now());
+        }
+        let steam = running_app().and_then(|app| {
+            Some(Install {
+                folder: comparable(&steam::install_folder(app)?)?,
+                launch: Launch::Steam(app),
+            })
+        });
+        let installs: Vec<&Install> = steam.iter().chain(&self.installs).collect();
+        if installs.is_empty() {
             return BTreeMap::new();
-        };
-        let Some(folder) = steam::install_folder(app).and_then(|folder| comparable(&folder)) else {
-            return BTreeMap::new();
-        };
+        }
         let alive = processes();
         self.images.retain(|pid, _| alive.contains(pid));
-        let pids: Vec<u32> = alive
+        let mut found: BTreeMap<Launch, Vec<u32>> = BTreeMap::new();
+        for pid in alive {
+            let Some(image) = self
+                .images
+                .entry(pid)
+                .or_insert_with(|| image(pid).and_then(|path| comparable(&path)))
+            else {
+                continue;
+            };
+            if let Some(install) = installs
+                .iter()
+                .filter(|install| image.starts_with(&install.folder))
+                .max_by_key(|install| install.folder.as_os_str().len())
+            {
+                found.entry(install.launch.clone()).or_default().push(pid);
+            }
+        }
+        found
             .into_iter()
-            .filter(|pid| {
-                self.images
-                    .entry(*pid)
-                    .or_insert_with(|| image(*pid).and_then(|path| comparable(&path)))
-                    .as_ref()
-                    .is_some_and(|path| path.starts_with(&folder))
+            .map(|(launch, pids)| {
+                let pid = pids
+                    .iter()
+                    .copied()
+                    .find(|pid| window(*pid).is_some())
+                    .unwrap_or(pids[0]);
+                (launch, pid)
             })
-            .collect();
-        pids.iter()
-            .copied()
-            .find(|pid| window(*pid).is_some())
-            .or_else(|| pids.first().copied())
-            .map(|pid| BTreeMap::from([(app, pid)]))
-            .unwrap_or_default()
+            .collect()
     }
 }
 
@@ -105,8 +146,8 @@ fn running_app() -> Option<u32> {
         .filter(|app| *app != 0)
 }
 
-fn processes() -> Vec<u32> {
-    let mut pids = Vec::new();
+fn processes() -> HashSet<u32> {
+    let mut pids = HashSet::new();
     let Ok(snapshot) = (unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) }) else {
         return pids;
     };
@@ -116,7 +157,7 @@ fn processes() -> Vec<u32> {
     };
     let mut more = unsafe { Process32FirstW(snapshot, &mut entry) }.is_ok();
     while more {
-        pids.push(entry.th32ProcessID);
+        pids.insert(entry.th32ProcessID);
         more = unsafe { Process32NextW(snapshot, &mut entry) }.is_ok();
     }
     unsafe {
