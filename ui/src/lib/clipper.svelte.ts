@@ -3,7 +3,7 @@ import { commands, events, type ClipperState, type Settings } from "../bindings"
 import { report } from "./report.svelte";
 
 class Clipper {
-  state = $state<ClipperState>({ recording: false, paused: false, game: null, error: null });
+  state = $state<ClipperState>({ capturing: false, recording: null, paused: false, game: null, error: null });
   settings = $state<Settings | null>(null);
 
   constructor() {
@@ -18,6 +18,12 @@ class Clipper {
 
   async save() {
     return report(() => commands.clipperSave());
+  }
+
+  async record(recording: boolean) {
+    await report(async () => {
+      this.state = await (recording ? commands.clipperStartRecording() : commands.clipperStopRecording());
+    });
   }
 
   async pause(paused: boolean) {

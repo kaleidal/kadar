@@ -17,14 +17,14 @@ use super::{
     pipeline::Pipeline,
     video::{self, Source},
 };
-use crate::{clip::Thumbnail, replay::Replay};
+use crate::output::{Output, Thumbnail};
 use tokio::sync::oneshot;
 
 pub struct Capture {
     pub screen: Source,
     pub framerate: u32,
     pub microphone: bool,
-    pub replay: Arc<Mutex<Replay>>,
+    pub output: Arc<Mutex<Output>>,
     pub snapshots: pw::channel::Receiver<oneshot::Sender<Thumbnail>>,
 }
 
@@ -73,7 +73,7 @@ pub fn run(capture: Capture, quit: pw::channel::Receiver<()>) -> Result<()> {
 
     let pipeline = Rc::new(RefCell::new(Pipeline::new(
         capture.framerate,
-        capture.replay.clone(),
+        capture.output.clone(),
         epoch,
     )?));
     let _screen = video::connect(
@@ -90,7 +90,7 @@ pub fn run(capture: Capture, quit: pw::channel::Receiver<()>) -> Result<()> {
     }
     let _audio = inputs
         .into_iter()
-        .map(|input| audio::connect(&core, input, &capture.replay, epoch, &failure))
+        .map(|input| audio::connect(&core, input, &capture.output, epoch, &failure))
         .collect::<Result<Vec<_>>>()?;
 
     let _snapshots = capture.snapshots.attach(mainloop.loop_(), {

@@ -23,7 +23,7 @@ use pipewire::{
 use super::capture::{Connection, Failure};
 use crate::{
     encode::opus::{Encoder, SAMPLE_RATE, samples_duration},
-    replay::Replay,
+    output::Output,
 };
 
 #[derive(Clone, Copy)]
@@ -59,21 +59,21 @@ pub struct Track {
     encoder: Encoder,
     channels: usize,
     index: usize,
-    replay: Arc<Mutex<Replay>>,
+    output: Arc<Mutex<Output>>,
     epoch: Instant,
 }
 
 pub fn connect(
     core: &CoreRc,
     input: Input,
-    replay: &Arc<Mutex<Replay>>,
+    output: &Arc<Mutex<Output>>,
     epoch: Instant,
     failure: &Failure,
 ) -> Result<Connection<Track>> {
     let (encoder, format) = Encoder::new(input.name(), input.channels(), input.bitrate())?;
-    let index = replay
+    let index = output
         .lock()
-        .expect("replay buffer is poisoned")
+        .expect("the output is poisoned")
         .add_audio(format);
     let mut properties = properties! {
         *pw::keys::MEDIA_TYPE => "Audio",
@@ -88,7 +88,7 @@ pub fn connect(
         encoder,
         channels: usize::from(input.channels()),
         index,
-        replay: replay.clone(),
+        output: output.clone(),
         epoch,
     };
     let listener = stream
@@ -136,11 +136,11 @@ fn process(stream: &Stream, track: &mut Track) -> Result<()> {
         .epoch
         .elapsed()
         .saturating_sub(samples_duration(samples.len() / track.channels));
-    let (replay, index) = (&track.replay, track.index);
+    let (output, index) = (&track.output, track.index);
     track.encoder.push(samples, captured, |packet| {
-        replay
+        output
             .lock()
-            .expect("replay buffer is poisoned")
+            .expect("the output is poisoned")
             .push_audio(index, packet);
     })
 }

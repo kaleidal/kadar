@@ -16,12 +16,11 @@ use windows::{
 
 use super::gpu::{Gpu, Nv12, Shaders, Thumbnails, texture};
 use crate::{
-    clip::Thumbnail,
     encode::{
         Packet, mediafoundation,
         nvenc::{self, Device, SLOTS, Surface},
     },
-    replay::Replay,
+    output::{Output, Thumbnail},
 };
 
 enum Backend {
@@ -44,7 +43,7 @@ pub struct Pipeline {
     gpu: Gpu,
     shaders: Shaders,
     framerate: u32,
-    replay: Arc<Mutex<Replay>>,
+    output: Arc<Mutex<Output>>,
     target: Option<Target>,
     next: Duration,
 }
@@ -52,12 +51,12 @@ pub struct Pipeline {
 unsafe impl Send for Pipeline {}
 
 impl Pipeline {
-    pub fn new(gpu: Gpu, framerate: u32, replay: Arc<Mutex<Replay>>) -> Result<Self> {
+    pub fn new(gpu: Gpu, framerate: u32, output: Arc<Mutex<Output>>) -> Result<Self> {
         Ok(Self {
             shaders: Shaders::new(&gpu.device)?,
             gpu,
             framerate,
-            replay,
+            output,
             target: None,
             next: Duration::ZERO,
         })
@@ -89,9 +88,9 @@ impl Pipeline {
             Backend::Nvenc(encoder) => encoder.settings(),
             Backend::MediaFoundation { encoder, .. } => encoder.settings(),
         };
-        self.replay
+        self.output
             .lock()
-            .expect("replay buffer is poisoned")
+            .expect("the output is poisoned")
             .restart(settings);
         self.target = Some(Target {
             size,
@@ -134,11 +133,11 @@ impl Pipeline {
     }
 
     fn sink(&self) -> impl FnMut(Packet) + Send + 'static {
-        let replay = self.replay.clone();
+        let output = self.output.clone();
         move |packet| {
-            replay
+            output
                 .lock()
-                .expect("replay buffer is poisoned")
+                .expect("the output is poisoned")
                 .push_frame(packet);
         }
     }

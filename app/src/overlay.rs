@@ -13,15 +13,19 @@ const SHOWN: Duration = Duration::from_millis(3600);
 
 #[derive(Clone, Copy)]
 pub enum Notice {
-    Recording,
+    Clipping,
     Saved,
+    Recording,
+    Recorded,
 }
 
 impl Notice {
     fn page(self, game: &str) -> String {
         let kind = match self {
-            Self::Recording => "recording",
+            Self::Clipping => "clipping",
             Self::Saved => "saved",
+            Self::Recording => "recording",
+            Self::Recorded => "recorded",
         };
         format!("#overlay/{kind}/{}", encode(game))
     }

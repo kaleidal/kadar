@@ -9,9 +9,8 @@ use anyhow::Result;
 
 use super::gpu::{self, Blit, Buffer, Cuda, Dmabuf, Egl, Image, Texture};
 use crate::{
-    clip::Thumbnail,
     encode::nvenc::{Device, Encoder, SLOTS, Surface},
-    replay::Replay,
+    output::{Output, Thumbnail},
 };
 
 const BYTES_PER_PIXEL: usize = 4;
@@ -43,21 +42,21 @@ pub struct Pipeline {
     egl: Egl,
     cuda: Cuda,
     framerate: u32,
-    replay: Arc<Mutex<Replay>>,
+    output: Arc<Mutex<Output>>,
     target: Option<Target>,
     images: HashMap<usize, Image>,
     epoch: Instant,
 }
 
 impl Pipeline {
-    pub fn new(framerate: u32, replay: Arc<Mutex<Replay>>, epoch: Instant) -> Result<Self> {
+    pub fn new(framerate: u32, output: Arc<Mutex<Output>>, epoch: Instant) -> Result<Self> {
         let egl = Egl::open()?;
         let cuda = Cuda::for_current_gl_context()?;
         Ok(Self {
             egl,
             cuda,
             framerate,
-            replay,
+            output,
             target: None,
             images: HashMap::new(),
             epoch,
@@ -90,22 +89,22 @@ impl Pipeline {
                 pitch: buffer.pitch as u32,
             })
             .collect();
-        let replay = self.replay.clone();
+        let output = self.output.clone();
         let encoder = Encoder::new(
             Device::cuda(self.cuda.context),
             &surfaces,
             (format.width, format.height),
             self.framerate,
             move |packet| {
-                replay
+                output
                     .lock()
-                    .expect("replay buffer is poisoned")
+                    .expect("the output is poisoned")
                     .push_frame(packet);
             },
         )?;
-        self.replay
+        self.output
             .lock()
-            .expect("replay buffer is poisoned")
+            .expect("the output is poisoned")
             .restart(encoder.settings());
         self.target = Some(Target {
             format,

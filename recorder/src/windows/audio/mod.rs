@@ -18,7 +18,7 @@ use windows::Win32::{
 use super::{Agile, Report, clock::Clock};
 use crate::{
     encode::opus::{Encoder, SAMPLE_RATE, samples_duration},
-    replay::Replay,
+    output::Output,
 };
 
 const BUFFER: i64 = 2_000_000;
@@ -78,7 +78,7 @@ pub struct Audio {
 impl Audio {
     pub fn start(
         inputs: &[Input],
-        replay: &Arc<Mutex<Replay>>,
+        output: &Arc<Mutex<Output>>,
         clock: Clock,
         report: &Report,
     ) -> Result<Self> {
@@ -89,13 +89,13 @@ impl Audio {
         };
         for &input in inputs {
             let (ready, started) = mpsc::channel();
-            let (replay, report, quit) = (replay.clone(), report.clone(), Agile(quit));
+            let (output, report, quit) = (output.clone(), report.clone(), Agile(quit));
             audio.threads.push(
                 std::thread::Builder::new()
                     .name(format!("kadar-{}", input.name().to_lowercase()))
                     .spawn(move || {
                         let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
-                        match Stream::open(input, &replay, clock) {
+                        match Stream::open(input, &output, clock) {
                             Ok(mut stream) => {
                                 let _ = ready.send(Ok(()));
                                 if let Err(error) = stream.run(*quit.get()) {
@@ -140,13 +140,13 @@ struct Stream {
     encoder: Encoder,
     channels: usize,
     track: usize,
-    replay: Arc<Mutex<Replay>>,
+    output: Arc<Mutex<Output>>,
     clock: Clock,
     silence: Vec<f32>,
 }
 
 impl Stream {
-    fn open(input: Input, replay: &Arc<Mutex<Replay>>, clock: Clock) -> Result<Self> {
+    fn open(input: Input, output: &Arc<Mutex<Output>>, clock: Clock) -> Result<Self> {
         let channels = input.channels();
         let client = input.client()?;
         let format = WAVEFORMATEX {
@@ -172,9 +172,9 @@ impl Stream {
         unsafe { client.SetEventHandle(ready) }?;
         let capture = unsafe { client.GetService::<IAudioCaptureClient>() }?;
         let (encoder, format) = Encoder::new(input.name(), channels, input.bitrate())?;
-        let track = replay
+        let track = output
             .lock()
-            .expect("replay buffer is poisoned")
+            .expect("the output is poisoned")
             .add_audio(format);
         unsafe { client.Start() }?;
         Ok(Self {
@@ -184,7 +184,7 @@ impl Stream {
             encoder,
             channels: usize::from(channels),
             track,
-            replay: replay.clone(),
+            output: output.clone(),
             clock,
             silence: Vec::new(),
         })
@@ -227,11 +227,11 @@ impl Stream {
         } else {
             self.clock.since(position as i64)
         };
-        let (replay, track) = (&self.replay, self.track);
+        let (output, track) = (&self.output, self.track);
         let encoded = self.encoder.push(samples, captured, |packet| {
-            replay
+            output
                 .lock()
-                .expect("replay buffer is poisoned")
+                .expect("the output is poisoned")
                 .push_audio(track, packet);
         });
         unsafe { self.capture.ReleaseBuffer(frames) }?;

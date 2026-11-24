@@ -30,7 +30,10 @@
         <Mark class="size-9 opacity-25 grayscale" />
       </div>
     {/if}
-    <span class="absolute right-2 bottom-2 rounded-md bg-black/60 px-1.5 py-[1px] text-[12px] font-medium tabular-nums backdrop-blur-md">
+    <span class="absolute right-2 bottom-2 flex items-center gap-1.5 rounded-md bg-black/60 px-1.5 py-[1px] text-[12px] font-medium tabular-nums backdrop-blur-md">
+      {#if clip.recording}
+        <span class="size-1.5 rounded-full bg-signal"></span>
+      {/if}
       {duration(length)}
     </span>
     {#if clip.trim && clip.duration > 0}

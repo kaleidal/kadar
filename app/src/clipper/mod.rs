@@ -1,3 +1,5 @@
+mod recording;
+
 use std::{sync::OnceLock, time::Duration};
 
 use kadar_recorder::Recorder;
@@ -7,18 +9,23 @@ use specta::Type;
 use tokio::sync::Mutex;
 
 use crate::{
+    desktop,
     games::{self, Game, GameInfo},
     library::{self, Clip},
     overlay::{self, Notice},
     settings::{self, Capture},
 };
+use recording::Recording;
+
+pub use recording::{record_in_background, start_recording, stop_recording};
 
 pub const STATE: BridgeEvent<ClipperState> = BridgeEvent::new("clipper.state");
 pub const SAVED: BridgeEvent<Clip> = BridgeEvent::new("clipper.saved");
 
 #[derive(Clone, Serialize, Type)]
 pub struct ClipperState {
-    recording: bool,
+    capturing: bool,
+    recording: Option<f64>,
     paused: bool,
     game: Option<GameInfo>,
     error: Option<String>,
@@ -40,6 +47,7 @@ struct Inner {
     window: Option<isize>,
     capturing: Option<isize>,
     paused: bool,
+    recording: Option<Recording>,
     error: Option<String>,
 }
 
@@ -70,10 +78,16 @@ pub fn launch(events: BridgeEventEmitter) {
             let mut inner = clipper.inner.lock().await;
             inner.window = running.as_ref().and_then(|running| running.window);
             inner.game = running.map(|running| running.game);
-            clipper.reconcile(&mut inner).await;
+            if let Err(error) = clipper.reconcile(&mut inner).await {
+                eprintln!("Couldn't keep recording: {error}");
+            }
         });
     });
-    sabine::async_runtime().spawn(async { clipper().refresh().await });
+    sabine::async_runtime().spawn(async {
+        if let Err(error) = clipper().refresh().await {
+            eprintln!("Couldn't keep recording: {error}");
+        }
+    });
 }
 
 pub fn save_in_background() {
@@ -101,7 +115,10 @@ pub async fn set_paused(request: Pause) -> Result<ClipperState, BridgeError> {
     let clipper = clipper();
     let mut inner = clipper.inner.lock().await;
     inner.paused = request.paused;
-    clipper.reconcile(&mut inner).await;
+    clipper
+        .reconcile(&mut inner)
+        .await
+        .map_err(BridgeError::new)?;
     Ok(clipper.state(&inner))
 }
 
@@ -109,7 +126,7 @@ pub async fn configure(next: settings::Settings) -> Result<settings::Settings, B
     let previous = settings::current();
     settings::store(next.clone())?;
     if previous.with_start_at_login(next.start_at_login) != next {
-        clipper().refresh().await;
+        clipper().refresh().await.map_err(BridgeError::new)?;
     }
     Ok(next)
 }
@@ -120,19 +137,15 @@ pub fn settings(_: Request) -> Result<settings::Settings, BridgeError> {
 
 pub async fn retry(_: Request) -> Result<ClipperState, BridgeError> {
     let clipper = clipper();
-    clipper.refresh().await;
+    clipper.refresh().await.map_err(BridgeError::new)?;
     Ok(clipper.state(&*clipper.inner.lock().await))
 }
 
 impl Clipper {
-    pub async fn refresh(&self) {
+    async fn refresh(&self) -> Result<(), String> {
         let mut inner = self.inner.lock().await;
-        if let Some(recorder) = inner.recorder.take()
-            && let Err(error) = recorder.stop().await
-        {
-            eprintln!("The recorder stopped with an error: {error:#}");
-        }
-        self.reconcile(&mut inner).await;
+        self.close(&mut inner).await;
+        self.reconcile(&mut inner).await
     }
 
     async fn save(&self, from_shortcut: bool) -> Result<Clip, BridgeError> {
@@ -145,7 +158,7 @@ impl Clipper {
             .save()
             .await
             .map_err(|error| BridgeError::new(format!("{error:#}")))?;
-        library::tag(&path, inner.game.clone())?;
+        library::tag(&path, inner.game.clone(), false)?;
         let clip = library::info(&path)?;
         self.events.send(&SAVED, &clip);
         if from_shortcut {
@@ -157,14 +170,12 @@ impl Clipper {
         Ok(clip)
     }
 
-    async fn reconcile(&self, inner: &mut Inner) {
+    async fn reconcile(&self, inner: &mut Inner) -> Result<(), String> {
         let settings = settings::current();
-        let wanted = !inner.paused && (settings.capture == Capture::Always || inner.game.is_some());
-        if inner.capturing != inner.window
-            && let Some(recorder) = inner.recorder.take()
-            && let Err(error) = recorder.stop().await
-        {
-            eprintln!("The recorder stopped with an error: {error:#}");
+        let wanted = inner.recording.is_some()
+            || (!inner.paused && (settings.capture == Capture::Always || inner.game.is_some()));
+        if inner.capturing != inner.window {
+            self.close(inner).await;
         }
         match (wanted, inner.recorder.take()) {
             (true, None) => match start(&settings, inner.window).await {
@@ -179,8 +190,10 @@ impl Clipper {
                     });
                     inner.recorder = Some(recorder);
                     inner.error = None;
-                    if let Some(game) = &inner.game {
-                        overlay::show(Notice::Recording, &game.name);
+                    if let Some(game) = &inner.game
+                        && inner.recording.is_none()
+                    {
+                        overlay::show(Notice::Clipping, &game.name);
                     }
                 }
                 Err(error) => inner.error = Some(error),
@@ -192,7 +205,20 @@ impl Clipper {
             }
             (_, recorder) => inner.recorder = recorder,
         }
-        self.events.send(&STATE, &self.state(inner));
+        let resumed = self.resume_recording(inner).await;
+        self.publish(inner);
+        resumed
+    }
+
+    async fn close(&self, inner: &mut Inner) {
+        if let Err(error) = self.save_recording(inner).await {
+            eprintln!("Couldn't save the recording: {}", error.message);
+        }
+        if let Some(recorder) = inner.recorder.take()
+            && let Err(error) = recorder.stop().await
+        {
+            eprintln!("The recorder stopped with an error: {error:#}");
+        }
     }
 
     async fn ended(&self, generation: u64, result: anyhow::Result<()>) {
@@ -200,14 +226,24 @@ impl Clipper {
         if inner.generation != generation || inner.recorder.is_none() {
             return;
         }
+        if let Err(error) = self.save_recording(&mut inner).await {
+            eprintln!("Couldn't save the recording: {}", error.message);
+        }
         inner.recorder = None;
+        inner.recording = None;
         inner.error = result.err().map(|error| format!("{error:#}"));
-        self.events.send(&STATE, &self.state(&inner));
+        self.publish(&inner);
+    }
+
+    fn publish(&self, inner: &Inner) {
+        desktop::update_tray(inner.paused, inner.recording.is_some());
+        self.events.send(&STATE, &self.state(inner));
     }
 
     fn state(&self, inner: &Inner) -> ClipperState {
         ClipperState {
-            recording: inner.recorder.is_some(),
+            capturing: inner.recorder.is_some(),
+            recording: inner.recording.as_ref().map(Recording::started),
             paused: inner.paused,
             game: inner.game.as_ref().map(games::info),
             error: inner.error.clone(),

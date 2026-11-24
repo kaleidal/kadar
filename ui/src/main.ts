@@ -1,12 +1,13 @@
 import { mount } from "svelte";
 import "./app.css";
+import type { Notice } from "./components/overlay/Overlay.svelte";
 
 const target = document.querySelector("#app")!;
-const overlay = location.hash.match(/^#overlay\/(recording|saved)\/(.*)$/);
+const overlay = location.hash.match(/^#overlay\/(clipping|saved|recording|recorded)\/(.*)$/);
 
 if (overlay) {
   const { default: Overlay } = await import("./components/overlay/Overlay.svelte");
-  mount(Overlay, { target, props: { notice: overlay[1] as "recording" | "saved", game: decodeURIComponent(overlay[2]) } });
+  mount(Overlay, { target, props: { notice: overlay[1] as Notice, game: decodeURIComponent(overlay[2]) } });
 } else {
   const { default: App } = await import("./App.svelte");
   mount(App, { target });

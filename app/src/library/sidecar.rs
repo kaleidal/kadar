@@ -12,9 +12,12 @@ const FOLDER: &str = ".kadar";
 const EXTENSIONS: [&str; 2] = ["jpg", "json"];
 
 #[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Notes {
     pub trim: Option<Trim>,
     pub game: Option<Game>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub recording: bool,
 }
 
 pub fn thumbnail(clip: &Path) -> Option<PathBuf> {
@@ -30,7 +33,7 @@ pub fn notes(clip: &Path) -> Notes {
 
 pub fn write_notes(clip: &Path, notes: &Notes) -> io::Result<()> {
     let path = path(clip, "json");
-    if notes.trim.is_none() && notes.game.is_none() {
+    if notes.trim.is_none() && notes.game.is_none() && !notes.recording {
         return remove(&path);
     }
     fs::create_dir_all(path.parent().expect("sidecars live in a folder"))?;

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { clipper } from "../../lib/clipper.svelte";
   import { problem } from "../../lib/report.svelte";
+  import RecordButton from "./RecordButton.svelte";
 
   let saving = $state(false);
   let saved = $state(false);
@@ -33,7 +34,7 @@
     <button type="button" class="h-[26px] rounded-full bg-ash px-3 font-medium transition-colors hover:bg-smoke" onclick={() => clipper.pause(false)}>
       Resume
     </button>
-  {:else if current.recording}
+  {:else if current.capturing}
     {#if current.game}
       <span class="flex items-center gap-2 text-dust">
         <span class="relative grid size-2 place-items-center">
@@ -57,5 +58,8 @@
     </button>
   {:else if waiting}
     <span class="text-dust">Waiting for a game</span>
+  {/if}
+  {#if !current.error}
+    <RecordButton />
   {/if}
 </div>

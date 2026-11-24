@@ -2,7 +2,7 @@ use anyhow::Result;
 use glow::HasContext;
 
 use super::Blit;
-use crate::clip::Thumbnail;
+use crate::output::Thumbnail;
 
 pub fn capture(gl: &glow::Context, blit: &Blit, width: i32) -> Result<Thumbnail> {
     let height = (i64::from(blit.height) * i64::from(width) / i64::from(blit.width)) as i32;

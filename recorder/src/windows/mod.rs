@@ -4,15 +4,15 @@ mod clock;
 mod gpu;
 mod pipeline;
 
-use std::{
-    path::PathBuf,
-    sync::{Arc, Mutex},
-};
+use std::sync::{Arc, Mutex};
 
 use anyhow::{Result, anyhow};
 use tokio::sync::watch;
 
-use crate::{clip::Clips, replay::Replay, settings::Settings};
+use crate::{
+    output::{Clips, Output},
+    settings::Settings,
+};
 use audio::{Audio, Input};
 use capture::Capture;
 use clock::Clock;
@@ -68,7 +68,7 @@ pub struct Session {
 
 impl Session {
     pub async fn start(settings: Settings) -> Result<Self> {
-        let replay = Arc::new(Mutex::new(Replay::new(settings.replay)));
+        let output = Arc::new(Mutex::new(Output::new(settings.replay)));
         let (report, outcome) = watch::channel(None);
         let report = Report(Arc::new(report));
         let clock = Clock::start();
@@ -77,10 +77,10 @@ impl Session {
         let pipeline = Arc::new(Mutex::new(Pipeline::new(
             gpu,
             settings.framerate,
-            replay.clone(),
+            output.clone(),
         )?));
         let clips = Clips {
-            replay: replay.clone(),
+            output: output.clone(),
             folder: settings.clips.clone(),
             length: settings.replay,
             snapshot: Arc::new({
@@ -103,7 +103,7 @@ impl Session {
         if settings.microphone {
             inputs.push(Input::Microphone);
         }
-        let audio = Audio::start(&inputs, &replay, clock, &report)?;
+        let audio = Audio::start(&inputs, &output, clock, &report)?;
         let capture = Capture::start(settings.window, device, pipeline, clock, report.clone())?;
         Ok(Self {
             clips,
@@ -113,8 +113,8 @@ impl Session {
         })
     }
 
-    pub async fn save(&self) -> Result<PathBuf> {
-        self.clips.save().await
+    pub fn clips(&self) -> &Clips {
+        &self.clips
     }
 
     pub fn ended(&self) -> impl Future<Output = Result<()>> + Send + 'static {

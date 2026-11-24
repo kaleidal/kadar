@@ -8,7 +8,9 @@ export const commands = {
 	clipperSetPaused: (params: {
 		paused: boolean,
 	}, options?: CallOptions) => invoke<ClipperState>("clipper.setPaused", params, options),
+	clipperStartRecording: (options?: CallOptions) => invoke<ClipperState>("clipper.startRecording", {}, options),
 	clipperState: (options?: CallOptions) => invoke<ClipperState>("clipper.state", {}, options),
+	clipperStopRecording: (options?: CallOptions) => invoke<ClipperState>("clipper.stopRecording", {}, options),
 	libraryList: (options?: CallOptions) => invoke<Library>("library.list", {}, options),
 	libraryRemove: (params: {
 		path: string,
@@ -50,10 +52,12 @@ export type Clip = {
 	trim: Trim | null,
 	game: GameInfo | null,
 	audioTracks: string[],
+	recording: boolean,
 };
 
 export type ClipperState = {
-	recording: boolean,
+	capturing: boolean,
+	recording: number | null,
 	paused: boolean,
 	game: GameInfo | null,
 	error: string | null,

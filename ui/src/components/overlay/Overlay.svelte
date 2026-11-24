@@ -1,3 +1,7 @@
+<script lang="ts" module>
+  export type Notice = "clipping" | "saved" | "recording" | "recorded";
+</script>
+
 <script lang="ts">
   import { Check } from "@lucide/svelte";
   import { onMount } from "svelte";
@@ -5,7 +9,7 @@
 
   const VISIBLE = 2800;
 
-  let { notice, game }: { notice: "recording" | "saved"; game: string } = $props();
+  let { notice, game }: { notice: Notice; game: string } = $props();
 
   let phase = $state<"hidden" | "in" | "out">("hidden");
 
@@ -21,22 +25,31 @@
   <span class="layer glow"></span>
   <div class="layer panel">
     <span class="icon">
-      {#if notice === "saved"}
+      {#if notice === "clipping"}
+        <Mark class="size-7" />
+      {:else if notice === "recording"}
+        <span class="grid size-7 place-items-center bg-smoke">
+          <span class="size-2.5 animate-pulse rounded-full bg-signal"></span>
+        </span>
+      {:else}
         <span class="grid size-7 place-items-center bg-signal text-ink">
           <Check class="size-[16px]" strokeWidth={2.8} />
         </span>
-      {:else}
-        <Mark class="size-7" />
       {/if}
     </span>
     <span class="text">
-      {#if notice === "saved"}
-        <span class="title">Clip saved</span>
-        <span class="detail">{game}</span>
-      {:else}
+      {#if notice === "clipping"}
         <span class="title flex items-center gap-1.5">
           Press <kbd>F8</kbd> to clip
         </span>
+      {:else if notice === "recording"}
+        <span class="title flex items-center gap-1.5">
+          Press <kbd>F9</kbd> to stop
+        </span>
+      {:else}
+        <span class="title">{notice === "saved" ? "Clip saved" : "Recording saved"}</span>
+      {/if}
+      {#if game}
         <span class="detail">{game}</span>
       {/if}
     </span>

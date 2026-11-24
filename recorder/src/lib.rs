@@ -1,10 +1,9 @@
-mod clip;
 pub mod cue;
 mod encode;
 #[cfg(target_os = "linux")]
 mod linux;
 mod mp4;
-mod replay;
+mod output;
 mod settings;
 #[cfg(target_os = "windows")]
 mod windows;
@@ -28,7 +27,15 @@ impl Recorder {
     }
 
     pub async fn save(&self) -> Result<PathBuf> {
-        self.0.save().await
+        self.0.clips().save().await
+    }
+
+    pub async fn start_recording(&self) -> Result<PathBuf> {
+        self.0.clips().start_recording().await
+    }
+
+    pub async fn stop_recording(&self) -> Result<Vec<PathBuf>> {
+        self.0.clips().stop_recording().await
     }
 
     pub fn ended(&self) -> impl Future<Output = Result<()>> + Send + 'static {

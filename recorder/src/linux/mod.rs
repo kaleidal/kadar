@@ -6,15 +6,15 @@ mod pipeline;
 mod portal;
 mod video;
 
-use std::{
-    path::PathBuf,
-    sync::{Arc, Mutex},
-};
+use std::sync::{Arc, Mutex};
 
 use anyhow::{Result, anyhow};
 use tokio::sync::watch;
 
-use crate::{clip::Clips, replay::Replay, settings::Settings};
+use crate::{
+    output::{Clips, Output},
+    settings::Settings,
+};
 use portal::Screen;
 
 type Outcome = Option<Result<(), String>>;
@@ -28,10 +28,10 @@ pub struct Session {
 
 impl Session {
     pub async fn start(settings: Settings) -> Result<Self> {
-        let replay = Arc::new(Mutex::new(Replay::new(settings.replay)));
+        let output = Arc::new(Mutex::new(Output::new(settings.replay)));
         let (snapshots, snapshot_requests) = pipewire::channel::channel();
         let clips = Clips {
-            replay: replay.clone(),
+            output: output.clone(),
             folder: settings.clips.clone(),
             length: settings.replay,
             snapshot: Arc::new(move |reply| {
@@ -44,7 +44,7 @@ impl Session {
             screen: source,
             framerate: settings.framerate,
             microphone: settings.microphone,
-            replay,
+            output,
             snapshots: snapshot_requests,
         };
         let (report, outcome) = watch::channel(None);
@@ -62,8 +62,8 @@ impl Session {
         })
     }
 
-    pub async fn save(&self) -> Result<PathBuf> {
-        self.clips.save().await
+    pub fn clips(&self) -> &Clips {
+        &self.clips
     }
 
     pub fn ended(&self) -> impl Future<Output = Result<()>> + Send + 'static {

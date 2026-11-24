@@ -2,7 +2,7 @@ use anyhow::Result;
 use windows::Win32::Graphics::{Direct3D11::*, Dxgi::Common::DXGI_FORMAT_R8G8B8A8_UNORM};
 
 use super::{Shaders, texture, views};
-use crate::clip::Thumbnail;
+use crate::output::Thumbnail;
 
 const WIDTH: u32 = 640;
 const BYTES_PER_PIXEL: usize = 4;

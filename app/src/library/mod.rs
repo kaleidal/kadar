@@ -35,6 +35,7 @@ pub struct Clip {
     trim: Option<Trim>,
     game: Option<GameInfo>,
     audio_tracks: Vec<String>,
+    recording: bool,
 }
 
 #[derive(Serialize, Type)]
@@ -132,9 +133,10 @@ pub fn set_trim(request: SetTrim) -> Result<(), BridgeError> {
     sidecar::write_notes(&path, &notes).map_err(|error| failed("Couldn't save the trim", error))
 }
 
-pub fn tag(path: &Path, game: Option<Game>) -> Result<(), BridgeError> {
+pub fn tag(path: &Path, game: Option<Game>, recording: bool) -> Result<(), BridgeError> {
     let notes = sidecar::Notes {
         game,
+        recording,
         ..sidecar::notes(path)
     };
     sidecar::write_notes(path, &notes)
@@ -166,6 +168,7 @@ pub fn info(path: &Path) -> Result<Clip, BridgeError> {
         trim: notes.trim,
         game: notes.game.as_ref().map(games::info),
         audio_tracks: probe.audio,
+        recording: notes.recording,
     })
 }
 
