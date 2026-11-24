@@ -36,6 +36,15 @@ export const commands = {
 		password: string,
 	}, options?: CallOptions) => invoke<Account>("cloud.signUp", params, options),
 	cloudUpgrade: (options?: CallOptions) => invoke<Link>("cloud.upgrade", {}, options),
+	libraryCancelExport: (params: {
+		path: string,
+	}, options?: CallOptions) => invoke<null>("library.cancelExport", params, options),
+	libraryExport: (params: {
+		path: string,
+		trim: Trim,
+		tracks: TrackMix[],
+		quality: ExportQuality,
+	}, options?: CallOptions) => invoke<Exported | null>("library.export", params, options),
 	libraryList: (options?: CallOptions) => invoke<Library>("library.list", {}, options),
 	libraryRemove: (params: {
 		path: string,
@@ -67,6 +76,7 @@ export const events = {
 	clipperState: (callback: (payload: ClipperState) => void) => listen<ClipperState>("clipper.state", callback),
 	cloudDiscord: (callback: (payload: DiscordSignIn) => void) => listen<DiscordSignIn>("cloud.discord", callback),
 	cloudUpload: (callback: (payload: UploadProgress) => void) => listen<UploadProgress>("cloud.upload", callback),
+	libraryExportProgress: (callback: (payload: ExportProgress) => void) => listen<ExportProgress>("library.exportProgress", callback),
 	libraryPruned: (callback: (payload: string[]) => void) => listen<string[]>("library.pruned", callback),
 };
 
@@ -105,6 +115,18 @@ export type ClipperState = {
 };
 
 export type DiscordSignIn = { outcome: "signedIn"; account: Account } | { outcome: "failed"; message: string };
+
+export type ExportProgress = {
+	path: string,
+	progress: number,
+};
+
+export type ExportQuality = "high" | "balanced" | "small";
+
+export type Exported = {
+	folder: string,
+	path: string,
+};
 
 export type GameInfo = {
 	id: string,
@@ -170,6 +192,11 @@ export type Share = {
 	height: number,
 	createdAt: number,
 	expiresAt: number | null,
+};
+
+export type TrackMix = {
+	index: number,
+	volume: number,
 };
 
 export type Trim = {

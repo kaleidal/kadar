@@ -28,6 +28,8 @@ fn main() {
                 .bridge_typed("library.rename", library::rename)
                 .bridge_typed("library.remove", library::remove)
                 .bridge_typed("library.setTrim", library::set_trim)
+                .bridge_typed_async("library.export", library::export::export)
+                .bridge_typed("library.cancelExport", library::export::cancel)
                 .bridge_typed_async("clipper.state", clipper::state)
                 .bridge_typed_async("clipper.save", clipper::save)
                 .bridge_typed_async("clipper.setPaused", clipper::set_paused)
@@ -51,12 +53,14 @@ fn main() {
                 .bridge_event(&clipper::SAVED)
                 .bridge_event(&cloud::UPLOAD)
                 .bridge_event(&cloud::DISCORD)
-                .bridge_event(&library::PRUNED);
+                .bridge_event(&library::PRUNED)
+                .bridge_event(&library::export::PROGRESS);
             Ok(window)
         },
         |process| {
             overlay::launch(process.handle(), process.bridge_event_emitter());
             desktop::launch(process.tray());
+            library::export::launch(process.bridge_event_emitter());
             clipper::launch(process.bridge_event_emitter());
             cloud::launch(process.bridge_event_emitter());
             if !background {
