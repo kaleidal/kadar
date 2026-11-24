@@ -26,6 +26,17 @@ pub fn game(app: u32) -> Option<Game> {
     })
 }
 
+#[cfg(target_os = "windows")]
+pub fn install_folder(app: u32) -> Option<PathBuf> {
+    let manifest = format!("appmanifest_{app}.acf");
+    libraries().into_iter().find_map(|library| {
+        let steamapps = library.join("steamapps");
+        let contents = fs::read_to_string(steamapps.join(&manifest)).ok()?;
+        let folder = values(&contents, "installdir").next()?;
+        Some(steamapps.join("common").join(folder))
+    })
+}
+
 pub fn art(app: u32) -> Art {
     let Some(folder) = roots()
         .into_iter()
@@ -66,25 +77,43 @@ fn libraries() -> Vec<PathBuf> {
     libraries
 }
 
+#[cfg(target_os = "linux")]
 fn roots() -> Vec<PathBuf> {
     let Some(home) = dirs::home_dir() else {
         return Vec::new();
     };
-    [
-        ".local/share/Steam",
-        ".steam/steam",
-        ".var/app/com.valvesoftware.Steam/.local/share/Steam",
-    ]
-    .into_iter()
-    .map(|path| home.join(path))
-    .filter(|path| path.join("steamapps").is_dir())
-    .filter_map(|path| path.canonicalize().ok())
-    .fold(Vec::new(), |mut roots, path| {
-        if !roots.contains(&path) {
-            roots.push(path);
-        }
-        roots
-    })
+    unique_roots(
+        [
+            ".local/share/Steam",
+            ".steam/steam",
+            ".var/app/com.valvesoftware.Steam/.local/share/Steam",
+        ]
+        .into_iter()
+        .map(|path| home.join(path)),
+    )
+}
+
+#[cfg(target_os = "windows")]
+fn roots() -> Vec<PathBuf> {
+    unique_roots(
+        windows_registry::CURRENT_USER
+            .open(r"Software\Valve\Steam")
+            .and_then(|key| key.get_string("SteamPath"))
+            .map(PathBuf::from),
+    )
+}
+
+fn unique_roots(candidates: impl IntoIterator<Item = PathBuf>) -> Vec<PathBuf> {
+    candidates
+        .into_iter()
+        .filter(|path| path.join("steamapps").is_dir())
+        .filter_map(|path| path.canonicalize().ok())
+        .fold(Vec::new(), |mut roots, path| {
+            if !roots.contains(&path) {
+                roots.push(path);
+            }
+            roots
+        })
 }
 
 fn values<'a>(vdf: &'a str, key: &'a str) -> impl Iterator<Item = String> + 'a {

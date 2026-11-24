@@ -1,7 +1,10 @@
 mod atom;
+mod h264;
 mod hevc;
+pub(crate) mod nal;
 mod opus;
 mod track;
+mod video;
 
 use std::{
     fs::File,

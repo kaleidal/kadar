@@ -1,0 +1,210 @@
+use std::{
+    sync::{Arc, Mutex},
+    time::Duration,
+};
+
+use anyhow::{Result, anyhow};
+use windows::{
+    Win32::Graphics::{
+        Direct3D11::{
+            D3D11_BIND_RENDER_TARGET, D3D11_BIND_SHADER_RESOURCE, D3D11_BOX, ID3D11Texture2D,
+        },
+        Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_NV12},
+    },
+    core::Interface,
+};
+
+use super::gpu::{Gpu, Nv12, Shaders, Thumbnails, texture};
+use crate::{
+    clip::Thumbnail,
+    encode::{
+        Packet, mediafoundation,
+        nvenc::{self, Device, SLOTS, Surface},
+    },
+    replay::Replay,
+};
+
+enum Backend {
+    Nvenc(nvenc::Encoder),
+    MediaFoundation {
+        encoder: mediafoundation::Encoder,
+        convert: Nv12,
+    },
+}
+
+struct Target {
+    size: (u32, u32),
+    slots: Vec<ID3D11Texture2D>,
+    backend: Backend,
+    thumbnails: Thumbnails,
+    last: Option<usize>,
+}
+
+pub struct Pipeline {
+    gpu: Gpu,
+    shaders: Shaders,
+    framerate: u32,
+    replay: Arc<Mutex<Replay>>,
+    target: Option<Target>,
+    next: Duration,
+}
+
+unsafe impl Send for Pipeline {}
+
+impl Pipeline {
+    pub fn new(gpu: Gpu, framerate: u32, replay: Arc<Mutex<Replay>>) -> Result<Self> {
+        Ok(Self {
+            shaders: Shaders::new(&gpu.device)?,
+            gpu,
+            framerate,
+            replay,
+            target: None,
+            next: Duration::ZERO,
+        })
+    }
+
+    pub fn configure(&mut self, content: (u32, u32)) -> Result<()> {
+        let size = ((content.0 & !1).max(2), (content.1 & !1).max(2));
+        if self
+            .target
+            .as_ref()
+            .is_some_and(|target| target.size == size)
+        {
+            return Ok(());
+        }
+        self.target = None;
+        let device = &self.gpu.device;
+        let slots = (0..SLOTS)
+            .map(|_| {
+                texture(
+                    device,
+                    size,
+                    DXGI_FORMAT_B8G8R8A8_UNORM,
+                    D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE,
+                )
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let backend = self.backend(&slots, size)?;
+        let settings = match &backend {
+            Backend::Nvenc(encoder) => encoder.settings(),
+            Backend::MediaFoundation { encoder, .. } => encoder.settings(),
+        };
+        self.replay
+            .lock()
+            .expect("replay buffer is poisoned")
+            .restart(settings);
+        self.target = Some(Target {
+            size,
+            thumbnails: Thumbnails::new(device, &slots, size)?,
+            slots,
+            backend,
+            last: None,
+        });
+        Ok(())
+    }
+
+    fn backend(&self, slots: &[ID3D11Texture2D], size: (u32, u32)) -> Result<Backend> {
+        let surfaces: Vec<_> = slots
+            .iter()
+            .map(|slot| Surface {
+                pointer: slot.as_raw() as u64,
+                pitch: 0,
+            })
+            .collect();
+        let nvenc = nvenc::Encoder::new(
+            Device::direct3d(self.gpu.device.as_raw()),
+            &surfaces,
+            size,
+            self.framerate,
+            self.sink(),
+        );
+        let failure = match nvenc {
+            Ok(encoder) => return Ok(Backend::Nvenc(encoder)),
+            Err(error) => error,
+        };
+        let device = &self.gpu.device;
+        let frames = (0..slots.len())
+            .map(|_| texture(device, size, DXGI_FORMAT_NV12, D3D11_BIND_RENDER_TARGET))
+            .collect::<Result<Vec<_>>>()?;
+        let convert = Nv12::new(device, slots, &frames, size)?;
+        let encoder =
+            mediafoundation::Encoder::new(device, &frames, size, self.framerate, self.sink())
+                .map_err(|error| anyhow!("{failure:#}, and {error:#}"))?;
+        Ok(Backend::MediaFoundation { encoder, convert })
+    }
+
+    fn sink(&self) -> impl FnMut(Packet) + Send + 'static {
+        let replay = self.replay.clone();
+        move |packet| {
+            replay
+                .lock()
+                .expect("replay buffer is poisoned")
+                .push_frame(packet);
+        }
+    }
+
+    pub fn frame(
+        &mut self,
+        source: &ID3D11Texture2D,
+        content: (u32, u32),
+        pts: Duration,
+    ) -> Result<()> {
+        let Some(target) = self.target.as_mut() else {
+            return Ok(());
+        };
+        if pts < self.next {
+            return Ok(());
+        }
+        let slot = match &mut target.backend {
+            Backend::Nvenc(encoder) => encoder.acquire()?,
+            Backend::MediaFoundation { encoder, .. } => encoder.acquire(),
+        };
+        let Some(slot) = slot else {
+            return Ok(());
+        };
+        let interval = Duration::from_secs(1) / self.framerate;
+        self.next = (self.next + interval).max(pts + interval / 2);
+        let region = D3D11_BOX {
+            left: 0,
+            top: 0,
+            front: 0,
+            right: content.0.min(target.size.0),
+            bottom: content.1.min(target.size.1),
+            back: 1,
+        };
+        unsafe {
+            self.gpu.context.CopySubresourceRegion(
+                &target.slots[slot],
+                0,
+                0,
+                0,
+                0,
+                source,
+                0,
+                Some(&region),
+            );
+        }
+        target.last = Some(slot);
+        match &mut target.backend {
+            Backend::Nvenc(encoder) => encoder.encode(slot, pts),
+            Backend::MediaFoundation { encoder, convert } => {
+                convert.convert(&self.gpu.context, &self.shaders, slot);
+                encoder.encode(slot, pts)
+            }
+        }
+    }
+
+    pub fn thumbnail(&self) -> Result<Option<Thumbnail>> {
+        let Some(target) = &self.target else {
+            return Ok(None);
+        };
+        target
+            .last
+            .map(|slot| {
+                target
+                    .thumbnails
+                    .capture(&self.gpu.context, &self.shaders, slot)
+            })
+            .transpose()
+    }
+}

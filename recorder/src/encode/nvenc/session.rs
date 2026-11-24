@@ -1,41 +1,62 @@
 use std::{ffi::c_void, sync::Arc, time::Duration};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 
 use super::{
-    Slot, Surface,
+    Device, Slot, Surface,
     api::{API_VERSION, Api, call, extended_struct_version, struct_version},
     guid, sys,
 };
-use crate::encode::{Packet, Settings};
-
-pub const INPUT_FORMAT: sys::NV_ENC_BUFFER_FORMAT = sys::NV_ENC_BUFFER_FORMAT_ABGR;
+use crate::encode::{Codec, Packet, Settings};
 
 pub struct Session {
     pub api: Api,
     pub handle: *mut c_void,
+    pub device: Device,
 }
 
 unsafe impl Send for Session {}
 unsafe impl Sync for Session {}
 
 impl Session {
-    pub fn open(api: Api, context: *mut c_void, settings: &Settings) -> Result<Self> {
+    pub fn open(api: Api, device: Device) -> Result<Self> {
         let mut open = sys::NV_ENC_OPEN_ENCODE_SESSION_EX_PARAMS {
             version: struct_version(1),
-            deviceType: sys::NV_ENC_DEVICE_TYPE_CUDA,
-            device: context,
+            deviceType: device.kind,
+            device: device.pointer,
             apiVersion: API_VERSION,
             ..unsafe { std::mem::zeroed() }
         };
         let mut handle = std::ptr::null_mut();
         call!(api, nvEncOpenEncodeSessionEx(&mut open, &mut handle))?;
-        let session = Self { api, handle };
-        session.initialize(settings)?;
-        Ok(session)
+        Ok(Self {
+            api,
+            handle,
+            device,
+        })
     }
 
-    fn initialize(&self, settings: &Settings) -> Result<()> {
+    pub fn codec(&self) -> Result<Codec> {
+        let mut count = 0;
+        call!(self.api, nvEncGetEncodeGUIDCount(self.handle, &mut count))?;
+        let mut guids = vec![unsafe { std::mem::zeroed::<sys::GUID>() }; count as usize];
+        call!(
+            self.api,
+            nvEncGetEncodeGUIDs(self.handle, guids.as_mut_ptr(), count, &mut count)
+        )?;
+        Codec::PREFERRED
+            .iter()
+            .copied()
+            .find(|codec| {
+                guids[..count as usize]
+                    .iter()
+                    .any(|supported| guid::same(supported, &codec_guid(*codec)))
+            })
+            .context("the GPU can't encode any video format Kadar records")
+    }
+
+    pub fn initialize(&self, settings: &Settings) -> Result<()> {
+        let codec = codec_guid(settings.codec);
         let mut preset = sys::NV_ENC_PRESET_CONFIG {
             version: extended_struct_version(5),
             presetCfg: sys::NV_ENC_CONFIG {
@@ -48,7 +69,7 @@ impl Session {
             self.api,
             nvEncGetEncodePresetConfigEx(
                 self.handle,
-                guid::CODEC_HEVC,
+                codec,
                 guid::PRESET_P5,
                 sys::NV_ENC_TUNING_INFO_HIGH_QUALITY,
                 &mut preset
@@ -58,7 +79,7 @@ impl Session {
         configure(&mut config, settings);
         let mut initialize = sys::NV_ENC_INITIALIZE_PARAMS {
             version: extended_struct_version(7),
-            encodeGUID: guid::CODEC_HEVC,
+            encodeGUID: codec,
             presetGUID: guid::PRESET_P5,
             encodeWidth: settings.width,
             encodeHeight: settings.height,
@@ -71,7 +92,7 @@ impl Session {
             enablePTD: 1,
             encodeConfig: &mut config,
             tuningInfo: sys::NV_ENC_TUNING_INFO_HIGH_QUALITY,
-            bufferFormat: INPUT_FORMAT,
+            bufferFormat: self.device.format,
             ..unsafe { std::mem::zeroed() }
         };
         call!(
@@ -83,12 +104,12 @@ impl Session {
     pub(super) fn slot(&self, surface: &Surface, settings: &Settings) -> Result<Slot> {
         let mut register = sys::NV_ENC_REGISTER_RESOURCE {
             version: struct_version(5),
-            resourceType: sys::NV_ENC_INPUT_RESOURCE_TYPE_CUDADEVICEPTR,
+            resourceType: self.device.resource,
             width: settings.width,
             height: settings.height,
             pitch: surface.pitch,
             resourceToRegister: surface.pointer as *mut c_void,
-            bufferFormat: INPUT_FORMAT,
+            bufferFormat: self.device.format,
             bufferUsage: sys::NV_ENC_INPUT_IMAGE,
             ..unsafe { std::mem::zeroed() }
         };
@@ -140,20 +161,39 @@ impl Drop for Session {
     }
 }
 
+fn codec_guid(codec: Codec) -> sys::GUID {
+    match codec {
+        Codec::H264 => guid::CODEC_H264,
+        Codec::Hevc => guid::CODEC_HEVC,
+    }
+}
+
 fn configure(config: &mut sys::NV_ENC_CONFIG, settings: &Settings) {
     let keyframe_interval = settings.framerate;
-    config.profileGUID = guid::HEVC_PROFILE_MAIN;
     config.gopLength = keyframe_interval;
     config.frameIntervalP = 1;
     config.rcParams.rateControlMode = sys::NV_ENC_PARAMS_RC_VBR;
     config.rcParams.averageBitRate = settings.bitrate;
     config.rcParams.maxBitRate = settings.bitrate * 3 / 2;
     config.rcParams.vbvBufferSize = settings.bitrate;
-    let hevc = unsafe { &mut config.encodeCodecConfig.hevcConfig };
-    hevc.idrPeriod = keyframe_interval;
-    hevc.set_repeatSPSPPS(1);
-    hevc.set_chromaFormatIDC(1);
-    let vui = &mut hevc.hevcVUIParameters;
+    let vui = match settings.codec {
+        Codec::H264 => {
+            config.profileGUID = guid::H264_PROFILE_HIGH;
+            let h264 = unsafe { &mut config.encodeCodecConfig.h264Config };
+            h264.idrPeriod = keyframe_interval;
+            h264.set_repeatSPSPPS(1);
+            h264.chromaFormatIDC = 1;
+            &mut h264.h264VUIParameters
+        }
+        Codec::Hevc => {
+            config.profileGUID = guid::HEVC_PROFILE_MAIN;
+            let hevc = unsafe { &mut config.encodeCodecConfig.hevcConfig };
+            hevc.idrPeriod = keyframe_interval;
+            hevc.set_repeatSPSPPS(1);
+            hevc.set_chromaFormatIDC(1);
+            &mut hevc.hevcVUIParameters
+        }
+    };
     vui.videoSignalTypePresentFlag = 1;
     vui.videoFormat = sys::NV_ENC_VUI_VIDEO_FORMAT_UNSPECIFIED;
     vui.videoFullRangeFlag = 0;

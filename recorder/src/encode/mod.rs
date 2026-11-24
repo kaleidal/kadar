@@ -1,3 +1,5 @@
+#[cfg(target_os = "windows")]
+pub mod mediafoundation;
 pub mod nvenc;
 pub mod opus;
 
@@ -10,8 +12,33 @@ pub struct Packet {
     pub keyframe: bool,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Codec {
+    H264,
+    #[cfg_attr(
+        target_os = "windows",
+        expect(dead_code, reason = "Windows can't play HEVC without a paid extension")
+    )]
+    Hevc,
+}
+
+impl Codec {
+    #[cfg(target_os = "linux")]
+    pub const PREFERRED: &[Self] = &[Self::Hevc, Self::H264];
+    #[cfg(target_os = "windows")]
+    pub const PREFERRED: &[Self] = &[Self::H264];
+
+    fn bits_per_pixel(self) -> f64 {
+        match self {
+            Self::H264 => 0.18,
+            Self::Hevc => 0.12,
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 pub struct Settings {
+    pub codec: Codec,
     pub width: u32,
     pub height: u32,
     pub framerate: u32,
@@ -19,11 +46,12 @@ pub struct Settings {
 }
 
 impl Settings {
-    pub fn new(width: u32, height: u32, framerate: u32) -> Self {
-        let bits_per_pixel = 0.12;
+    pub fn new(codec: Codec, width: u32, height: u32, framerate: u32) -> Self {
         let bitrate =
-            (f64::from(width) * f64::from(height) * f64::from(framerate) * bits_per_pixel) as u32;
+            (f64::from(width) * f64::from(height) * f64::from(framerate) * codec.bits_per_pixel())
+                as u32;
         Self {
+            codec,
             width,
             height,
             framerate,

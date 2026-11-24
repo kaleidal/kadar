@@ -5,6 +5,8 @@ mod linux;
 mod mp4;
 mod replay;
 mod settings;
+#[cfg(target_os = "windows")]
+mod windows;
 
 use std::path::PathBuf;
 
@@ -12,6 +14,8 @@ use anyhow::Result;
 
 pub use settings::Settings;
 
+#[cfg(target_os = "windows")]
+use self::windows::Session;
 #[cfg(target_os = "linux")]
 use linux::Session;
 

@@ -36,6 +36,8 @@ struct Inner {
     recorder: Option<Recorder>,
     generation: u64,
     game: Option<Game>,
+    window: Option<isize>,
+    capturing: Option<isize>,
     paused: bool,
     error: Option<String>,
 }
@@ -61,11 +63,12 @@ pub fn launch(events: BridgeEventEmitter) {
     {
         return;
     }
-    games::watch(|game| {
+    games::watch(|running| {
         sabine::async_runtime().spawn(async move {
             let clipper = clipper();
             let mut inner = clipper.inner.lock().await;
-            inner.game = game;
+            inner.window = running.as_ref().and_then(|running| running.window);
+            inner.game = running.map(|running| running.game);
             clipper.reconcile(&mut inner).await;
         });
     });
@@ -150,9 +153,16 @@ impl Clipper {
     async fn reconcile(&self, inner: &mut Inner) {
         let settings = settings::current();
         let wanted = !inner.paused && (settings.capture == Capture::Always || inner.game.is_some());
+        if inner.capturing != inner.window
+            && let Some(recorder) = inner.recorder.take()
+            && let Err(error) = recorder.stop().await
+        {
+            eprintln!("The recorder stopped with an error: {error:#}");
+        }
         match (wanted, inner.recorder.take()) {
-            (true, None) => match start(&settings).await {
+            (true, None) => match start(&settings, inner.window).await {
                 Ok(recorder) => {
+                    inner.capturing = inner.window;
                     inner.generation += 1;
                     let generation = inner.generation;
                     let ended = recorder.ended();
@@ -195,11 +205,12 @@ impl Clipper {
     }
 }
 
-async fn start(settings: &settings::Settings) -> Result<Recorder, String> {
+async fn start(settings: &settings::Settings, window: Option<isize>) -> Result<Recorder, String> {
     let settings = kadar_recorder::Settings {
         replay: Duration::from_secs(u64::from(settings.replay_seconds)),
         framerate: settings.framerate,
         microphone: settings.microphone,
+        window,
         clips: library::folder().map_err(|error| error.message)?,
         state: settings::data_folder(),
     };

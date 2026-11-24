@@ -1,7 +1,11 @@
 #[cfg(target_os = "linux")]
 mod linux;
 mod steam;
+#[cfg(target_os = "windows")]
+mod windows;
 
+#[cfg(target_os = "windows")]
+use self::windows::{Processes, executable};
 #[cfg(target_os = "linux")]
 use linux::{Processes, executable};
 
@@ -16,6 +20,12 @@ const POLL: Duration = Duration::from_secs(2);
 pub struct Game {
     pub id: String,
     pub name: String,
+}
+
+#[derive(Clone)]
+pub struct Running {
+    pub game: Game,
+    pub window: Option<isize>,
 }
 
 #[derive(Clone, Serialize, Type)]
@@ -50,25 +60,38 @@ fn unlisted(app: u32, pid: u32) -> Game {
     }
 }
 
-pub fn watch(changed: impl Fn(Option<Game>) + Send + 'static) {
+pub fn watch(changed: impl Fn(Option<Running>) + Send + 'static) {
     thread::Builder::new()
         .name("kadar-games".into())
         .spawn(move || {
             let mut processes = Processes::default();
-            let mut current: Option<u32> = None;
+            let mut current: Option<(u32, Option<isize>)> = None;
             loop {
                 let running: BTreeMap<u32, u32> = processes.steam_games();
-                let next = current
+                let app = current
+                    .map(|(app, _)| app)
                     .filter(|app| running.contains_key(app))
                     .or_else(|| running.keys().next().copied());
+                let next = app.map(|app| (app, window(running[&app])));
                 if next != current {
                     current = next;
-                    changed(next.map(|app| {
-                        steam::game(app).unwrap_or_else(|| unlisted(app, running[&app]))
+                    changed(next.map(|(app, window)| Running {
+                        game: steam::game(app).unwrap_or_else(|| unlisted(app, running[&app])),
+                        window,
                     }));
                 }
                 thread::sleep(POLL);
             }
         })
         .expect("the game watcher thread starts");
+}
+
+#[cfg(target_os = "linux")]
+fn window(_: u32) -> Option<isize> {
+    None
+}
+
+#[cfg(target_os = "windows")]
+fn window(pid: u32) -> Option<isize> {
+    self::windows::window(pid)
 }

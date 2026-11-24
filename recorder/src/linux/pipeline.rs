@@ -10,10 +10,7 @@ use anyhow::Result;
 use super::gpu::{self, Blit, Buffer, Cuda, Dmabuf, Egl, Image, Texture};
 use crate::{
     clip::Thumbnail,
-    encode::{
-        Settings,
-        nvenc::{Encoder, SLOTS, Surface},
-    },
+    encode::nvenc::{Device, Encoder, SLOTS, Surface},
     replay::Replay,
 };
 
@@ -80,7 +77,6 @@ impl Pipeline {
             return Ok(());
         }
         self.reset();
-        let settings = Settings::new(format.width, format.height, self.framerate);
         let blit = Blit::new(&self.egl.gl, format.width, format.height)?;
         let texture = self.cuda.register(blit.target)?;
         let row = format.width as usize * BYTES_PER_PIXEL;
@@ -95,16 +91,22 @@ impl Pipeline {
             })
             .collect();
         let replay = self.replay.clone();
-        let encoder = Encoder::cuda(self.cuda.context, &surfaces, settings, move |packet| {
-            replay
-                .lock()
-                .expect("replay buffer is poisoned")
-                .push_frame(packet);
-        })?;
+        let encoder = Encoder::new(
+            Device::cuda(self.cuda.context),
+            &surfaces,
+            (format.width, format.height),
+            self.framerate,
+            move |packet| {
+                replay
+                    .lock()
+                    .expect("replay buffer is poisoned")
+                    .push_frame(packet);
+            },
+        )?;
         self.replay
             .lock()
             .expect("replay buffer is poisoned")
-            .restart(settings);
+            .restart(encoder.settings());
         self.target = Some(Target {
             format,
             blit,

@@ -22,6 +22,36 @@ use session::Session;
 
 pub const SLOTS: usize = 4;
 
+#[derive(Clone, Copy)]
+pub struct Device {
+    kind: sys::NV_ENC_DEVICE_TYPE,
+    pointer: *mut c_void,
+    resource: sys::NV_ENC_INPUT_RESOURCE_TYPE,
+    format: sys::NV_ENC_BUFFER_FORMAT,
+}
+
+impl Device {
+    #[cfg(target_os = "linux")]
+    pub fn cuda(context: *mut c_void) -> Self {
+        Self {
+            kind: sys::NV_ENC_DEVICE_TYPE_CUDA,
+            pointer: context,
+            resource: sys::NV_ENC_INPUT_RESOURCE_TYPE_CUDADEVICEPTR,
+            format: sys::NV_ENC_BUFFER_FORMAT_ABGR,
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    pub fn direct3d(device: *mut c_void) -> Self {
+        Self {
+            kind: sys::NV_ENC_DEVICE_TYPE_DIRECTX,
+            pointer: device,
+            resource: sys::NV_ENC_INPUT_RESOURCE_TYPE_DIRECTX,
+            format: sys::NV_ENC_BUFFER_FORMAT_ARGB,
+        }
+    }
+}
+
 pub struct Surface {
     pub pointer: u64,
     pub pitch: u32,
@@ -45,13 +75,17 @@ pub struct Encoder {
 }
 
 impl Encoder {
-    pub fn cuda(
-        context: *mut c_void,
+    pub fn new(
+        device: Device,
         surfaces: &[Surface],
-        settings: Settings,
+        size: (u32, u32),
+        framerate: u32,
         sink: impl FnMut(Packet) + Send + 'static,
     ) -> Result<Self> {
-        let session = Arc::new(Session::open(Api::load()?, context, &settings)?);
+        let session = Session::open(Api::load()?, device)?;
+        let settings = Settings::new(session.codec()?, size.0, size.1, framerate);
+        session.initialize(&settings)?;
+        let session = Arc::new(session);
         let slots = surfaces
             .iter()
             .map(|surface| session.slot(surface, &settings))
@@ -75,6 +109,10 @@ impl Encoder {
             encoded: Some(encoded),
             output: Some(output),
         })
+    }
+
+    pub fn settings(&self) -> Settings {
+        self.settings
     }
 
     pub fn acquire(&mut self) -> Result<Option<usize>> {
@@ -104,7 +142,7 @@ impl Encoder {
             inputTimeStamp: pts.as_nanos() as u64,
             inputBuffer: slot.mapped,
             outputBitstream: slot.bitstream,
-            bufferFmt: session::INPUT_FORMAT,
+            bufferFmt: self.session.device.format,
             pictureStruct: sys::NV_ENC_PIC_STRUCT_FRAME,
             ..unsafe { std::mem::zeroed() }
         };

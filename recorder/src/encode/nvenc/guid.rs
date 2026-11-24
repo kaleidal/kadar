@@ -9,6 +9,23 @@ const fn guid(data1: u32, data2: u16, data3: u16, data4: [u8; 8]) -> GUID {
     }
 }
 
+pub fn same(first: &GUID, second: &GUID) -> bool {
+    (first.Data1, first.Data2, first.Data3, first.Data4)
+        == (second.Data1, second.Data2, second.Data3, second.Data4)
+}
+
+pub const CODEC_H264: GUID = guid(
+    0x6bc82762,
+    0x4e63,
+    0x4ca4,
+    [0xaa, 0x85, 0x1e, 0x50, 0xf3, 0x21, 0xf6, 0xbf],
+);
+pub const H264_PROFILE_HIGH: GUID = guid(
+    0xe7cbc309,
+    0x4f7a,
+    0x4b89,
+    [0xaf, 0x2a, 0xd5, 0x37, 0xc9, 0x2b, 0xe3, 0x10],
+);
 pub const CODEC_HEVC: GUID = guid(
     0x790cdc88,
     0x4522,

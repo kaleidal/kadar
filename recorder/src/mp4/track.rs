@@ -4,11 +4,11 @@ use anyhow::Result;
 
 use super::{
     atom::{Put, container, full, matrix},
-    hevc, opus,
+    opus, video,
 };
 use crate::{
     encode::{
-        Audio, Packet,
+        Audio, Codec, Packet,
         opus::{FRAME_SAMPLES, SAMPLE_RATE},
     },
     replay::Clip,
@@ -18,7 +18,11 @@ const VIDEO_TIMESCALE: u32 = 90_000;
 const UNDETERMINED_LANGUAGE: u16 = 0x55c4;
 
 enum Media {
-    Video { width: u32, height: u32 },
+    Video {
+        codec: Codec,
+        width: u32,
+        height: u32,
+    },
     Audio,
 }
 
@@ -40,7 +44,6 @@ impl<'a> Track<'a> {
     pub fn video(clip: &'a Clip) -> Result<Self> {
         let frames = clip.frames.as_slice();
         let settings = clip.video;
-        let sets = hevc::ParameterSets::from_keyframe(&frames[0].data)?;
         let start = frames[0].pts;
         let ticks: Vec<u64> = frames
             .iter()
@@ -66,20 +69,21 @@ impl<'a> Track<'a> {
             .collect();
         Ok(Self {
             media: Media::Video {
+                codec: settings.codec,
                 width: settings.width,
                 height: settings.height,
             },
             name: "Video",
             packets: frames,
             timescale: VIDEO_TIMESCALE,
-            entry: hevc::sample_entry(settings.width, settings.height, &sets)?,
+            entry: video::sample_entry(&settings, &frames[0].data)?,
             durations,
             keyframes: Some(keyframes),
             delay: Duration::ZERO,
             media_start: 0,
             sizes: frames
                 .iter()
-                .map(|frame| hevc::sample_size(&frame.data))
+                .map(|frame| video::sample_size(settings.codec, &frame.data))
                 .collect(),
             offsets: vec![0; frames.len()],
         })
@@ -124,8 +128,8 @@ impl<'a> Track<'a> {
     pub fn write_sample(&self, sample: usize, output: &mut impl Write) -> Result<()> {
         let data = &self.packets[sample].data;
         match self.media {
-            Media::Video { .. } => {
-                for unit in hevc::samples(data) {
+            Media::Video { codec, .. } => {
+                for unit in video::samples(codec, data) {
                     output.write_all(&(unit.len() as u32).to_be_bytes())?;
                     output.write_all(unit)?;
                 }
@@ -161,7 +165,7 @@ impl<'a> Track<'a> {
 
     fn header(&self, id: u32, movie_timescale: u32) -> Vec<u8> {
         let (group, volume, width, height) = match self.media {
-            Media::Video { width, height } => (0, 0, width, height),
+            Media::Video { width, height, .. } => (0, 0, width, height),
             Media::Audio => (1, 0x0100, 0, 0),
         };
         full(b"tkhd", 0, 0x3, |bytes| {
