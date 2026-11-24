@@ -2,6 +2,7 @@
   import { shell } from "@lantharos/sabine";
   import { clipper } from "../../lib/clipper.svelte";
   import { library } from "../../lib/library.svelte";
+  import AccountSection from "../account/AccountSection.svelte";
   import Row from "../settings/Row.svelte";
   import Segmented from "../settings/Segmented.svelte";
   import Switch from "../settings/Switch.svelte";
@@ -69,5 +70,6 @@
         </button>
       </Row>
     </div>
+    <AccountSection />
   {/if}
 </div>

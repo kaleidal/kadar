@@ -1,6 +1,8 @@
 mod probe;
 mod sidecar;
 
+pub use probe::read as measure;
+
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -141,6 +143,23 @@ pub fn tag(path: &Path, game: Option<Game>, recording: bool) -> Result<(), Bridg
     };
     sidecar::write_notes(path, &notes)
         .map_err(|error| failed("Couldn't note the clip's game", error))
+}
+
+pub struct Source {
+    pub name: String,
+    pub game: Option<String>,
+    pub thumbnail: Option<PathBuf>,
+}
+
+pub fn source(path: &Path) -> Source {
+    Source {
+        name: path
+            .file_stem()
+            .map(|stem| stem.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+        game: sidecar::notes(path).game.map(|game| game.name),
+        thumbnail: sidecar::thumbnail(path),
+    }
 }
 
 pub fn info(path: &Path) -> Result<Clip, BridgeError> {

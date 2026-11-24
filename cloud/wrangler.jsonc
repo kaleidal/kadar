@@ -1,0 +1,80 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kadar-cloud",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-11-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "env": {
+    "dev": {
+      "secrets": {
+        "required": [
+          "BETTER_AUTH_SECRET",
+          "DISCORD_CLIENT_ID",
+          "DISCORD_CLIENT_SECRET",
+          "POLAR_ACCESS_TOKEN",
+          "POLAR_WEBHOOK_SECRET",
+          "R2_ACCESS_KEY_ID",
+          "R2_SECRET_ACCESS_KEY"
+        ]
+      },
+      "vars": {
+        "BETTER_AUTH_URL": "http://localhost:8790",
+        "R2_ENDPOINT": "http://localhost:8790/cdn-cgi/local/r2/s3",
+        "R2_BUCKET": "kadar-dev",
+        "POLAR_SERVER": "sandbox",
+        "POLAR_PRODUCT_ID": "00000000-0000-0000-0000-000000000000"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "kadar-dev",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "BUCKET",
+          "bucket_name": "kadar-dev",
+          "local_dev": {
+            "experimental_s3_credentials": {
+              "accessKeyId": "kadar-local",
+              "secretAccessKey": "kadar-local-secret"
+            }
+          }
+        }
+      ]
+    },
+    "production": {
+      "secrets": {
+        "required": [
+          "BETTER_AUTH_SECRET",
+          "DISCORD_CLIENT_ID",
+          "DISCORD_CLIENT_SECRET",
+          "POLAR_ACCESS_TOKEN",
+          "POLAR_WEBHOOK_SECRET",
+          "R2_ACCESS_KEY_ID",
+          "R2_SECRET_ACCESS_KEY"
+        ]
+      },
+      "routes": [{ "pattern": "kadar.kaleid.al", "custom_domain": true }],
+      "vars": {
+        "BETTER_AUTH_URL": "https://kadar.kaleid.al",
+        "R2_ENDPOINT": "https://<ACCOUNT_ID>.r2.cloudflarestorage.com",
+        "R2_BUCKET": "kadar",
+        "POLAR_SERVER": "production",
+        "POLAR_PRODUCT_ID": "<POLAR_PRODUCT_ID>"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "kadar",
+          "database_id": "<D1_DATABASE_ID>",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "kadar" }]
+    }
+  }
+}
