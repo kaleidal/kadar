@@ -15,7 +15,8 @@ use pipewire::{
 use super::{
     audio::{self, Input},
     pipeline::Pipeline,
-    video::{self, Source},
+    screen,
+    window::{self, Window},
 };
 use crate::{
     encode::Quality,
@@ -23,8 +24,13 @@ use crate::{
 };
 use tokio::sync::oneshot;
 
+pub enum Video {
+    Screen(screen::Source),
+    Window(Window),
+}
+
 pub struct Capture {
-    pub screen: Source,
+    pub video: Video,
     pub framerate: u32,
     pub quality: Quality,
     pub microphone: bool,
@@ -33,14 +39,18 @@ pub struct Capture {
 }
 
 #[derive(Clone)]
-pub struct Failure {
+pub struct Ending {
     error: Rc<RefCell<Option<anyhow::Error>>>,
     mainloop: MainLoopRc,
 }
 
-impl Failure {
-    pub fn report(&self, error: anyhow::Error) {
+impl Ending {
+    pub fn fail(&self, error: anyhow::Error) {
         self.error.borrow_mut().get_or_insert(error);
+        self.mainloop.quit();
+    }
+
+    pub fn finish(&self) {
         self.mainloop.quit();
     }
 }
@@ -70,7 +80,7 @@ pub fn run(capture: Capture, quit: pw::channel::Receiver<()>) -> Result<()> {
     let epoch = Instant::now();
     let mainloop = MainLoopRc::new(None)?;
     let context = pw::context::ContextRc::new(&mainloop, None)?;
-    let failure = Failure {
+    let ending = Ending {
         error: Rc::new(RefCell::new(None)),
         mainloop: mainloop.clone(),
     };
@@ -81,13 +91,28 @@ pub fn run(capture: Capture, quit: pw::channel::Receiver<()>) -> Result<()> {
         capture.quality,
         epoch,
     )?));
-    let _screen = video::connect(
-        &context,
-        capture.screen,
-        pipeline.clone(),
-        capture.framerate,
-        &failure,
-    )?;
+    let (_screen, _window) = match capture.video {
+        Video::Screen(source) => (
+            Some(screen::connect(
+                &context,
+                source,
+                pipeline.clone(),
+                capture.framerate,
+                &ending,
+            )?),
+            None,
+        ),
+        Video::Window(window) => (
+            None,
+            Some(window::capture(
+                mainloop.loop_(),
+                window,
+                pipeline.clone(),
+                capture.framerate,
+                &ending,
+            )?),
+        ),
+    };
     let core = context.connect_rc(None)?;
     let mut inputs = vec![Input::Desktop];
     if capture.microphone {
@@ -95,7 +120,7 @@ pub fn run(capture: Capture, quit: pw::channel::Receiver<()>) -> Result<()> {
     }
     let _audio = inputs
         .into_iter()
-        .map(|input| audio::connect(&core, input, &capture.output, epoch, &failure))
+        .map(|input| audio::connect(&core, input, &capture.output, epoch, &ending))
         .collect::<Result<Vec<_>>>()?;
 
     let _snapshots = capture.snapshots.attach(mainloop.loop_(), {
@@ -112,5 +137,5 @@ pub fn run(capture: Capture, quit: pw::channel::Receiver<()>) -> Result<()> {
         move |()| mainloop.quit()
     });
     mainloop.run();
-    failure.error.take().map_or(Ok(()), Err)
+    ending.error.take().map_or(Ok(()), Err)
 }

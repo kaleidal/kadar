@@ -1,10 +1,9 @@
 pub(crate) mod audio;
 mod capture;
-mod format;
 mod gpu;
 mod pipeline;
-mod portal;
-mod video;
+mod screen;
+mod window;
 
 use std::sync::{Arc, Mutex};
 
@@ -15,12 +14,13 @@ use crate::{
     output::{Clips, Output},
     settings::Settings,
 };
-use portal::Screen;
+use capture::Video;
+use screen::Screen;
 
 type Outcome = Option<Result<(), String>>;
 
 pub struct Session {
-    screen: Screen,
+    screen: Option<Screen>,
     clips: Clips,
     quit: pipewire::channel::Sender<()>,
     outcome: watch::Receiver<Outcome>,
@@ -38,10 +38,20 @@ impl Session {
                 let _ = snapshots.send(reply);
             }),
         };
-        let (screen, source) = Screen::share(&settings.state).await?;
+        let window = match settings.game {
+            Some(game) => window::find(game).await?,
+            None => None,
+        };
+        let (screen, video) = match window {
+            Some(window) => (None, Video::Window(window)),
+            None => {
+                let (screen, source) = Screen::share(&settings.state).await?;
+                (Some(screen), Video::Screen(source))
+            }
+        };
         let (quit, quitting) = pipewire::channel::channel();
         let capture = capture::Capture {
-            screen: source,
+            video,
             framerate: settings.framerate,
             quality: settings.quality,
             microphone: settings.microphone,
@@ -80,7 +90,9 @@ impl Session {
     pub async fn stop(self) -> Result<()> {
         let _ = self.quit.send(());
         let captured = self.ended().await;
-        self.screen.stop().await?;
+        if let Some(screen) = self.screen {
+            screen.stop().await?;
+        }
         captured
     }
 }

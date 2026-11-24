@@ -52,7 +52,7 @@ pub struct Egl {
     context: egl::Context,
     query_modifiers: QueryModifiers,
     image_target: ImageTarget,
-    _gbm: Gbm,
+    pub gbm: Gbm,
 }
 
 impl Egl {
@@ -127,7 +127,7 @@ impl Egl {
             context,
             query_modifiers,
             image_target,
-            _gbm: gbm,
+            gbm,
         })
     }
 

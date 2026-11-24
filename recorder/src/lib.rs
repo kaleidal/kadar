@@ -13,7 +13,7 @@ use std::path::PathBuf;
 use anyhow::Result;
 
 pub use encode::Quality;
-pub use settings::Settings;
+pub use settings::{Game, Settings};
 
 #[cfg(target_os = "windows")]
 use self::windows::Session;

@@ -9,6 +9,13 @@ pub struct Settings {
     pub quality: Quality,
     pub microphone: bool,
     pub window: Option<isize>,
+    pub game: Option<Game>,
     pub clips: PathBuf,
     pub state: PathBuf,
+}
+
+#[derive(Clone)]
+pub struct Game {
+    pub steam_app: u32,
+    pub name: String,
 }

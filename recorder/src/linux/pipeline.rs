@@ -7,7 +7,7 @@ use std::{
 
 use anyhow::Result;
 
-use super::gpu::{self, Blit, Buffer, Cuda, Dmabuf, Egl, Image, Texture};
+use super::gpu::{self, Blit, Buffer, Cuda, Dmabuf, Egl, Gbm, Image, Texture};
 use crate::{
     encode::{
         Quality,
@@ -75,6 +75,10 @@ impl Pipeline {
 
     pub fn modifiers(&self, fourcc: u32) -> Vec<u64> {
         self.egl.modifiers(fourcc)
+    }
+
+    pub fn gbm(&self) -> &Gbm {
+        &self.egl.gbm
     }
 
     pub fn configure(&mut self, format: Format) -> Result<()> {

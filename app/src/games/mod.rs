@@ -37,7 +37,13 @@ pub enum Launch {
     GameMode(u32),
 }
 
-#[derive(Clone)]
+impl Game {
+    pub fn steam_app(&self) -> Option<u32> {
+        self.id.strip_prefix(steam::PREFIX)?.parse().ok()
+    }
+}
+
+#[derive(Clone, PartialEq)]
 pub struct Running {
     pub game: Game,
     pub window: Option<isize>,

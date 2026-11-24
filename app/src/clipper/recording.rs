@@ -87,7 +87,7 @@ impl Clipper {
         let Inner {
             recorder: Some(recorder),
             recording: Some(recording),
-            game,
+            running,
             ..
         } = inner
         else {
@@ -97,7 +97,12 @@ impl Clipper {
             return Ok(());
         }
         let started = match recorder.start_recording().await {
-            Ok(path) => library::tag(&path, game.clone(), true).map_err(|error| error.message),
+            Ok(path) => library::tag(
+                &path,
+                running.as_ref().map(|running| running.game.clone()),
+                true,
+            )
+            .map_err(|error| error.message),
             Err(error) => Err(format!("{error:#}")),
         };
         match started {
@@ -111,7 +116,7 @@ impl Clipper {
         let Inner {
             recorder: Some(recorder),
             recording: Some(recording),
-            game,
+            running,
             ..
         } = inner
         else {
@@ -125,6 +130,7 @@ impl Clipper {
             .stop_recording()
             .await
             .map_err(|error| BridgeError::new(format!("{error:#}")))?;
+        let game = running.as_ref().map(|running| running.game.clone());
         for part in parts {
             library::tag(&part, game.clone(), true)?;
             self.events.send(&SAVED, &library::info(&part)?);
@@ -135,8 +141,7 @@ impl Clipper {
 
 fn game_name(inner: &Inner) -> String {
     inner
-        .game
-        .as_ref()
+        .game()
         .map(|game| game.name.clone())
         .unwrap_or_default()
 }
