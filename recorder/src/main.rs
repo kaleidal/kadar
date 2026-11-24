@@ -2,6 +2,7 @@ mod clip;
 mod encode;
 #[cfg(target_os = "linux")]
 mod linux;
+mod mp4;
 mod replay;
 mod settings;
 

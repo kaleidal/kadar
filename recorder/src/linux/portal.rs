@@ -6,7 +6,7 @@ use ashpd::desktop::{
     screencast::{CursorMode, Screencast, SelectSourcesOptions, SourceType},
 };
 
-use super::stream::Source;
+use super::video::Source;
 
 const RESTORE_TOKEN: &str = "screen";
 

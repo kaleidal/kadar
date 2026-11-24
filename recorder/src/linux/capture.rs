@@ -1,0 +1,96 @@
+use std::{
+    cell::RefCell,
+    rc::Rc,
+    sync::{Arc, Mutex},
+    time::Instant,
+};
+
+use anyhow::Result;
+use pipewire::{
+    self as pw,
+    main_loop::MainLoopRc,
+    stream::{StreamListener, StreamRc},
+};
+
+use super::{
+    audio::{self, Input},
+    pipeline::Pipeline,
+    video::{self, Source},
+};
+use crate::replay::Replay;
+
+pub struct Capture {
+    pub screen: Source,
+    pub framerate: u32,
+    pub microphone: bool,
+    pub replay: Arc<Mutex<Replay>>,
+}
+
+#[derive(Clone)]
+pub struct Failure {
+    error: Rc<RefCell<Option<anyhow::Error>>>,
+    mainloop: MainLoopRc,
+}
+
+impl Failure {
+    pub fn report(&self, error: anyhow::Error) {
+        self.error.borrow_mut().get_or_insert(error);
+        self.mainloop.quit();
+    }
+}
+
+pub struct Connection<D> {
+    stream: StreamRc,
+    _listener: StreamListener<D>,
+}
+
+impl<D> Connection<D> {
+    pub fn new(stream: StreamRc, listener: StreamListener<D>) -> Self {
+        Self {
+            stream,
+            _listener: listener,
+        }
+    }
+}
+
+impl<D> Drop for Connection<D> {
+    fn drop(&mut self) {
+        let _ = self.stream.disconnect();
+    }
+}
+
+pub fn run(capture: Capture, quit: pw::channel::Receiver<()>) -> Result<()> {
+    pw::init();
+    let epoch = Instant::now();
+    let mainloop = MainLoopRc::new(None)?;
+    let context = pw::context::ContextRc::new(&mainloop, None)?;
+    let failure = Failure {
+        error: Rc::new(RefCell::new(None)),
+        mainloop: mainloop.clone(),
+    };
+
+    let pipeline = Pipeline::new(capture.framerate, capture.replay.clone(), epoch)?;
+    let _screen = video::connect(
+        &context,
+        capture.screen,
+        pipeline,
+        capture.framerate,
+        &failure,
+    )?;
+    let core = context.connect_rc(None)?;
+    let mut inputs = vec![Input::Desktop];
+    if capture.microphone {
+        inputs.push(Input::Microphone);
+    }
+    let _audio = inputs
+        .into_iter()
+        .map(|input| audio::connect(&core, input, &capture.replay, epoch, &failure))
+        .collect::<Result<Vec<_>>>()?;
+
+    let _quit = quit.attach(mainloop.loop_(), {
+        let mainloop = mainloop.clone();
+        move |()| mainloop.quit()
+    });
+    mainloop.run();
+    failure.error.take().map_or(Ok(()), Err)
+}

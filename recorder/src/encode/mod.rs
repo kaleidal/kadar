@@ -1,4 +1,5 @@
 pub mod nvenc;
+pub mod opus;
 
 use std::{sync::Arc, time::Duration};
 
@@ -29,4 +30,11 @@ impl Settings {
             bitrate,
         }
     }
+}
+
+#[derive(Clone, Copy)]
+pub struct Audio {
+    pub name: &'static str,
+    pub channels: u16,
+    pub pre_skip: u16,
 }

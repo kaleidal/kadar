@@ -1,10 +1,12 @@
+mod audio;
+mod capture;
 mod format;
 mod gpu;
 mod hotkey;
 mod pipeline;
 mod portal;
 mod service;
-mod stream;
+mod video;
 
 use std::sync::{Arc, Mutex};
 
@@ -27,9 +29,13 @@ pub async fn run(settings: Settings) -> Result<()> {
     };
     let (screen, source) = Screen::share(&settings.state).await?;
     let (quit, quitting) = pipewire::channel::channel();
-    let framerate = settings.framerate;
-    let mut capture =
-        tokio::task::spawn_blocking(move || stream::run(source, framerate, replay, quitting));
+    let capture = capture::Capture {
+        screen: source,
+        framerate: settings.framerate,
+        microphone: settings.microphone,
+        replay,
+    };
+    let mut capture = tokio::task::spawn_blocking(move || capture::run(capture, quitting));
     let _service = service::serve(clips.clone()).await?;
     let hotkey = tokio::spawn(hotkey::listen(clips));
 

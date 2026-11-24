@@ -7,6 +7,7 @@ pub const APP_ID: &str = "al.kaleid.Kadar";
 pub struct Settings {
     pub replay: Duration,
     pub framerate: u32,
+    pub microphone: bool,
     pub clips: PathBuf,
     pub state: PathBuf,
 }
@@ -20,6 +21,7 @@ impl Settings {
         Ok(Self {
             replay: Duration::from_secs(60),
             framerate: 60,
+            microphone: true,
             clips: videos.join("Kadar"),
             state: state.join("kadar"),
         })

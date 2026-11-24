@@ -1,9 +1,4 @@
-use std::{
-    cell::RefCell,
-    os::fd::{OwnedFd, RawFd},
-    rc::Rc,
-    sync::{Arc, Mutex},
-};
+use std::os::fd::{OwnedFd, RawFd};
 
 use anyhow::{Context, Result, anyhow, bail};
 use pipewire::{
@@ -22,24 +17,23 @@ use pipewire::{
 };
 
 use super::{
+    capture::{Connection, Failure},
     format,
     pipeline::{Format, Pipeline, Plane},
 };
-use crate::replay::Replay;
 
 pub struct Source {
     pub remote: OwnedFd,
     pub node: u32,
 }
 
-pub fn run(
+pub fn connect(
+    context: &pw::context::ContextRc,
     source: Source,
+    pipeline: Pipeline,
     framerate: u32,
-    replay: Arc<Mutex<Replay>>,
-    quit: pw::channel::Receiver<()>,
-) -> Result<()> {
-    pw::init();
-    let pipeline = Pipeline::new(framerate, replay)?;
+    failure: &Failure,
+) -> Result<Connection<Pipeline>> {
     let formats: Vec<_> = format::FORMATS
         .iter()
         .filter_map(|(video, fourcc)| {
@@ -50,9 +44,6 @@ pub fn run(
     if formats.is_empty() {
         bail!("the GPU can't import any screen format");
     }
-
-    let mainloop = pw::main_loop::MainLoopRc::new(None)?;
-    let context = pw::context::ContextRc::new(&mainloop, None)?;
     let core = context.connect_fd_rc(source.remote, None)?;
     let stream = StreamRc::new(
         core,
@@ -63,28 +54,18 @@ pub fn run(
             *pw::keys::MEDIA_ROLE => "Screen",
         },
     )?;
-
-    let failure = Rc::new(RefCell::new(None));
-    let fail = {
-        let failure = failure.clone();
-        let mainloop = mainloop.clone();
-        move |error: anyhow::Error| {
-            failure.borrow_mut().get_or_insert(error);
-            mainloop.quit();
-        }
-    };
-    let _listener = stream
+    let listener = stream
         .add_local_listener_with_user_data(pipeline)
         .state_changed({
-            let fail = fail.clone();
+            let failure = failure.clone();
             move |_, _, _, state| {
                 if let StreamState::Error(message) = state {
-                    fail(anyhow!("the screen stream stopped: {message}"));
+                    failure.report(anyhow!("the screen stream stopped: {message}"));
                 }
             }
         })
         .param_changed({
-            let fail = fail.clone();
+            let failure = failure.clone();
             move |stream, pipeline, id, param| {
                 if id != ParamType::Format.as_raw() {
                     return;
@@ -92,31 +73,27 @@ pub fn run(
                 if let Some(param) = param
                     && let Err(error) = negotiated(stream, pipeline, param)
                 {
-                    fail(error);
+                    failure.report(error);
                 }
             }
         })
         .remove_buffer(|_, pipeline, buffer| pipeline.forget(buffer as usize))
-        .process(move |stream, pipeline| {
-            if let Err(error) = process(stream, pipeline) {
-                fail(error);
+        .process({
+            let failure = failure.clone();
+            move |stream, pipeline| {
+                if let Err(error) = process(stream, pipeline) {
+                    failure.report(error);
+                }
             }
         })
         .register()?;
-
     stream.connect(
         Direction::Input,
         Some(source.node),
         StreamFlags::AUTOCONNECT,
         &mut format::pods(&formats),
     )?;
-    let _quit = quit.attach(mainloop.loop_(), {
-        let mainloop = mainloop.clone();
-        move |()| mainloop.quit()
-    });
-    mainloop.run();
-    stream.disconnect()?;
-    failure.take().map_or(Ok(()), Err)
+    Ok(Connection::new(stream, listener))
 }
 
 fn negotiated(stream: &Stream, pipeline: &mut Pipeline, param: &Pod) -> Result<()> {

@@ -47,11 +47,11 @@ pub struct Pipeline {
     replay: Arc<Mutex<Replay>>,
     target: Option<Target>,
     images: HashMap<usize, Image>,
-    started: Instant,
+    epoch: Instant,
 }
 
 impl Pipeline {
-    pub fn new(framerate: u32, replay: Arc<Mutex<Replay>>) -> Result<Self> {
+    pub fn new(framerate: u32, replay: Arc<Mutex<Replay>>, epoch: Instant) -> Result<Self> {
         let egl = Egl::open()?;
         let cuda = Cuda::for_current_gl_context()?;
         Ok(Self {
@@ -61,7 +61,7 @@ impl Pipeline {
             replay,
             target: None,
             images: HashMap::new(),
-            started: Instant::now(),
+            epoch,
         })
     }
 
@@ -97,7 +97,7 @@ impl Pipeline {
             replay
                 .lock()
                 .expect("replay buffer is poisoned")
-                .push(packet);
+                .push_frame(packet);
         })?;
         self.replay
             .lock()
@@ -148,7 +148,7 @@ impl Pipeline {
             row,
             target.format.height as usize,
         )?;
-        target.encoder.encode(slot, self.started.elapsed())
+        target.encoder.encode(slot, self.epoch.elapsed())
     }
 
     fn reset(&mut self) {
