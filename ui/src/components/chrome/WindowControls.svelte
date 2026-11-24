@@ -11,18 +11,30 @@
   appWindow.onControlsOverlayChanged(place);
 </script>
 
-{#if !system}
-  <div class="flex self-stretch" aria-hidden="true">
-    <span class="grid w-[46px] place-items-center text-dust transition-colors hover:bg-white/[0.06] hover:text-bone">
-      <svg viewBox="0 0 12 12" class="size-3"><path d="M2 6h8" stroke="currentColor" stroke-width="1.2" /></svg>
-    </span>
-    <span class="grid w-[46px] place-items-center text-dust transition-colors hover:bg-white/[0.06] hover:text-bone">
-      <svg viewBox="0 0 12 12" class="size-3">
-        <rect x="2.1" y="2.1" width="7.8" height="7.8" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.2" />
+{#snippet control(kind: "minimize" | "maximize" | "close")}
+  <span class="group grid w-[46px] place-items-center">
+    <span
+      class="grid size-[26px] place-items-center rounded-full text-dust transition-colors duration-150 group-hover:text-bone {kind === 'close'
+        ? 'group-hover:bg-[#e5484d] group-hover:text-white'
+        : 'group-hover:bg-ash'}"
+    >
+      <svg viewBox="0 0 12 12" class="size-[11px]" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
+        {#if kind === "minimize"}
+          <path d="M2.5 6h7" />
+        {:else if kind === "maximize"}
+          <rect x="2.5" y="2.5" width="7" height="7" rx="2" />
+        {:else}
+          <path d="M3 3l6 6m0-6L3 9" />
+        {/if}
       </svg>
     </span>
-    <span class="grid w-[46px] place-items-center text-dust transition-colors hover:bg-[#c42b1c] hover:text-white">
-      <svg viewBox="0 0 12 12" class="size-3"><path d="M2.5 2.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.2" /></svg>
-    </span>
+  </span>
+{/snippet}
+
+{#if !system}
+  <div class="flex self-stretch" aria-hidden="true">
+    {@render control("minimize")}
+    {@render control("maximize")}
+    {@render control("close")}
   </div>
 {/if}
