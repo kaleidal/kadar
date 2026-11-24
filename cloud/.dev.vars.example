@@ -1,0 +1,7 @@
+BETTER_AUTH_SECRET=local-development-secret-at-least-32-characters
+DISCORD_CLIENT_ID=
+DISCORD_CLIENT_SECRET=
+POLAR_ACCESS_TOKEN=
+POLAR_WEBHOOK_SECRET=local-webhook-secret
+R2_ACCESS_KEY_ID=kadar-local
+R2_SECRET_ACCESS_KEY=kadar-local-secret
