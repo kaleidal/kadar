@@ -11,7 +11,7 @@ use sabine::{
 
 use crate::desktop;
 
-const SHOWN: Duration = Duration::from_millis(3600);
+const SHOWN: Duration = Duration::from_millis(4200);
 
 #[derive(Clone, Copy)]
 pub enum Notice {

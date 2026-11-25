@@ -19,12 +19,15 @@ use recording::Recording;
 
 pub use recording::{record_in_background, start_recording, stop_recording};
 
+const OVERLAY_DELAY: Duration = Duration::from_secs(3);
+
 pub const STATE: BridgeEvent<ClipperState> = BridgeEvent::new("clipper.state");
 pub const SAVED: BridgeEvent<Clip> = BridgeEvent::new("clipper.saved");
 
 #[derive(Clone, Serialize, Type)]
 pub struct ClipperState {
     capturing: bool,
+    seen: bool,
     recording: Option<f64>,
     paused: bool,
     game: Option<GameInfo>,
@@ -46,6 +49,7 @@ struct Inner {
     running: Option<Running>,
     capturing: Option<Running>,
     resuming: bool,
+    seen: bool,
     paused: bool,
     recording: Option<Recording>,
     error: Option<String>,
@@ -184,6 +188,12 @@ impl Clipper {
             .recorder
             .as_ref()
             .ok_or_else(|| BridgeError::new("Kadar isn't recording right now"))?;
+        if !inner.seen {
+            return Err(BridgeError::new(match inner.game() {
+                Some(game) => format!("Kadar hasn't seen {} on screen yet", game.name),
+                None => "Kadar hasn't captured anything yet".into(),
+            }));
+        }
         let path = recorder
             .save()
             .await
@@ -220,14 +230,19 @@ impl Clipper {
                         let result = ended.await;
                         clipper().ended(generation, result).await;
                     });
+                    inner.seen = false;
+                    let first_frame = recorder.first_frame();
+                    let announce = !resuming && inner.running.is_some();
+                    sabine::async_runtime().spawn(async move {
+                        first_frame.await;
+                        clipper().saw(generation).await;
+                        if announce {
+                            tokio::time::sleep(OVERLAY_DELAY).await;
+                            clipper().announce(generation).await;
+                        }
+                    });
                     inner.recorder = Some(recorder);
                     inner.error = None;
-                    if !resuming
-                        && inner.recording.is_none()
-                        && let Some(game) = inner.game()
-                    {
-                        overlay::show(Notice::Clipping, &game.name);
-                    }
                 }
                 Err(error) => inner.error = Some(error),
             },
@@ -241,6 +256,25 @@ impl Clipper {
         let resumed = self.resume_recording(inner).await;
         self.publish(inner);
         resumed
+    }
+
+    async fn saw(&self, generation: u64) {
+        let mut inner = self.inner.lock().await;
+        if inner.generation == generation {
+            inner.seen = true;
+            self.publish(&inner);
+        }
+    }
+
+    async fn announce(&self, generation: u64) {
+        let inner = self.inner.lock().await;
+        if inner.generation == generation
+            && inner.recorder.is_some()
+            && inner.recording.is_none()
+            && let Some(game) = inner.game()
+        {
+            overlay::show(Notice::Clipping, &game.name);
+        }
     }
 
     async fn close(&self, inner: &mut Inner) {
@@ -289,6 +323,7 @@ impl Clipper {
     fn state(&self, inner: &Inner) -> ClipperState {
         ClipperState {
             capturing: inner.recorder.is_some(),
+            seen: inner.seen,
             recording: inner.recording.as_ref().map(Recording::started),
             paused: inner.paused,
             game: inner.game().map(games::info),
@@ -307,11 +342,15 @@ async fn start(
         quality: settings.quality.into(),
         microphone: settings.microphone,
         window: running.and_then(|running| running.window),
-        game: running.and_then(|running| {
-            Some(kadar_recorder::Game {
-                steam_app: running.game.steam_app()?,
-                name: running.game.name.clone(),
-            })
+        game: running.map(|running| kadar_recorder::Game {
+            name: running.game.name.clone(),
+            app_ids: running
+                .game
+                .steam_app()
+                .map(|app| format!("steam_app_{app}"))
+                .into_iter()
+                .chain(running.program.clone())
+                .collect(),
         }),
         clips: library::folder().map_err(|error| error.message)?,
         state: settings::data_folder(),

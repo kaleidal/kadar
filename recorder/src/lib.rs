@@ -39,6 +39,10 @@ impl Recorder {
         self.0.clips().stop_recording().await
     }
 
+    pub fn first_frame(&self) -> impl Future<Output = ()> + Send + 'static {
+        self.0.clips().first_frame()
+    }
+
     pub fn ended(&self) -> impl Future<Output = Result<()>> + Send + 'static {
         self.0.ended()
     }

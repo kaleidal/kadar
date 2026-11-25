@@ -16,7 +16,9 @@ pub struct Details {
 
 impl Details {
     fn shows(&self, game: &Game) -> bool {
-        self.app_id == format!("steam_app_{}", game.steam_app)
+        game.app_ids
+            .iter()
+            .any(|app_id| self.app_id.eq_ignore_ascii_case(app_id))
             || self.app_id.eq_ignore_ascii_case(&game.name)
             || self.title == game.name
     }

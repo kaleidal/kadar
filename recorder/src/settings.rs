@@ -16,6 +16,6 @@ pub struct Settings {
 
 #[derive(Clone)]
 pub struct Game {
-    pub steam_app: u32,
     pub name: String,
+    pub app_ids: Vec<String>,
 }

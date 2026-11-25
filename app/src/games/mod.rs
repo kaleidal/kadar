@@ -10,9 +10,9 @@ mod steam;
 mod windows;
 
 #[cfg(target_os = "windows")]
-use self::windows::{Processes, executable};
+use self::windows::{Processes, executable, program};
 #[cfg(target_os = "linux")]
-use linux::{Processes, executable};
+use linux::{Processes, executable, program};
 
 use std::{collections::BTreeMap, thread, time::Duration};
 
@@ -47,6 +47,7 @@ impl Game {
 pub struct Running {
     pub game: Game,
     pub window: Option<isize>,
+    pub program: Option<String>,
 }
 
 #[derive(Default)]
@@ -129,6 +130,7 @@ pub fn watch(changed: impl Fn(Option<Running>) + Send + 'static) {
                     changed(next.as_ref().map(|(launch, window)| Running {
                         game: resolve(launch, running[launch]),
                         window: *window,
+                        program: program(running[launch]),
                     }));
                     current = next;
                 }

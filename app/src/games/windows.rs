@@ -105,6 +105,10 @@ pub fn executable(pid: u32) -> Option<String> {
     Some(image(pid)?.file_stem()?.to_string_lossy().into_owned())
 }
 
+pub fn program(pid: u32) -> Option<String> {
+    Some(image(pid)?.file_name()?.to_string_lossy().into_owned())
+}
+
 pub fn window(pid: u32) -> Option<isize> {
     let mut search = Search { pid, best: None };
     unsafe {

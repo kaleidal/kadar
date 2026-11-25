@@ -34,6 +34,10 @@
     <button type="button" class="h-[26px] rounded-full bg-ash px-3 font-medium transition-colors hover:bg-smoke" onclick={() => clipper.pause(false)}>
       Resume
     </button>
+  {:else if current.capturing && !current.seen}
+    <span class="max-w-[300px] truncate text-dust">
+      {current.game ? `Looking for ${current.game.name}` : "Starting"}
+    </span>
   {:else if current.capturing}
     {#if current.game}
       <span class="flex items-center gap-2 text-dust">

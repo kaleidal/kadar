@@ -7,6 +7,7 @@
   import { onMount } from "svelte";
   import Mark from "../chrome/Mark.svelte";
 
+  const MAPPING = 240;
   const VISIBLE = 2800;
 
   let { notice, game, saveKey }: { notice: Notice; game: string; saveKey: string } = $props();
@@ -14,9 +15,17 @@
   let phase = $state<"hidden" | "in" | "out">("hidden");
 
   onMount(() => {
-    requestAnimationFrame(() => (phase = "in"));
-    const timer = setTimeout(() => (phase = "out"), VISIBLE);
-    return () => clearTimeout(timer);
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const enter = () => {
+      timers.push(setTimeout(() => (phase = "in"), MAPPING));
+      timers.push(setTimeout(() => (phase = "out"), MAPPING + VISIBLE));
+    };
+    if (document.visibilityState === "visible") enter();
+    else document.addEventListener("visibilitychange", enter, { once: true });
+    return () => {
+      document.removeEventListener("visibilitychange", enter);
+      timers.forEach(clearTimeout);
+    };
   });
 </script>
 

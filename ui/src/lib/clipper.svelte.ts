@@ -4,7 +4,7 @@ import { label } from "./hotkey";
 import { report } from "./report.svelte";
 
 class Clipper {
-  state = $state<ClipperState>({ capturing: false, recording: null, paused: false, game: null, error: null });
+  state = $state<ClipperState>({ capturing: false, seen: false, recording: null, paused: false, game: null, error: null });
   settings = $state<Settings | null>(null);
   shortcut = $state<SaveShortcut | null>(null);
   saveKey = $derived(this.shortcut ? label(this.shortcut.registered) : "");

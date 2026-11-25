@@ -108,6 +108,7 @@ export type Clip = {
 
 export type ClipperState = {
 	capturing: boolean,
+	seen: boolean,
 	recording: number | null,
 	paused: boolean,
 	game: GameInfo | null,

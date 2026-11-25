@@ -93,6 +93,13 @@ impl Clips {
         .await?
     }
 
+    pub fn first_frame(&self) -> impl Future<Output = ()> + Send + 'static {
+        let mut seen = self.output().seen();
+        async move {
+            let _ = seen.wait_for(|seen| *seen).await;
+        }
+    }
+
     fn output(&self) -> MutexGuard<'_, Output> {
         self.output.lock().expect("the output is poisoned")
     }

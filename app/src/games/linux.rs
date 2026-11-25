@@ -24,26 +24,26 @@ impl Processes {
         for pid in alive {
             self.known.entry(pid).or_insert_with(|| launch(pid));
         }
-        let mut running = BTreeMap::new();
-        let mut native = None;
+        let mut largest: BTreeMap<Launch, (u32, u64)> = BTreeMap::new();
         for (pid, launch) in &self.known {
-            match launch {
-                Some(Launch::GameMode(_)) => {
-                    let size = resident(*pid);
-                    if native.is_none_or(|(_, largest)| size > largest) {
-                        native = Some((*pid, size));
-                    }
-                }
-                Some(launch) => {
-                    running.insert(launch.clone(), *pid);
-                }
-                None => {}
+            let Some(launch) = launch else { continue };
+            let size = resident(*pid);
+            let slot = largest.entry(launch.clone()).or_insert((*pid, size));
+            if size > slot.1 {
+                *slot = (*pid, size);
             }
         }
-        if let Some((pid, _)) = native {
-            running.insert(Launch::GameMode(pid), pid);
-        }
-        running
+        let native = largest
+            .iter()
+            .filter(|(launch, _)| matches!(launch, Launch::GameMode(_)))
+            .max_by_key(|(_, (_, size))| *size)
+            .map(|(_, (pid, _))| *pid);
+        largest
+            .into_iter()
+            .filter(|(launch, _)| !matches!(launch, Launch::GameMode(_)))
+            .map(|(launch, (pid, _))| (launch, pid))
+            .chain(native.map(|pid| (Launch::GameMode(pid), pid)))
+            .collect()
     }
 }
 
@@ -51,6 +51,11 @@ pub fn executable(pid: u32) -> Option<String> {
     let path = fs::read_link(format!("/proc/{pid}/exe")).ok()?;
     let name = path.file_stem()?.to_string_lossy().into_owned();
     Some(name)
+}
+
+pub fn program(pid: u32) -> Option<String> {
+    let path = fs::read_link(format!("/proc/{pid}/exe")).ok()?;
+    Some(path.file_name()?.to_string_lossy().into_owned())
 }
 
 #[derive(Default)]

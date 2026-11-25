@@ -4,6 +4,8 @@ mod replay;
 
 use std::time::Duration;
 
+use tokio::sync::watch;
+
 use crate::encode::{Audio, Packet, Settings};
 use recording::Recording;
 use replay::Replay;
@@ -16,6 +18,7 @@ pub struct Output {
     video: Option<Settings>,
     audio: Vec<Audio>,
     recording: Option<Recording>,
+    seen: watch::Sender<bool>,
 }
 
 impl Output {
@@ -25,7 +28,12 @@ impl Output {
             video: None,
             audio: Vec::new(),
             recording: None,
+            seen: watch::Sender::new(false),
         }
+    }
+
+    pub fn seen(&self) -> watch::Receiver<bool> {
+        self.seen.subscribe()
     }
 
     pub fn add_audio(&mut self, format: Audio) -> usize {
@@ -49,6 +57,8 @@ impl Output {
             recording.frame(packet.clone());
         }
         self.replay.push_frame(packet);
+        self.seen
+            .send_if_modified(|seen| !std::mem::replace(seen, true));
     }
 
     pub fn push_audio(&mut self, track: usize, packet: Packet) {
