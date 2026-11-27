@@ -43,6 +43,7 @@ pub struct Pipeline {
     gpu: Gpu,
     shaders: Shaders,
     framerate: u32,
+    minimum: Option<(u32, u32)>,
     output: Arc<Mutex<Output>>,
     quality: Quality,
     target: Option<Target>,
@@ -60,6 +61,7 @@ impl Pipeline {
     ) -> Result<Self> {
         Ok(Self {
             shaders: Shaders::new(&gpu.device)?,
+            minimum: nvenc::minimum_size(Device::direct3d(gpu.device.as_raw())).ok(),
             gpu,
             framerate,
             output,
@@ -79,6 +81,12 @@ impl Pipeline {
             return Ok(());
         }
         self.target = None;
+        if self
+            .minimum
+            .is_some_and(|minimum| size.0 < minimum.0 || size.1 < minimum.1)
+        {
+            return Ok(());
+        }
         let device = &self.gpu.device;
         let slots = (0..SLOTS)
             .map(|_| {

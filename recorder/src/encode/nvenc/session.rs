@@ -55,6 +55,27 @@ impl Session {
             .context("the GPU can't encode any video format Kadar records")
     }
 
+    pub fn minimum_size(&self, codec: Codec) -> Result<(u32, u32)> {
+        Ok((
+            self.capability(codec, sys::NV_ENC_CAPS_WIDTH_MIN)?,
+            self.capability(codec, sys::NV_ENC_CAPS_HEIGHT_MIN)?,
+        ))
+    }
+
+    fn capability(&self, codec: Codec, capability: sys::NV_ENC_CAPS) -> Result<u32> {
+        let mut query = sys::NV_ENC_CAPS_PARAM {
+            version: struct_version(1),
+            capsToQuery: capability,
+            ..unsafe { std::mem::zeroed() }
+        };
+        let mut value = 0;
+        call!(
+            self.api,
+            nvEncGetEncodeCaps(self.handle, codec_guid(codec), &mut query, &mut value)
+        )?;
+        Ok(value as u32)
+    }
+
     pub fn initialize(&self, settings: &Settings) -> Result<()> {
         let codec = codec_guid(settings.codec);
         let mut preset = sys::NV_ENC_PRESET_CONFIG {

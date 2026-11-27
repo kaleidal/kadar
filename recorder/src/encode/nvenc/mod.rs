@@ -22,6 +22,11 @@ use session::Session;
 
 pub const SLOTS: usize = 4;
 
+pub fn minimum_size(device: Device) -> Result<(u32, u32)> {
+    let session = Session::open(Api::load()?, device)?;
+    session.minimum_size(session.codec()?)
+}
+
 #[derive(Clone, Copy)]
 pub struct Device {
     kind: sys::NV_ENC_DEVICE_TYPE,
