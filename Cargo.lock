@@ -3626,8 +3626,8 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "sabine"
-version = "0.113.0"
-source = "git+https://github.com/Lantharos/Sabine?tag=v0.113#b1c22ad805fdbfe05731d421df6743921d267789"
+version = "0.115.0"
+source = "git+https://github.com/Lantharos/Sabine?tag=v0.115#04897badb3a9e31638896073a0d7703960c9832a"
 dependencies = [
  "accesskit",
  "accesskit_macos",
@@ -3697,8 +3697,8 @@ dependencies = [
 
 [[package]]
 name = "sabine-bridge"
-version = "0.113.0"
-source = "git+https://github.com/Lantharos/Sabine?tag=v0.113#b1c22ad805fdbfe05731d421df6743921d267789"
+version = "0.115.0"
+source = "git+https://github.com/Lantharos/Sabine?tag=v0.115#04897badb3a9e31638896073a0d7703960c9832a"
 dependencies = [
  "serde",
  "serde_json",
@@ -3709,8 +3709,8 @@ dependencies = [
 
 [[package]]
 name = "sabine-dialog"
-version = "0.113.0"
-source = "git+https://github.com/Lantharos/Sabine?tag=v0.113#b1c22ad805fdbfe05731d421df6743921d267789"
+version = "0.115.0"
+source = "git+https://github.com/Lantharos/Sabine?tag=v0.115#04897badb3a9e31638896073a0d7703960c9832a"
 dependencies = [
  "bytemuck",
  "glyphon",
@@ -3725,8 +3725,8 @@ dependencies = [
 
 [[package]]
 name = "sabine-host"
-version = "0.113.0"
-source = "git+https://github.com/Lantharos/Sabine?tag=v0.113#b1c22ad805fdbfe05731d421df6743921d267789"
+version = "0.115.0"
+source = "git+https://github.com/Lantharos/Sabine?tag=v0.115#04897badb3a9e31638896073a0d7703960c9832a"
 dependencies = [
  "sabine-bridge",
  "sabine-runtime",
@@ -3737,8 +3737,8 @@ dependencies = [
 
 [[package]]
 name = "sabine-platform"
-version = "0.113.0"
-source = "git+https://github.com/Lantharos/Sabine?tag=v0.113#b1c22ad805fdbfe05731d421df6743921d267789"
+version = "0.115.0"
+source = "git+https://github.com/Lantharos/Sabine?tag=v0.115#04897badb3a9e31638896073a0d7703960c9832a"
 dependencies = [
  "block2 0.6.2",
  "dispatch2",
@@ -3768,8 +3768,8 @@ dependencies = [
 
 [[package]]
 name = "sabine-runtime"
-version = "0.113.0"
-source = "git+https://github.com/Lantharos/Sabine?tag=v0.113#b1c22ad805fdbfe05731d421df6743921d267789"
+version = "0.115.0"
+source = "git+https://github.com/Lantharos/Sabine?tag=v0.115#04897badb3a9e31638896073a0d7703960c9832a"
 dependencies = [
  "bzip2",
  "flate2",
@@ -3789,8 +3789,8 @@ dependencies = [
 
 [[package]]
 name = "sabine-service"
-version = "0.113.0"
-source = "git+https://github.com/Lantharos/Sabine?tag=v0.113#b1c22ad805fdbfe05731d421df6743921d267789"
+version = "0.115.0"
+source = "git+https://github.com/Lantharos/Sabine?tag=v0.115#04897badb3a9e31638896073a0d7703960c9832a"
 dependencies = [
  "base64",
  "clap",
