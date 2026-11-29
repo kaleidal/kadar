@@ -4,10 +4,11 @@ mod clock;
 mod gpu;
 mod pipeline;
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use anyhow::{Result, anyhow};
 use tokio::sync::watch;
+use windows::Win32::System::Com::CoIncrementMTAUsage;
 
 use crate::{
     output::{Clips, Output},
@@ -59,6 +60,17 @@ impl Report {
     }
 }
 
+/// Keeps the process's multithreaded COM apartment alive for good, so the
+/// capture objects Windows hands out stay valid after the threads that
+/// joined it, such as the audio threads, leave.
+fn join_apartment() -> Result<()> {
+    static JOINED: OnceLock<windows::core::Result<()>> = OnceLock::new();
+    JOINED
+        .get_or_init(|| unsafe { CoIncrementMTAUsage() }.map(drop))
+        .clone()
+        .map_err(Into::into)
+}
+
 pub struct Session {
     clips: Clips,
     sources: Agile<(Capture, Audio)>,
@@ -68,6 +80,7 @@ pub struct Session {
 
 impl Session {
     pub async fn start(settings: Settings) -> Result<Self> {
+        join_apartment()?;
         let output = Arc::new(Mutex::new(Output::new(settings.replay)));
         let (report, outcome) = watch::channel(None);
         let report = Report(Arc::new(report));
