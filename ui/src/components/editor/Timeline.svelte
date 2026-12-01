@@ -43,7 +43,7 @@
   let scrubbing = false;
   let adjusting = false;
 
-  const fit = $derived(width / Math.max(editor.length, 0.1));
+  const fit = $derived(width / Math.max(editor.duration, 0.1));
   const scale = $derived(fit * zoom);
   const content = $derived(Math.max(width, editor.length * scale));
   const lanes = $derived(VIDEO + names.length * (AUDIO + GAP));

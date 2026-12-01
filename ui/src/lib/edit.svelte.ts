@@ -10,7 +10,7 @@ export type Mix = { segments: Span[]; tracks: TrackMix[] };
 
 export class Editor {
   private clip: Clip;
-  private duration = $state(0);
+  duration = $state(0);
   segments = $state<Span[]>([]);
   volumes = $state<number[]>([]);
   selected = $state<number | null>(null);
