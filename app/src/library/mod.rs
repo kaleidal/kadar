@@ -1,4 +1,5 @@
 pub mod export;
+pub mod preview;
 mod probe;
 mod sidecar;
 mod storage;
@@ -22,9 +23,15 @@ const EXTENSION: &str = "mp4";
 pub const PRUNED: BridgeEvent<Vec<String>> = BridgeEvent::new("library.pruned");
 
 #[derive(Clone, Copy, Serialize, Deserialize, Type)]
-pub struct Trim {
+pub struct Span {
     start: f64,
     end: f64,
+}
+
+#[derive(Clone, Serialize, Deserialize, Type)]
+pub struct Edit {
+    segments: Vec<Span>,
+    volumes: Vec<f64>,
 }
 
 #[derive(Serialize, Type)]
@@ -38,7 +45,7 @@ pub struct Clip {
     height: u32,
     size: f64,
     thumbnail: Option<String>,
-    trim: Option<Trim>,
+    edit: Option<Edit>,
     game: Option<GameInfo>,
     audio_tracks: Vec<String>,
     recording: bool,
@@ -65,9 +72,9 @@ pub struct Remove {
 }
 
 #[derive(Deserialize, Type)]
-pub struct SetTrim {
+pub struct SetEdit {
     path: String,
-    trim: Option<Trim>,
+    edit: Option<Edit>,
 }
 
 pub fn folder() -> Result<PathBuf, BridgeError> {
@@ -130,13 +137,13 @@ pub fn remove(request: Remove) -> Result<(), BridgeError> {
     sidecar::delete(&path).map_err(|error| failed("Couldn't remove the clip's thumbnail", error))
 }
 
-pub fn set_trim(request: SetTrim) -> Result<(), BridgeError> {
+pub fn set_edit(request: SetEdit) -> Result<(), BridgeError> {
     let path = clip_path(&request.path)?;
     let notes = sidecar::Notes {
-        trim: request.trim,
+        edit: request.edit,
         ..sidecar::notes(&path)
     };
-    sidecar::write_notes(&path, &notes).map_err(|error| failed("Couldn't save the trim", error))
+    sidecar::write_notes(&path, &notes).map_err(|error| failed("Couldn't save the edit", error))
 }
 
 pub fn prune(limit_gigabytes: u32) -> Result<Vec<String>, BridgeError> {
@@ -201,7 +208,7 @@ pub fn info(path: &Path) -> Result<Clip, BridgeError> {
         size: metadata.len() as f64,
         thumbnail: sidecar::thumbnail(path)
             .map(|thumbnail| thumbnail.to_string_lossy().into_owned()),
-        trim: notes.trim,
+        edit: notes.edit,
         game: notes.game.as_ref().map(games::info),
         audio_tracks: probe.audio,
         recording: notes.recording,

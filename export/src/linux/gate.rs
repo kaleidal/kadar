@@ -10,6 +10,8 @@ use std::{
 use anyhow::{Result, ensure};
 use gstreamer::{self as gst, prelude::*};
 
+use super::clock;
+
 pub struct Gate {
     probes: Arc<Mutex<Vec<(gst::Pad, gst::PadProbeId)>>>,
     reached: Receiver<()>,
@@ -40,23 +42,19 @@ impl Gate {
         self.reached.try_recv().is_ok()
     }
 
-    pub fn open(&self, demux: &gst::Element, span: &Range<Duration>) -> Result<()> {
+    pub fn open(&self, demux: &gst::Element, bounds: &Range<Duration>) -> Result<()> {
         let seek = gst::event::Seek::new(
             1.0,
             gst::SeekFlags::FLUSH | gst::SeekFlags::ACCURATE,
             gst::SeekType::Set,
-            time(span.start),
+            clock(bounds.start),
             gst::SeekType::Set,
-            time(span.end),
+            clock(bounds.end),
         );
-        ensure!(demux.send_event(seek), "couldn't seek to the trim");
+        ensure!(demux.send_event(seek), "couldn't seek to the edit");
         for (pad, probe) in self.probes.lock().expect("probes lock").drain(..) {
             pad.remove_probe(probe);
         }
         Ok(())
     }
-}
-
-fn time(at: Duration) -> gst::ClockTime {
-    gst::ClockTime::from_nseconds(at.as_nanos() as u64)
 }

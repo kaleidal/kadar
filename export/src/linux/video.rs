@@ -1,13 +1,10 @@
-use std::sync::{
-    Arc,
-    atomic::{AtomicU64, Ordering},
-};
+use std::sync::{Arc, atomic::AtomicU64};
 
 use anyhow::{Context, Result, bail};
 use gstreamer::{self as gst, prelude::*};
 
-use super::{chain, element};
-use crate::{KEYFRAME_SECONDS, Quality};
+use super::{chain, element, retime};
+use crate::{Edit, KEYFRAME_SECONDS, Quality};
 
 const UNKNOWN_FRAMERATE: f64 = 60.0;
 
@@ -15,13 +12,13 @@ pub struct Branch {
     pub pipeline: gst::glib::WeakRef<gst::Pipeline>,
     pub mux: gst::Pad,
     pub quality: Quality,
+    pub edit: Arc<Edit>,
     pub position: Arc<AtomicU64>,
 }
 
 impl Branch {
-    pub fn attach(&self, pad: &gst::Pad) -> Result<()> {
+    pub fn attach(&self, caps: &gst::Caps, pad: &gst::Pad) -> Result<()> {
         let pipeline = self.pipeline.upgrade().context("the export ended")?;
-        let caps = pad.current_caps().context("the video has no format")?;
         let format = caps.structure(0).context("the video has no format")?;
         let (parser, decoder) = match format.name().as_str() {
             "video/x-h265" => ("h265parse", "nvh265dec"),
@@ -47,7 +44,6 @@ impl Branch {
             .property("gop-size", (framerate * KEYFRAME_SECONDS).round() as i32)
             .build()?;
         let elements = [
-            element("queue").build()?,
             element(parser).build()?,
             element(decoder).build()?,
             encoder,
@@ -60,23 +56,21 @@ impl Branch {
                         .build(),
                 )
                 .build()?,
+            element("queue").build()?,
         ];
         chain(&pipeline, &elements)?;
-        let position = self.position.clone();
-        let decoded = elements[2]
-            .static_pad("src")
-            .expect("decoders have a source");
-        decoded.add_probe(gst::PadProbeType::BUFFER, move |_, info| {
-            if let Some(pts) = info.buffer().and_then(|buffer| buffer.pts()) {
-                position.store(pts.nseconds(), Ordering::Relaxed);
-            }
-            gst::PadProbeReturn::Ok
-        });
+        retime::video(
+            &elements[1]
+                .static_pad("src")
+                .expect("decoders have a source"),
+            self.edit.clone(),
+            self.position.clone(),
+        );
         elements[5]
             .static_pad("src")
-            .expect("capsfilters have a source")
+            .expect("queues have a source")
             .link(&self.mux)?;
-        pad.link(&elements[0].static_pad("sink").expect("queues have a sink"))?;
+        pad.link(&elements[0].static_pad("sink").expect("parsers have a sink"))?;
         Ok(())
     }
 }

@@ -1,4 +1,4 @@
-import { commands, events, type Clip, type Trim } from "../bindings";
+import { commands, events, type Clip, type Edit } from "../bindings";
 import { navigation } from "./navigation.svelte";
 import { report } from "./report.svelte";
 
@@ -31,10 +31,10 @@ class Library {
     });
   }
 
-  async trim(clip: Clip, trim: Trim | null) {
+  async edit(clip: Clip, edit: Edit | null) {
     await report(async () => {
-      await commands.librarySetTrim({ path: clip.path, trim });
-      this.replace(clip, { ...clip, trim });
+      await commands.librarySetEdit({ path: clip.path, edit });
+      this.replace(clip, { ...clip, edit });
     });
   }
 

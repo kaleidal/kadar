@@ -1,20 +1,26 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, sync::Arc};
 
 use anyhow::{Context, Result};
 use gstreamer::{self as gst, prelude::*};
 
-use super::{chain, element};
-use crate::{AUDIO_BITRATE, AUDIO_CHANNELS, AUDIO_RATE, Track};
+use super::{chain, element, retime};
+use crate::{AUDIO_BITRATE, AUDIO_CHANNELS, AUDIO_RATE, Edit, Track};
 
 const ENCODERS: [(&str, u64); 2] = [("fdkaacenc", 2048), ("avenc_aac", 1024)];
 
 pub struct Mixer {
     pipeline: gst::glib::WeakRef<gst::Pipeline>,
     inputs: HashMap<usize, gst::Pad>,
+    edit: Arc<Edit>,
 }
 
 impl Mixer {
-    pub fn new(pipeline: &gst::Pipeline, mux: &gst::Element, tracks: &[Track]) -> Result<Self> {
+    pub fn new(
+        pipeline: &gst::Pipeline,
+        mux: &gst::Element,
+        tracks: &[Track],
+        edit: Arc<Edit>,
+    ) -> Result<Self> {
         let (factory, priming) = ENCODERS
             .into_iter()
             .find_map(|(name, priming)| Some((gst::ElementFactory::find(name)?, priming)))
@@ -56,26 +62,32 @@ impl Mixer {
         Ok(Self {
             pipeline: pipeline.downgrade(),
             inputs,
+            edit,
         })
     }
 
+    pub fn carries(&self, index: usize) -> bool {
+        self.inputs.contains_key(&index)
+    }
+
     pub fn attach(&self, pad: &gst::Pad, index: usize) -> Result<()> {
-        let Some(input) = self.inputs.get(&index) else {
-            return Ok(());
-        };
         let pipeline = self.pipeline.upgrade().context("the export ended")?;
         let elements = [
-            element("queue").build()?,
             element("opusdec").build()?,
             element("audioconvert").build()?,
             element("audioresample").build()?,
         ];
         chain(&pipeline, &elements)?;
-        elements[3]
+        let resampled = elements[2]
             .static_pad("src")
-            .expect("audioresample has a source")
-            .link(input)?;
-        pad.link(&elements[0].static_pad("sink").expect("queues have a sink"))?;
+            .expect("audioresample has a source");
+        retime::audio(&resampled, self.edit.clone());
+        resampled.link(&self.inputs[&index])?;
+        pad.link(
+            &elements[0]
+                .static_pad("sink")
+                .expect("decoders have a sink"),
+        )?;
         Ok(())
     }
 }

@@ -1,5 +1,6 @@
 import { clipboard } from "@lantharos/sabine";
-import { commands, events, type Clip, type Trim } from "../bindings";
+import { commands, events, type Clip } from "../bindings";
+import type { Mix } from "./edit.svelte";
 import { cloud } from "./cloud.svelte";
 import { navigation } from "./navigation.svelte";
 import { problem, report } from "./report.svelte";
@@ -25,7 +26,7 @@ class Sharing {
     });
   }
 
-  async share(clip: Clip, trim: Trim, tracks: number[]) {
+  async share(clip: Clip, mix: Mix) {
     if (!cloud.loaded) await cloud.load();
     if (!cloud.account) {
       problem.message = "Sign in to share clips";
@@ -34,7 +35,7 @@ class Sharing {
     }
     this.states[clip.path] = { progress: 0, upload: null };
     const exported = await report(() =>
-      commands.libraryExport({ path: clip.path, trim, tracks: tracks.map((index) => ({ index, volume: 1 })), quality: "balanced" }),
+      commands.libraryExport({ path: clip.path, ...mix, quality: "balanced" }),
     );
     if (!exported) return void delete this.states[clip.path];
     this.states[clip.path] = { progress: EXPORT_SHARE, upload: exported.path };

@@ -56,7 +56,7 @@ fn automatic(path: &Path) -> bool {
             .file_stem()
             .and_then(|stem| stem.to_str())
             .is_some_and(dated)
-        && sidecar::notes(path).trim.is_none()
+        && sidecar::notes(path).edit.is_none()
 }
 
 fn dated(stem: &str) -> bool {

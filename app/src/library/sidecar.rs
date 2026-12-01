@@ -5,16 +5,16 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use super::Trim;
+use super::Edit;
 use crate::games::Game;
 
 const FOLDER: &str = ".kadar";
-const EXTENSIONS: [&str; 2] = ["jpg", "json"];
+const EXTENSIONS: [&str; 5] = ["jpg", "json", "strip.jpg", "strip.json", "peaks"];
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Notes {
-    pub trim: Option<Trim>,
+    pub edit: Option<Edit>,
     pub game: Option<Game>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub recording: bool,
@@ -33,7 +33,7 @@ pub fn notes(clip: &Path) -> Notes {
 
 pub fn write_notes(clip: &Path, notes: &Notes) -> io::Result<()> {
     let path = path(clip, "json");
-    if notes.trim.is_none() && notes.game.is_none() && !notes.recording {
+    if notes.edit.is_none() && notes.game.is_none() && !notes.recording {
         return remove(&path);
     }
     fs::create_dir_all(path.parent().expect("sidecars live in a folder"))?;
@@ -56,7 +56,7 @@ pub fn delete(clip: &Path) -> io::Result<()> {
         .try_for_each(|extension| remove(&path(clip, extension)))
 }
 
-fn path(clip: &Path, extension: &str) -> PathBuf {
+pub fn path(clip: &Path, extension: &str) -> PathBuf {
     let stem = clip
         .file_stem()
         .expect("clips have a name")

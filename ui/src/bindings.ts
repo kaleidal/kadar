@@ -41,10 +41,13 @@ export const commands = {
 	}, options?: CallOptions) => invoke<null>("library.cancelExport", params, options),
 	libraryExport: (params: {
 		path: string,
-		trim: Trim,
+		segments: Span[],
 		tracks: TrackMix[],
 		quality: ExportQuality,
 	}, options?: CallOptions) => invoke<Exported | null>("library.export", params, options),
+	libraryFilmstrip: (params: {
+		path: string,
+	}, options?: CallOptions) => invoke<Filmstrip>("library.filmstrip", params, options),
 	libraryList: (options?: CallOptions) => invoke<Library>("library.list", {}, options),
 	libraryRemove: (params: {
 		path: string,
@@ -53,10 +56,13 @@ export const commands = {
 		path: string,
 		name: string,
 	}, options?: CallOptions) => invoke<Clip>("library.rename", params, options),
-	librarySetTrim: (params: {
+	librarySetEdit: (params: {
 		path: string,
-		trim?: Trim | null,
-	}, options?: CallOptions) => invoke<null>("library.setTrim", params, options),
+		edit?: Edit | null,
+	}, options?: CallOptions) => invoke<null>("library.setEdit", params, options),
+	libraryWaveforms: (params: {
+		path: string,
+	}, options?: CallOptions) => invoke<Waveforms>("library.waveforms", params, options),
 	settingsGet: (options?: CallOptions) => invoke<Settings>("settings.get", {}, options),
 	settingsSaveShortcut: (options?: CallOptions) => invoke<SaveShortcut>("settings.saveShortcut", {}, options),
 	settingsSet: (params: {
@@ -101,7 +107,7 @@ export type Clip = {
 	height: number,
 	size: number,
 	thumbnail: string | null,
-	trim: Trim | null,
+	edit: Edit | null,
 	game: GameInfo | null,
 	audioTracks: string[],
 	recording: boolean,
@@ -118,6 +124,11 @@ export type ClipperState = {
 
 export type DiscordSignIn = { outcome: "signedIn"; account: Account } | { outcome: "failed"; message: string };
 
+export type Edit = {
+	segments: Span[],
+	volumes: number[],
+};
+
 export type ExportProgress = {
 	path: string,
 	progress: number,
@@ -128,6 +139,14 @@ export type ExportQuality = "high" | "balanced" | "small";
 export type Exported = {
 	folder: string,
 	path: string,
+};
+
+export type Filmstrip = {
+	image: string,
+	frames: number,
+	frameWidth: number,
+	frameHeight: number,
+	every: number,
 };
 
 export type GameInfo = {
@@ -197,14 +216,14 @@ export type Share = {
 	expiresAt: number | null,
 };
 
+export type Span = {
+	start: number,
+	end: number,
+};
+
 export type TrackMix = {
 	index: number,
 	volume: number,
-};
-
-export type Trim = {
-	start: number,
-	end: number,
 };
 
 export type UploadProgress = {
@@ -212,4 +231,9 @@ export type UploadProgress = {
 	path: string,
 	sent: number,
 	total: number,
+};
+
+export type Waveforms = {
+	perSecond: number,
+	tracks: number[][],
 };

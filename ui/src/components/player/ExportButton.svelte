@@ -3,7 +3,8 @@
   import { shell } from "@lantharos/sabine";
   import { onDestroy } from "svelte";
   import { fade } from "svelte/transition";
-  import type { Clip, ExportQuality, Trim } from "../../bindings";
+  import type { Clip, ExportQuality } from "../../bindings";
+  import type { Mix } from "../../lib/edit.svelte";
   import { exports } from "../../lib/exports.svelte";
 
   const QUALITIES: { value: ExportQuality; label: string }[] = [
@@ -12,7 +13,7 @@
     { value: "small", label: "Small" },
   ];
 
-  let { clip, trim, tracks }: { clip: Clip; trim: Trim; tracks: number[] } = $props();
+  let { clip, mix }: { clip: Clip; mix: Mix } = $props();
 
   let choosing = $state(false);
   const current = $derived(exports.states[clip.path]);
@@ -21,7 +22,7 @@
 
   function start(quality: ExportQuality) {
     choosing = false;
-    exports.start(clip, { ...trim }, tracks, quality);
+    exports.start(clip, mix, quality);
   }
 </script>
 

@@ -1,4 +1,5 @@
-import { commands, events, type Clip, type ExportQuality, type Trim } from "../bindings";
+import { commands, events, type Clip, type ExportQuality } from "../bindings";
+import type { Mix } from "./edit.svelte";
 import { report } from "./report.svelte";
 
 export type ExportState = { progress: number } | { folder: string };
@@ -12,16 +13,9 @@ class Exports {
     });
   }
 
-  async start(clip: Clip, trim: Trim, tracks: number[], quality: ExportQuality) {
+  async start(clip: Clip, mix: Mix, quality: ExportQuality) {
     this.states[clip.path] = { progress: 0 };
-    const exported = await report(() =>
-      commands.libraryExport({
-        path: clip.path,
-        trim,
-        tracks: tracks.map((index) => ({ index, volume: 1 })),
-        quality,
-      }),
-    );
+    const exported = await report(() => commands.libraryExport({ path: clip.path, ...mix, quality }));
     if (exported) this.states[clip.path] = { folder: exported.folder };
     else delete this.states[clip.path];
   }

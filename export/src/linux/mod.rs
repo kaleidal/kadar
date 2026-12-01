@@ -1,5 +1,6 @@
 mod audio;
 mod gate;
+mod retime;
 mod video;
 
 use std::{
@@ -33,7 +34,7 @@ pub fn transcode(job: &Job, cancel: &AtomicBool, mut progress: impl FnMut(f64)) 
             return Ok(Outcome::Cancelled);
         }
         if !opened && gate.reached() {
-            gate.open(&demux, &job.span)?;
+            gate.open(&demux, &job.edit.bounds())?;
             opened = true;
         }
         if let Some(message) =
@@ -54,15 +55,20 @@ fn build(pipeline: &gst::Pipeline, job: &Job, position: &Arc<AtomicU64>) -> Resu
         .build()?;
     let demux = element("qtdemux").build()?;
     let mux = element("mp4mux").property("faststart", true).build()?;
+    let streams = element("multiqueue")
+        .property("max-size-bytes", 0u32)
+        .property("max-size-time", 0u64)
+        .build()?;
     let sink = element("filesink")
         .property("location", job.destination.to_string_lossy().as_ref())
         .build()?;
-    pipeline.add_many([&source, &demux, &mux, &sink])?;
+    pipeline.add_many([&source, &demux, &streams, &mux, &sink])?;
     source.link(&demux)?;
     mux.link(&sink)?;
 
+    let edit = Arc::new(job.edit.clone());
     let mixer = (!job.tracks.is_empty())
-        .then(|| audio::Mixer::new(pipeline, &mux, &job.tracks))
+        .then(|| audio::Mixer::new(pipeline, &mux, &job.tracks, edit.clone()))
         .transpose()?;
     let video = video::Branch {
         pipeline: pipeline.downgrade(),
@@ -70,16 +76,26 @@ fn build(pipeline: &gst::Pipeline, job: &Job, position: &Arc<AtomicU64>) -> Resu
             .request_pad_simple("video_%u")
             .context("mp4mux has no video input")?,
         quality: job.quality,
+        edit,
         position: position.clone(),
     };
     demux.connect_pad_added(move |demux, pad| {
         let name = pad.name();
         let linked = match (name.split_once('_'), &mixer) {
-            (Some(("video", _)), _) => video.attach(pad),
+            (Some(("video", _)), _) => pad
+                .current_caps()
+                .context("the video has no format")
+                .and_then(|caps| queue(&streams, pad, |queued| video.attach(&caps, queued))),
             (Some(("audio", index)), Some(mixer)) => index
                 .parse()
                 .map_err(anyhow::Error::from)
-                .and_then(|index| mixer.attach(pad, index)),
+                .and_then(|index| {
+                    if mixer.carries(index) {
+                        queue(&streams, pad, |queued| mixer.attach(queued, index))
+                    } else {
+                        Ok(())
+                    }
+                }),
             _ => Ok(()),
         };
         if let Err(error) = linked {
@@ -87,6 +103,23 @@ fn build(pipeline: &gst::Pipeline, job: &Job, position: &Arc<AtomicU64>) -> Resu
         }
     });
     Ok(demux)
+}
+
+fn queue(
+    streams: &gst::Element,
+    pad: &gst::Pad,
+    attach: impl FnOnce(&gst::Pad) -> Result<()>,
+) -> Result<()> {
+    let input = streams
+        .request_pad_simple("sink_%u")
+        .context("multiqueue has no inputs")?;
+    let queued = input
+        .iterate_internal_links()
+        .next()?
+        .context("multiqueue has no output for its input")?;
+    attach(&queued)?;
+    pad.link(&input)?;
+    Ok(())
 }
 
 fn element(factory: &str) -> gst::element_factory::ElementBuilder<'_> {
@@ -100,6 +133,10 @@ fn chain(pipeline: &gst::Pipeline, elements: &[gst::Element]) -> Result<()> {
         element.sync_state_with_parent()?;
     }
     Ok(())
+}
+
+fn clock(at: Duration) -> gst::ClockTime {
+    gst::ClockTime::from_nseconds(at.as_nanos() as u64)
 }
 
 struct Pipeline(gst::Pipeline);

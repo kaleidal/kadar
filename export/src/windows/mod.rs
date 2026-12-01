@@ -16,20 +16,21 @@ use windows::Win32::{
     System::Com::{COINIT_MULTITHREADED, CoInitializeEx},
 };
 
-use crate::{Job, Outcome};
+use crate::{AUDIO_CHANNELS, AUDIO_RATE, Job, Outcome, frame};
 use device::Device;
 use mixer::Mixer;
 use reader::{Read, Reader};
 use writer::Writer;
 
 const TICKS_PER_SECOND: i64 = 10_000_000;
+const CHANNELS: usize = AUDIO_CHANNELS as usize;
 
 pub fn transcode(job: &Job, cancel: &AtomicBool, mut progress: impl FnMut(f64)) -> Result<Outcome> {
     let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
     let _startup = Startup::new()?;
     let device = Device::new()?;
-    let start = ticks(job.span.start);
-    let end = ticks(job.span.end);
+    let bounds = job.edit.bounds();
+    let end = ticks(bounds.end);
 
     let mut reader = Reader::open(&job.source, &device, &job.tracks)?;
     let format = reader.video_format()?;
@@ -40,8 +41,8 @@ pub fn transcode(job: &Job, cancel: &AtomicBool, mut progress: impl FnMut(f64)) 
         job.quality,
         !job.tracks.is_empty(),
     )?;
-    let mut mixer = Mixer::new(&job.tracks, end - start);
-    reader.seek(start)?;
+    let mut mixer = Mixer::new(&job.tracks, frame(job.edit.length(), AUDIO_RATE));
+    reader.seek(ticks(bounds.start))?;
     writer.begin()?;
 
     while !cancel.load(Ordering::Relaxed) {
@@ -49,14 +50,20 @@ pub fn transcode(job: &Job, cancel: &AtomicBool, mut progress: impl FnMut(f64)) 
             Read::Video(sample, time, duration) => {
                 if time >= end {
                     reader.close_video()?;
-                } else if time + duration > start {
-                    let shown = time.max(start);
-                    writer.video(&sample, shown - start, time + duration - shown)?;
-                    progress(job.fraction(Duration::from_nanos((time.max(0) * 100) as u64)));
+                } else if let Some((kept, output)) = job
+                    .edit
+                    .kept(&(duration_of(time)..duration_of(time + duration)))
+                {
+                    writer.video(&sample, ticks(output), ticks(kept.end - kept.start))?;
+                    progress(job.fraction(output));
                 }
             }
             Read::Audio(track, samples, time) => {
-                mixer.push(track, time - start, &samples);
+                let frames = samples.len() / CHANNELS;
+                if let Some(cut) = job.edit.cut(duration_of(time), frames, AUDIO_RATE) {
+                    let kept = cut.skip * CHANNELS..(cut.skip + cut.frames) * CHANNELS;
+                    mixer.push(track, cut.at, &samples[kept]);
+                }
                 if time >= end {
                     reader.close_audio(track)?;
                     mixer.end(track);
@@ -87,6 +94,10 @@ pub fn transcode(job: &Job, cancel: &AtomicBool, mut progress: impl FnMut(f64)) 
 
 fn ticks(at: Duration) -> i64 {
     (at.as_nanos() / 100) as i64
+}
+
+fn duration_of(ticks: i64) -> Duration {
+    Duration::from_nanos(ticks.max(0) as u64 * 100)
 }
 
 fn attributes(size: u32) -> Result<IMFAttributes> {

@@ -1,44 +1,42 @@
 <script lang="ts">
-  import { ArrowLeft, FolderOpen, Pause, Play } from "@lucide/svelte";
+  import { ArrowLeft, FolderOpen } from "@lucide/svelte";
   import { fileUrl, NativeVideo, shell, type NativeVideoAudioTrack } from "@lantharos/sabine";
   import { onMount, untrack } from "svelte";
   import { fade } from "svelte/transition";
-  import type { Clip, Trim } from "../../bindings";
-  import { duration as format } from "../../lib/format";
+  import type { Clip } from "../../bindings";
+  import { Editor } from "../../lib/edit.svelte";
   import { library } from "../../lib/library.svelte";
   import { navigation } from "../../lib/navigation.svelte";
+  import { Preview } from "../../lib/preview.svelte";
   import { problem } from "../../lib/report.svelte";
+  import Timeline from "../editor/Timeline.svelte";
+  import Toolbar from "../editor/Toolbar.svelte";
   import DeleteButton from "./DeleteButton.svelte";
   import ExportButton from "./ExportButton.svelte";
-  import ShareButton from "./ShareButton.svelte";
   import NameField from "./NameField.svelte";
-  import Timeline from "./Timeline.svelte";
-  import AudioTracks from "./AudioTracks.svelte";
+  import ShareButton from "./ShareButton.svelte";
 
   const STEP = 5;
-  const CONTROLS = 56;
+  const FRAME = 1 / 30;
+  const END = 0.03;
 
   let { clip, root }: { clip: Clip; root: HTMLElement } = $props();
+
+  const opened = untrack(() => clip);
+  const editor = new Editor(opened, opened.duration);
+  const preview = new Preview(opened);
 
   let stage = $state<HTMLElement>();
   let video = $state<NativeVideo | null>(null);
   let ready = $state(false);
   let playing = $state(false);
   let time = $state(0);
-  const opened = untrack(() => clip);
-  let length = $state(opened.duration);
-  let trim = $state<Trim>(opened.trim ?? { start: 0, end: opened.duration });
+  let zoom = $state(1);
+  let limit = $state(1);
   let tracks = $state<NativeVideoAudioTrack[]>([]);
-  let enabled = $state<string[]>([]);
-  let mixed = false;
 
   const ratio = $derived(clip.width > 0 && clip.height > 0 ? clip.width / clip.height : 16 / 9);
-  const trimmed = $derived(trim.start > 0.05 || trim.end < length - 0.05);
-  const audible = $derived(
-    tracks.length > 1
-      ? tracks.flatMap((track, index) => (enabled.includes(track.id) ? [index] : []))
-      : clip.audioTracks.map((_, index) => index),
-  );
+  const names = $derived(clip.audioTracks.map((name, index) => name || `Track ${index + 1}`));
 
   onMount(() => {
     let closed = false;
@@ -46,10 +44,14 @@
 
     const follow = () => {
       if (!video) return;
-      time = video.currentTime;
-      if (time >= trim.end - 0.02) {
-        video.currentTime = trim.start;
-        time = trim.start;
+      const source = video.currentTime;
+      const index = editor.segments.findIndex((segment) => source >= segment.start - 0.001 && source < segment.end - END);
+      if (index < 0) {
+        const next = editor.nextStart(source) ?? editor.segments[0].start;
+        video.currentTime = next;
+        time = editor.toEdited(next) ?? 0;
+      } else {
+        time = editor.starts[index] + source - editor.segments[index].start;
       }
       frame = requestAnimationFrame(follow);
     };
@@ -58,10 +60,10 @@
       .then((native) => {
         if (closed) return native.destroy();
         video = native;
-        if (trim.start > 0) native.currentTime = trim.start;
+        native.currentTime = editor.segments[0].start;
         native.addEventListener("loadeddata", () => {
           ready = true;
-          if (Number.isFinite(native.duration)) length = native.duration;
+          if (Number.isFinite(native.duration)) editor.resize(native.duration);
         });
         native.addEventListener("playing", () => {
           playing = true;
@@ -72,13 +74,7 @@
           playing = false;
           cancelAnimationFrame(frame);
         });
-        native.addEventListener("seeked", () => (time = native.currentTime));
-        native.addEventListener("trackschange", () => {
-          tracks = native.audioTracks;
-          if (mixed || tracks.length < 2) return;
-          mixed = true;
-          mix(tracks.map((track) => track.id));
-        });
+        native.addEventListener("trackschange", () => (tracks = native.audioTracks));
         native.addEventListener("error", () => (problem.message = native.error?.message ?? "This clip can't be played"));
       })
       .catch((error: Error) => (problem.message = error.message));
@@ -90,12 +86,12 @@
     };
   });
 
-  function mix(next: string[]) {
-    if (!video) return;
-    enabled = next;
-    video.muted = next.length === 0;
-    if (next.length > 0) video.setAudioTracks(next.map((id) => ({ id }))).catch((error: Error) => (problem.message = error.message));
-  }
+  $effect(() => {
+    if (!video || tracks.length === 0) return;
+    const audible = tracks.flatMap((track, index) => ((editor.volumes[index] ?? 1) > 0 ? [{ id: track.id, volume: editor.volumes[index] ?? 1 }] : []));
+    video.muted = audible.length === 0;
+    if (audible.length > 0) video.setAudioTracks(audible).catch((error: Error) => (problem.message = error.message));
+  });
 
   function toggle() {
     if (!video) return;
@@ -104,43 +100,58 @@
   }
 
   function seek(to: number, precise: boolean) {
-    time = to;
+    time = Math.min(editor.length, Math.max(0, to));
     if (!video) return;
-    if (precise) video.currentTime = to;
-    else video.fastSeek(to);
-  }
-
-  function setTrim(next: Trim, done: boolean) {
-    trim = next;
-    if (!done) return;
-    const whole = next.start <= 0.05 && next.end >= length - 0.05;
-    library.trim(clip, whole ? null : next);
-  }
-
-  function resetTrim() {
-    setTrim({ start: 0, end: length }, true);
+    const source = editor.toSource(time);
+    if (precise) video.currentTime = source;
+    else video.fastSeek(source);
   }
 
   function keydown(event: KeyboardEvent) {
-    const clamp = (value: number) => Math.min(trim.end, Math.max(trim.start, value));
-    switch (event.key) {
-      case " ":
+    const target = event.target as HTMLElement;
+    if (target.closest("input, [contenteditable]")) return;
+    const command = event.ctrlKey || event.metaKey;
+    switch (true) {
+      case event.key === " ":
         toggle();
         break;
-      case "ArrowLeft":
-        seek(clamp(time - STEP), true);
+      case command && event.key.toLowerCase() === "z" && event.shiftKey:
+      case command && event.key.toLowerCase() === "y":
+        editor.redo();
         break;
-      case "ArrowRight":
-        seek(clamp(time + STEP), true);
+      case command && event.key.toLowerCase() === "z":
+        editor.undo();
         break;
-      case "i":
-        setTrim({ start: Math.min(time, trim.end - 0.5), end: trim.end }, true);
+      case command:
+        return;
+      case event.key === "ArrowLeft":
+        seek(time - (event.shiftKey ? FRAME : STEP), true);
         break;
-      case "o":
-        setTrim({ start: trim.start, end: Math.max(time, trim.start + 0.5) }, true);
+      case event.key === "ArrowRight":
+        seek(time + (event.shiftKey ? FRAME : STEP), true);
         break;
-      case "Escape":
-        navigation.back();
+      case event.key === "Home":
+        seek(0, true);
+        break;
+      case event.key === "End":
+        seek(editor.length - END, true);
+        break;
+      case event.key === "s" || event.key === "c":
+        editor.split(time);
+        break;
+      case event.key === "Delete" || event.key === "Backspace":
+        if (editor.selected !== null) editor.remove(editor.selected);
+        break;
+      case event.key === "i":
+        editor.keepAfter(time);
+        seek(0, true);
+        break;
+      case event.key === "o":
+        editor.keepBefore(time);
+        break;
+      case event.key === "Escape":
+        if (editor.selected !== null) editor.selected = null;
+        else navigation.back();
         break;
       default:
         return;
@@ -157,14 +168,14 @@
       type="button"
       aria-label="Back"
       class="grid size-8 shrink-0 place-items-center rounded-lg text-dust transition-colors hover:bg-ash hover:text-bone"
-      onclick={() => (navigation.back())}
+      onclick={() => navigation.back()}
     >
       <ArrowLeft class="size-[18px]" strokeWidth={1.8} />
     </button>
     <NameField name={clip.name} onrename={(name) => library.rename(clip, name)} />
     <div class="ml-auto flex items-center gap-1">
-      <ShareButton {clip} {trim} tracks={audible} />
-      <ExportButton {clip} {trim} tracks={audible} />
+      <ShareButton {clip} mix={editor.mix} />
+      <ExportButton {clip} mix={editor.mix} />
       <button
         type="button"
         aria-label="Open folder"
@@ -178,62 +189,31 @@
   </div>
 
   <div class="min-h-0 flex-1 [container-type:size]">
-    <div class="flex flex-col gap-4">
-      <div
-        bind:this={stage}
-        class="relative mx-auto overflow-hidden rounded-[12px]"
-        style:aspect-ratio={ratio}
-        style:width="min(100cqw, calc((100cqh - {CONTROLS}px) * {ratio}))"
-        role="button"
-        tabindex="-1"
-        aria-label={playing ? "Pause" : "Play"}
-        onclick={toggle}
-        onkeydown={() => {}}
-      >
-        {#if !ready && clip.thumbnail}
-          <img
-            src={fileUrl(clip.thumbnail)}
-            alt=""
-            class="absolute inset-0 size-full bg-black object-contain"
-            draggable="false"
-            out:fade={{ duration: 200 }}
-          />
-        {/if}
-      </div>
-
-      <div class="flex items-center gap-4">
-        <button
-          type="button"
-          aria-label={playing ? "Pause" : "Play"}
-          class="grid size-10 shrink-0 place-items-center rounded-full bg-bone text-ink transition-transform duration-200 ease-snap hover:scale-105 active:scale-95"
-          onclick={toggle}
-        >
-          {#if playing}
-            <Pause class="size-[17px]" fill="currentColor" strokeWidth={0} />
-          {:else}
-            <Play class="ml-0.5 size-[17px]" fill="currentColor" strokeWidth={0} />
-          {/if}
-        </button>
-        <span class="w-[92px] shrink-0 text-[13.5px] tabular-nums">
-          {format(time - trim.start)}<span class="text-dust">{" / "}{format(trim.end - trim.start)}</span>
-        </span>
-        <div class="min-w-0 flex-1">
-          <Timeline duration={length} {time} {trim} onseek={seek} ontrim={setTrim} />
-        </div>
-        {#if trimmed}
-          <button
-            type="button"
-            class="shrink-0 rounded-lg px-2.5 py-1 text-[13px] text-dust transition-colors hover:bg-ash hover:text-bone"
-            onclick={resetTrim}
-            transition:fade={{ duration: 150 }}
-          >
-            Reset
-          </button>
-        {/if}
-        {#if tracks.length > 1}
-          <AudioTracks {tracks} {enabled} names={clip.audioTracks} onchange={mix} />
-        {/if}
-      </div>
+    <div
+      bind:this={stage}
+      class="relative mx-auto overflow-hidden rounded-[12px]"
+      style:aspect-ratio={ratio}
+      style:width="min(100cqw, calc(100cqh * {ratio}))"
+      role="button"
+      tabindex="-1"
+      aria-label={playing ? "Pause" : "Play"}
+      onclick={toggle}
+      onkeydown={() => {}}
+    >
+      {#if !ready && clip.thumbnail}
+        <img
+          src={fileUrl(clip.thumbnail)}
+          alt=""
+          class="absolute inset-0 size-full bg-black object-contain"
+          draggable="false"
+          out:fade={{ duration: 200 }}
+        />
+      {/if}
     </div>
+  </div>
+
+  <div class="flex shrink-0 flex-col gap-3">
+    <Toolbar {editor} {time} {playing} bind:zoom {limit} ontoggle={toggle} />
+    <Timeline {editor} {preview} {names} {time} {playing} bind:zoom bind:limit onseek={seek} />
   </div>
 </div>

@@ -10,12 +10,12 @@ use std::{
     time::Duration,
 };
 
-use kadar_export::{Job, Outcome, Track};
+use kadar_export::{Edit, Job, Outcome, Track};
 use sabine::{BridgeEvent, BridgeEventEmitter, prelude::*};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use super::{EXTENSION, Trim, clip_path, failed, folder};
+use super::{EXTENSION, Span, clip_path, failed, folder};
 
 pub const PROGRESS: BridgeEvent<ExportProgress> = BridgeEvent::new("library.exportProgress");
 
@@ -30,7 +30,7 @@ pub struct ExportProgress {
 #[derive(Deserialize, Type)]
 pub struct Export {
     path: String,
-    trim: Trim,
+    segments: Vec<Span>,
     tracks: Vec<TrackMix>,
     quality: ExportQuality,
 }
@@ -69,7 +69,7 @@ pub fn launch(events: BridgeEventEmitter) {
 
 pub async fn export(request: Export) -> Result<Option<Exported>, BridgeError> {
     let source = clip_path(&request.path)?;
-    let span = span(request.trim)?;
+    let segments = segments(&request.segments)?;
     let folder = folder()?.join(FOLDER);
     fs::create_dir_all(&folder)
         .map_err(|error| failed("Couldn't make the exports folder", error))?;
@@ -81,7 +81,7 @@ pub async fn export(request: Export) -> Result<Option<Exported>, BridgeError> {
     let job = Job {
         destination: destination.clone(),
         source: source.clone(),
-        span,
+        edit: Edit { segments },
         tracks: request
             .tracks
             .iter()
@@ -139,14 +139,25 @@ fn running() -> MutexGuard<'static, HashMap<PathBuf, Arc<AtomicBool>>> {
     RUNNING.lock().expect("exports lock")
 }
 
-fn span(trim: Trim) -> Result<Range<Duration>, BridgeError> {
-    match (
-        Duration::try_from_secs_f64(trim.start),
-        Duration::try_from_secs_f64(trim.end),
-    ) {
-        (Ok(start), Ok(end)) if end > start => Ok(start..end),
-        _ => Err(BridgeError::new("That trim can't be exported")),
+fn segments(spans: &[Span]) -> Result<Vec<Range<Duration>>, BridgeError> {
+    let unusable = || BridgeError::new("That edit can't be exported");
+    let segments = spans
+        .iter()
+        .map(|span| {
+            match (
+                Duration::try_from_secs_f64(span.start),
+                Duration::try_from_secs_f64(span.end),
+            ) {
+                (Ok(start), Ok(end)) if end > start => Ok(start..end),
+                _ => Err(unusable()),
+            }
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let ordered = segments.windows(2).all(|pair| pair[0].end <= pair[1].start);
+    if segments.is_empty() || !ordered {
+        return Err(unusable());
     }
+    Ok(segments)
 }
 
 fn destination(folder: &Path, source: &Path) -> PathBuf {

@@ -1,9 +1,7 @@
 use std::collections::VecDeque;
 
-use super::TICKS_PER_SECOND;
-use crate::{AUDIO_CHANNELS, AUDIO_RATE, Track};
-
-const CHANNELS: usize = AUDIO_CHANNELS as usize;
+use super::CHANNELS;
+use crate::Track;
 
 pub struct Mixer {
     inputs: Vec<Input>,
@@ -20,7 +18,7 @@ struct Input {
 }
 
 impl Mixer {
-    pub fn new(tracks: &[Track], span: i64) -> Self {
+    pub fn new(tracks: &[Track], length: u64) -> Self {
         Self {
             inputs: tracks
                 .iter()
@@ -33,15 +31,15 @@ impl Mixer {
                 .collect(),
             pending: VecDeque::new(),
             emitted: 0,
-            length: frames(span),
+            length: length as i64,
         }
     }
 
-    pub fn push(&mut self, index: usize, offset: i64, stereo: &[f32]) {
+    pub fn push(&mut self, index: usize, at: u64, stereo: &[f32]) {
         let Some(input) = self.inputs.iter_mut().find(|input| input.index == index) else {
             return;
         };
-        let first = frames(offset);
+        let first = at as i64;
         let count = (stereo.len() / CHANNELS) as i64;
         let from = (self.emitted - first).clamp(0, count);
         let to = (self.length - first).clamp(from, count);
@@ -94,8 +92,4 @@ impl Mixer {
                 .collect(),
         )
     }
-}
-
-fn frames(ticks: i64) -> i64 {
-    ticks * i64::from(AUDIO_RATE) / TICKS_PER_SECOND
 }

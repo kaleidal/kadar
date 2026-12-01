@@ -3,10 +3,11 @@
   import { shell } from "@lantharos/sabine";
   import { onDestroy } from "svelte";
   import { fade } from "svelte/transition";
-  import type { Clip, Trim } from "../../bindings";
+  import type { Clip } from "../../bindings";
+  import type { Mix } from "../../lib/edit.svelte";
   import { sharing } from "../../lib/sharing.svelte";
 
-  let { clip, trim, tracks }: { clip: Clip; trim: Trim; tracks: number[] } = $props();
+  let { clip, mix }: { clip: Clip; mix: Mix } = $props();
 
   const current = $derived(sharing.states[clip.path]);
 
@@ -41,7 +42,7 @@
   <button
     type="button"
     class="flex h-8 items-center gap-2 rounded-lg px-2 text-[13px] font-medium text-dust transition-colors hover:bg-ash hover:text-bone"
-    onclick={() => sharing.share(clip, { ...trim }, tracks)}
+    onclick={() => sharing.share(clip, mix)}
   >
     <Link class="size-[16px]" strokeWidth={1.8} />
     Share

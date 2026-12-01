@@ -8,7 +8,7 @@
 
   let { clip, showGame }: { clip: Clip; showGame: boolean } = $props();
 
-  const length = $derived(clip.trim ? clip.trim.end - clip.trim.start : clip.duration);
+  const length = $derived(clip.edit ? clip.edit.segments.reduce((total, segment) => total + segment.end - segment.start, 0) : clip.duration);
 </script>
 
 <button
@@ -36,12 +36,14 @@
       {/if}
       {duration(length)}
     </span>
-    {#if clip.trim && clip.duration > 0}
-      <span
-        class="absolute bottom-0 h-[3px] rounded-full bg-signal"
-        style:left="{(clip.trim.start / clip.duration) * 100}%"
-        style:width="{((clip.trim.end - clip.trim.start) / clip.duration) * 100}%"
-      ></span>
+    {#if clip.edit && clip.duration > 0}
+      {#each clip.edit.segments as segment, index (index)}
+        <span
+          class="absolute bottom-0 h-[3px] rounded-full bg-signal"
+          style:left="{(segment.start / clip.duration) * 100}%"
+          style:width="{((segment.end - segment.start) / clip.duration) * 100}%"
+        ></span>
+      {/each}
     {/if}
   </div>
   <div class="mt-2.5 flex items-baseline gap-3 px-0.5">

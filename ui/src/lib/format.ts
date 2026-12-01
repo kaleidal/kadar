@@ -36,3 +36,8 @@ export function size(bytes: number): string {
   }
   return `${value >= 100 || unit === 0 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
 }
+
+export function timecode(seconds: number): string {
+  const tenths = Math.floor(Math.max(0, seconds) * 10) % 10;
+  return `${duration(seconds)}.${tenths}`;
+}

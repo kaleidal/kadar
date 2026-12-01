@@ -6,9 +6,13 @@ license.workspace = true
 
 [dependencies]
 anyhow = "1"
+jpeg-encoder = { version = "0.7", features = ["simd"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gstreamer = "0.25"
+gstreamer-audio = { version = "0.25", features = ["v1_16"] }
+gstreamer-app = "0.25"
+gstreamer-video = "0.25"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 windows = { version = "0.62", features = [
