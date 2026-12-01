@@ -8,9 +8,11 @@ class Clipper {
   settings = $state<Settings | null>(null);
   shortcut = $state<SaveShortcut | null>(null);
   saveKey = $derived(this.shortcut ? label(this.shortcut.registered) : "");
+  saveBound = $derived(this.shortcut?.bound ?? true);
 
   constructor() {
     events.clipperState((state) => (this.state = state));
+    events.desktopShortcut((shortcut) => (this.shortcut = shortcut));
   }
 
   async load() {

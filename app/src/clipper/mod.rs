@@ -271,6 +271,7 @@ impl Clipper {
         if inner.generation == generation
             && inner.recorder.is_some()
             && inner.recording.is_none()
+            && desktop::save_bound()
             && let Some(game) = inner.game()
         {
             overlay::show(Notice::Clipping, &game.name);

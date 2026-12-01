@@ -1,9 +1,12 @@
 <script lang="ts">
   import { clipper } from "../../lib/clipper.svelte";
 
-  const line = $derived(
-    clipper.settings?.capture === "games" && !clipper.state.game ? `Open a game, then press ${clipper.saveKey} to save the last minute` : "Saves the last minute",
-  );
+  const line = $derived.by(() => {
+    if (!clipper.saveBound) return `Another app uses ${clipper.saveKey}, pick a key in Settings`;
+    return clipper.settings?.capture === "games" && !clipper.state.game
+      ? `Open a game, then press ${clipper.saveKey} to save the last minute`
+      : "Saves the last minute";
+  });
 </script>
 
 <div class="grid h-full place-items-center pb-16">
@@ -11,7 +14,7 @@
     <kbd
       class="grid h-24 min-w-24 place-items-center rounded-[22px] bg-coal px-6 font-display {clipper.saveKey.length > 3
         ? 'text-[28px]'
-        : 'text-[38px]'} font-semibold text-bone shadow-[inset_0_-5px_0_0_var(--color-ink),inset_0_1px_0_0_rgb(255_255_255/0.06)]"
+        : 'text-[38px]'} font-semibold {clipper.saveBound ? 'text-bone' : 'text-dust'} shadow-[inset_0_-5px_0_0_var(--color-ink),inset_0_1px_0_0_rgb(255_255_255/0.06)]"
     >
       {clipper.saveKey}
     </kbd>

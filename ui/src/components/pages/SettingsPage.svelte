@@ -15,6 +15,7 @@
     const shortcut = clipper.shortcut;
     if (!settings || !shortcut) return undefined;
     if (!same(settings.saveShortcut, shortcut.registered)) return "Takes effect the next time Kadar starts";
+    if (!shortcut.bound) return "Another app already uses this key";
     return shortcut.desktopManaged ? "Your desktop's shortcut settings can override it" : undefined;
   });
 </script>

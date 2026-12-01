@@ -55,7 +55,9 @@
         <span class="col-start-1 row-start-1 transition-all duration-300 ease-snap {saved ? '-translate-y-1.5 opacity-0' : ''}">Save clip</span>
         <span class="col-start-1 row-start-1 text-signal transition-all duration-300 ease-snap {saved ? '' : 'translate-y-1.5 opacity-0'}">Saved</span>
       </span>
-      <kbd class="rounded-full bg-ink px-2 py-[1px] font-sans text-[11.5px] text-dust">{clipper.saveKey}</kbd>
+      {#if clipper.saveBound}
+        <kbd class="rounded-full bg-ink px-2 py-[1px] font-sans text-[11.5px] text-dust">{clipper.saveKey}</kbd>
+      {/if}
     </button>
   {:else if waiting}
     <span class="text-dust">Waiting for a game</span>

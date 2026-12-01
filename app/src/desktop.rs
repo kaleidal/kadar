@@ -1,9 +1,12 @@
-use std::sync::OnceLock;
+use std::sync::{
+    OnceLock,
+    atomic::{AtomicBool, Ordering},
+};
 
 use sabine::{
-    AutostartEntry, GlobalShortcutActivation, GlobalShortcutRegistration, PlatformEvent, Shortcut,
-    ShortcutModifiers, SingleInstancePolicy, TrayActivation, TrayHandle, TrayMenuItem, prelude::*,
-    resource_path,
+    AutostartEntry, BridgeEvent, BridgeEventEmitter, GlobalShortcutActivation,
+    GlobalShortcutFailure, GlobalShortcutRegistration, PlatformEvent, Shortcut, ShortcutModifiers,
+    SingleInstancePolicy, TrayActivation, TrayHandle, TrayMenuItem, prelude::*, resource_path,
 };
 use serde::Serialize;
 use specta::Type;
@@ -17,12 +20,17 @@ pub const BACKGROUND: &str = "--background";
 const SAVE_CLIP: &str = "save-clip";
 const RECORD: &str = "record";
 
-static TRAY: OnceLock<TrayHandle> = OnceLock::new();
+pub const SHORTCUT: BridgeEvent<SaveShortcut> = BridgeEvent::new("desktop.shortcut");
 
-pub fn launch(tray: Option<TrayHandle>) {
+static TRAY: OnceLock<TrayHandle> = OnceLock::new();
+static EVENTS: OnceLock<BridgeEventEmitter> = OnceLock::new();
+static SAVE_UNBOUND: AtomicBool = AtomicBool::new(false);
+
+pub fn launch(tray: Option<TrayHandle>, events: BridgeEventEmitter) {
     if let Some(tray) = tray {
         let _ = TRAY.set(tray);
     }
+    let _ = EVENTS.set(events);
 }
 
 pub fn update_tray(paused: bool, recording: bool) {
@@ -55,6 +63,7 @@ static REGISTERED: OnceLock<Hotkey> = OnceLock::new();
 #[serde(rename_all = "camelCase")]
 pub struct SaveShortcut {
     registered: Hotkey,
+    bound: bool,
     desktop_managed: bool,
 }
 
@@ -64,11 +73,27 @@ pub fn registered() -> &'static Hotkey {
         .expect("the shortcut registers with the window")
 }
 
+pub fn save_bound() -> bool {
+    !SAVE_UNBOUND.load(Ordering::Relaxed)
+}
+
 pub fn save_shortcut(_: clipper::Request) -> Result<SaveShortcut, BridgeError> {
-    Ok(SaveShortcut {
+    Ok(current_save_shortcut())
+}
+
+fn current_save_shortcut() -> SaveShortcut {
+    SaveShortcut {
         registered: registered().clone(),
+        bound: save_bound(),
         desktop_managed: cfg!(target_os = "linux"),
-    })
+    }
+}
+
+fn save_unbound() {
+    SAVE_UNBOUND.store(true, Ordering::Relaxed);
+    if let Some(events) = EVENTS.get() {
+        events.send(&SHORTCUT, &current_save_shortcut());
+    }
 }
 
 fn shortcut(hotkey: &Hotkey) -> Shortcut {
@@ -119,6 +144,11 @@ pub fn integrate(window: SabineWindow) -> SabineResult<SabineWindow> {
                     RECORD => clipper::record_in_background(),
                     _ => {}
                 }
+            }
+            PlatformEvent::GlobalShortcutFailed(GlobalShortcutFailure { action, .. })
+                if action == SAVE_CLIP =>
+            {
+                save_unbound();
             }
             PlatformEvent::Tray(TrayActivation { item_id: None, .. }) => {
                 app.present(None);

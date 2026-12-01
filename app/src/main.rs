@@ -54,12 +54,13 @@ fn main() {
                 .bridge_event(&cloud::UPLOAD)
                 .bridge_event(&cloud::DISCORD)
                 .bridge_event(&library::PRUNED)
+                .bridge_event(&desktop::SHORTCUT)
                 .bridge_event(&library::export::PROGRESS);
             Ok(window)
         },
         |process| {
             overlay::launch(process.handle(), process.bridge_event_emitter());
-            desktop::launch(process.tray());
+            desktop::launch(process.tray(), process.bridge_event_emitter());
             library::export::launch(process.bridge_event_emitter());
             clipper::launch(process.bridge_event_emitter());
             cloud::launch(process.bridge_event_emitter());

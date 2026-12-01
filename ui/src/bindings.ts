@@ -76,6 +76,7 @@ export const events = {
 	clipperState: (callback: (payload: ClipperState) => void) => listen<ClipperState>("clipper.state", callback),
 	cloudDiscord: (callback: (payload: DiscordSignIn) => void) => listen<DiscordSignIn>("cloud.discord", callback),
 	cloudUpload: (callback: (payload: UploadProgress) => void) => listen<UploadProgress>("cloud.upload", callback),
+	desktopShortcut: (callback: (payload: SaveShortcut) => void) => listen<SaveShortcut>("desktop.shortcut", callback),
 	libraryExportProgress: (callback: (payload: ExportProgress) => void) => listen<ExportProgress>("library.exportProgress", callback),
 	libraryPruned: (callback: (payload: string[]) => void) => listen<string[]>("library.pruned", callback),
 };
@@ -167,6 +168,7 @@ export type Quality = "compact" | "balanced" | "best";
 
 export type SaveShortcut = {
 	registered: Hotkey,
+	bound: boolean,
 	desktopManaged: boolean,
 };
 
