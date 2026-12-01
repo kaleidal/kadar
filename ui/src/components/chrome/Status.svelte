@@ -41,10 +41,7 @@
   {:else if current.capturing}
     {#if current.game}
       <span class="flex items-center gap-2 text-dust">
-        <span class="relative grid size-2 place-items-center">
-          <span class="absolute size-2 animate-ping rounded-full bg-signal/60"></span>
-          <span class="size-1.5 rounded-full bg-signal"></span>
-        </span>
+        <span class="size-1.5 rounded-full bg-signal"></span>
         <span class="max-w-[260px] truncate text-bone">{current.game.name}</span>
       </span>
     {/if}

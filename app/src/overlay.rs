@@ -68,7 +68,7 @@ pub fn show(notice: Notice, game: &str) {
             process.open_window(
                 window
                     .title("Kadar")
-                    .size(400, 96)
+                    .fixed_size(400, 96)
                     .overlay(SabineOverlay::new(SabineOverlayAnchor::TopLeft, 0))
                     .content_suffix(page),
             )
