@@ -194,6 +194,12 @@ impl Clipper {
                 None => "Kadar hasn't captured anything yet".into(),
             }));
         }
+        if from_shortcut {
+            kadar_recorder::cue::saved();
+            if let Some(game) = inner.game() {
+                overlay::show(Notice::Saved, &game.name);
+            }
+        }
         let path = recorder
             .save()
             .await
@@ -202,12 +208,6 @@ impl Clipper {
         let clip = library::info(&path)?;
         self.events.send(&SAVED, &clip);
         prune_in_background();
-        if from_shortcut {
-            kadar_recorder::cue::saved();
-            if let Some(game) = inner.game() {
-                overlay::show(Notice::Saved, &game.name);
-            }
-        }
         Ok(clip)
     }
 

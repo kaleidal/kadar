@@ -72,14 +72,14 @@ impl Clipper {
         if inner.recording.is_none() {
             return Err(BridgeError::new("Kadar isn't recording"));
         }
-        let saved = self.save_recording(&mut inner).await;
-        inner.recording = None;
-        self.reconcile(&mut inner).await.map_err(BridgeError::new)?;
-        saved?;
         if from_shortcut {
             kadar_recorder::cue::saved();
             overlay::show(Notice::Recorded, &game_name(&inner));
         }
+        let saved = self.save_recording(&mut inner).await;
+        inner.recording = None;
+        self.reconcile(&mut inner).await.map_err(BridgeError::new)?;
+        saved?;
         Ok(self.state(&inner))
     }
 
