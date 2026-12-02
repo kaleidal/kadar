@@ -41,7 +41,7 @@
           <span class="size-2.5 animate-pulse rounded-full bg-accent"></span>
         </span>
       {:else}
-        <span class="grid size-7 place-items-center bg-accent text-panel">
+        <span class="grid size-7 place-items-center bg-accent text-on-accent">
           <Check class="size-[16px]" />
         </span>
       {/if}

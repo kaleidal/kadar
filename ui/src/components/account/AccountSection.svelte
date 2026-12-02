@@ -35,7 +35,7 @@
       {#if account.plan === "free"}
         <button
           type="button"
-          class="rounded-full bg-accent px-3.5 py-1.5 text-[13px] font-semibold text-panel transition-colors hover:bg-accent disabled:opacity-60"
+          class="rounded-full bg-accent px-3.5 py-1.5 text-[13px] font-semibold text-on-accent transition-colors hover:bg-accent/85 disabled:opacity-60"
           disabled={cloud.busy}
           onclick={() => cloud.upgrade()}
         >

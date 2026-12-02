@@ -39,9 +39,64 @@
   --color-fg: #f1f3f6;
   --color-muted: #8b9099;
   --color-accent: #e8eaee;
+  --color-on-accent: #0d0e11;
+  --color-danger: #e5484d;
+  --color-on-danger: #ffffff;
   --color-live: #ff4d5a;
+  --color-scrim: #15171b;
 
   --ease-snap: cubic-bezier(0.2, 0.9, 0.1, 1);
+}
+
+:root[data-luft] {
+  --color-frame: var(--kestrel-dark-surface-dim);
+  --color-panel: var(--kestrel-dark-surface-container-low);
+  --color-raised: var(--kestrel-dark-surface-container);
+  --color-chip: var(--kestrel-dark-surface-container-highest);
+  --color-edge: var(--kestrel-dark-outline-variant);
+  --color-fg: var(--kestrel-dark-on-surface);
+  --color-muted: var(--kestrel-dark-outline);
+  --color-accent: var(--kestrel-dark-primary);
+  --color-on-accent: var(--kestrel-dark-on-primary);
+  --color-danger: var(--kestrel-dark-error);
+  --color-on-danger: var(--kestrel-dark-on-error);
+  --color-scrim: var(--kestrel-dark-surface-dim);
+}
+
+:root[data-luft][data-black]:not([data-scheme="light"]) {
+  --color-frame: #000000;
+  --color-panel: #000000;
+  --color-raised: color-mix(in oklab, var(--color-fg) 5%, #000000);
+  --color-chip: color-mix(in oklab, var(--color-fg) 12%, #000000);
+  --color-scrim: #000000;
+}
+
+:root[data-luft][data-scheme="light"] {
+  color-scheme: light;
+  --color-frame: var(--kestrel-light-surface-container);
+  --color-panel: var(--kestrel-light-surface);
+  --color-raised: var(--kestrel-light-surface-container-low);
+  --color-chip: var(--kestrel-light-surface-container-high);
+  --color-edge: var(--kestrel-light-outline-variant);
+  --color-fg: var(--kestrel-light-on-surface);
+  --color-muted: var(--kestrel-light-outline);
+  --color-accent: var(--kestrel-light-primary);
+  --color-on-accent: var(--kestrel-light-on-primary);
+  --color-danger: var(--kestrel-light-error);
+  --color-on-danger: var(--kestrel-light-on-error);
+  --color-scrim: var(--kestrel-light-inverse-surface);
+}
+
+:root[data-corners="square"] {
+  *,
+  ::before,
+  ::after {
+    border-radius: 0 !important;
+  }
+
+  rect {
+    rx: 0;
+  }
 }
 
 html,

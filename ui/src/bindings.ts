@@ -3,6 +3,7 @@
 import { invoke, listen, type CallOptions } from "@lantharos/sabine";
 
 export const commands = {
+	appearanceLuft: (options?: CallOptions) => invoke<Luft | null>("appearance.luft", {}, options),
 	clipperRetry: (options?: CallOptions) => invoke<ClipperState>("clipper.retry", {}, options),
 	clipperSave: (options?: CallOptions) => invoke<Clip>("clipper.save", {}, options),
 	clipperSetPaused: (params: {
@@ -78,6 +79,7 @@ export const commands = {
 };
 
 export const events = {
+	appearanceLuft: (callback: (payload: Luft) => void) => listen<Luft>("appearance.luft", callback),
 	clipperSaved: (callback: (payload: Clip) => void) => listen<Clip>("clipper.saved", callback),
 	clipperState: (callback: (payload: ClipperState) => void) => listen<ClipperState>("clipper.state", callback),
 	cloudDiscord: (callback: (payload: DiscordSignIn) => void) => listen<DiscordSignIn>("cloud.discord", callback),
@@ -179,6 +181,13 @@ export type Limits = {
 
 export type Link = {
 	url: string,
+};
+
+export type Luft = {
+	light: { [key in string]: string },
+	dark: { [key in string]: string },
+	pureBlack: boolean,
+	square: boolean,
 };
 
 export type Plan = "free" | "paid";

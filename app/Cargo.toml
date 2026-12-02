@@ -10,7 +10,7 @@ dirs = "6"
 getrandom = "0.4"
 kadar-export = { path = "../export" }
 kadar-recorder = { path = "../recorder" }
-sabine = { git = "https://github.com/Lantharos/Sabine", tag = "v0.115", package = "sabine" }
+sabine = { git = "https://github.com/Lantharos/Sabine", tag = "v0.117", package = "sabine" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
@@ -18,6 +18,10 @@ specta = { version = "=2.0.0-rc.27", features = ["derive"] }
 tokio = { version = "1", features = ["io-util", "net", "rt", "sync", "time"] }
 trash = "5"
 ureq = { version = "3.5", features = ["json"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+futures-util = "0.3"
+zbus = { version = "6", default-features = false, features = ["tokio"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 rusqlite = { version = "0.43", default-features = false, features = ["bundled"] }

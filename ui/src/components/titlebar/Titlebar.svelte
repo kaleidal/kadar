@@ -17,7 +17,7 @@
     {#key hero}
       <div class="pointer-events-none absolute inset-0" transition:fade={{ duration: 400 }}>
         <img src={fileUrl(hero)} alt="" class="size-full object-cover object-[center_35%]" draggable="false" />
-        <div class="absolute inset-0 bg-[linear-gradient(90deg,rgb(21_23_27/0.92)_0%,rgb(21_23_27/0.55)_45%,rgb(21_23_27/0.8)_100%)]"></div>
+        <div class="absolute inset-0 bg-[linear-gradient(90deg,color-mix(in_oklab,var(--color-scrim)_92%,transparent)_0%,color-mix(in_oklab,var(--color-scrim)_55%,transparent)_45%,color-mix(in_oklab,var(--color-scrim)_80%,transparent)_100%)]"></div>
       </div>
     {/key}
   {/if}
@@ -29,7 +29,7 @@
       <button
         type="button"
         aria-label={step.label}
-        class="no-drag grid size-9 place-items-center rounded-xl transition-colors enabled:hover:bg-white/10 disabled:opacity-35 {hero ? 'text-white' : 'text-fg'}"
+        class="no-drag grid size-9 place-items-center rounded-xl transition-colors disabled:opacity-35 {hero ? 'text-white enabled:hover:bg-white/10' : 'text-fg enabled:hover:bg-fg/10'}"
         disabled={!step.enabled}
         onclick={step.run}
       >

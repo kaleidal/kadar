@@ -1,5 +1,6 @@
 import { mount } from "svelte";
 import "./app.css";
+import { appearance } from "./lib/appearance.svelte";
 import type { Notice } from "./components/overlay/Overlay.svelte";
 
 const target = document.querySelector("#app")!;
@@ -7,6 +8,7 @@ const overlay = location.hash.match(/^#overlay\/(clipping|saved|recording|record
 
 if (overlay) {
   const [{ default: Overlay }, { label }] = await Promise.all([import("./components/overlay/Overlay.svelte"), import("./lib/hotkey")]);
+  await appearance.ready;
   mount(Overlay, {
     target,
     props: {

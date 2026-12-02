@@ -1,5 +1,6 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
+mod appearance;
 mod clipper;
 mod cloud;
 mod desktop;
@@ -52,6 +53,8 @@ fn main() {
                 .bridge_typed_async("cloud.rename", cloud::rename)
                 .bridge_typed_async("cloud.remove", cloud::remove)
                 .bridge_typed("settings.saveShortcut", desktop::save_shortcut)
+                .bridge_typed_async("appearance.luft", appearance::luft)
+                .bridge_event(&appearance::LUFT)
                 .bridge_event(&clipper::STATE)
                 .bridge_event(&clipper::SAVED)
                 .bridge_event(&cloud::UPLOAD)
@@ -62,6 +65,7 @@ fn main() {
             Ok(window)
         },
         |process| {
+            appearance::launch(process.bridge_event_emitter());
             overlay::launch(process.handle(), process.bridge_event_emitter());
             desktop::launch(process.tray(), process.bridge_event_emitter());
             library::export::launch(process.bridge_event_emitter());

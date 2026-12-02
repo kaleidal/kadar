@@ -18,7 +18,7 @@
     <span
       class="grid size-[34px] place-items-center rounded-full transition-colors duration-150 {art
         ? 'bg-black/40 text-white backdrop-blur-md'
-        : 'bg-raised text-fg'} {kind === 'close' ? 'group-hover:bg-[#e5484d] group-hover:text-white' : 'group-hover:bg-chip'}"
+        : 'bg-raised text-fg'} {kind === 'close' ? 'group-hover:bg-danger group-hover:text-on-danger' : 'group-hover:bg-chip'}"
     >
       <svg viewBox="0 0 12 12" class="size-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
         {#if kind === "minimize"}

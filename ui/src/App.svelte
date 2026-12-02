@@ -8,6 +8,7 @@
   import GamesPage from "./components/pages/GamesPage.svelte";
   import SettingsPage from "./components/pages/SettingsPage.svelte";
   import Player from "./components/player/Player.svelte";
+  import { appearance } from "./lib/appearance.svelte";
   import { clipper } from "./lib/clipper.svelte";
   import { cloud } from "./lib/cloud.svelte";
   import { library } from "./lib/library.svelte";
@@ -15,7 +16,7 @@
 
   let root = $state<HTMLElement>();
 
-  appWindow.revealWhen(Promise.all([library.load(), clipper.load()]));
+  appWindow.revealWhen(Promise.all([library.load(), clipper.load(), appearance.ready]));
   void cloud.load();
 </script>
 

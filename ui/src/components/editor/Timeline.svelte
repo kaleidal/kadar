@@ -1,5 +1,6 @@
 <script lang="ts">
   import Film from "~icons/solar/clapperboard-bold";
+  import { appearance } from "../../lib/appearance.svelte";
   import type { Editor } from "../../lib/edit.svelte";
   import type { Preview } from "../../lib/preview.svelte";
   import { drawFilmstrip, drawWaveform, prepare, type View } from "./lanes";
@@ -52,16 +53,16 @@
     limit = Math.max(1, MOST_PIXELS_PER_SECOND / Math.max(fit, 0.001));
   });
 
-  function colors() {
-    const style = getComputedStyle(document.documentElement);
-    const color = (name: string) => style.getPropertyValue(`--color-${name}`).trim();
-    return { panel: color("panel"), chip: color("chip"), edge: color("edge"), muted: color("muted") };
-  }
+  const palette = $derived({
+    panel: appearance.color("panel"),
+    chip: appearance.color("chip"),
+    edge: appearance.color("edge"),
+    muted: appearance.color("muted"),
+  });
 
   $effect(() => {
     if (!rulerCanvas || !videoCanvas || width === 0) return;
-    const palette = colors();
-    const view: View = { segments: editor.segments, starts: editor.starts, scale, scroll, width };
+    const view: View = { segments: editor.segments, starts: editor.starts, scale, scroll, width, radius: appearance.square ? 0 : 6 };
     drawRuler(prepare(rulerCanvas, width, RULER), scale, scroll, width, RULER, { tick: palette.edge, label: palette.muted });
     const video = prepare(videoCanvas, width, VIDEO);
     if (preview.filmstrip) drawFilmstrip(video, view, VIDEO, preview.filmstrip, palette.chip);

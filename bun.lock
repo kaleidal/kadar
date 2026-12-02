@@ -5,7 +5,7 @@
     "": {
       "name": "kadar",
       "dependencies": {
-        "@lantharos/sabine": "github:Lantharos/Sabine#v0.115",
+        "@lantharos/sabine": "github:Lantharos/Sabine#v0.117",
       },
       "devDependencies": {
         "@iconify-json/solar": "^1.2.18",
@@ -46,7 +46,7 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@lantharos/sabine": ["@lantharos/sabine@github:Lantharos/Sabine#f1e06e4", {}, "Lantharos-Sabine-f1e06e4", "sha512-MPC5dAtKwRGcsaixiwKPnf7Dk7QHki1/Si47G8FsQSi4Q2jTUhKCZ7h+xCRc52hZimpELd38vBKEGgX3kGvGiQ=="],
+    "@lantharos/sabine": ["@lantharos/sabine@github:Lantharos/Sabine#ca6d6d3", {}, "Lantharos-Sabine-ca6d6d3", "sha512-RSM7ZgB9aOGgvwXaBG2jDfeVvg/lud3i3RkKuv+mNnUctcedqVNQujJzzIOw9wkV1PFyYOeno84G17XNogbBwA=="],
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.6", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2" } }, "sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw=="],
 

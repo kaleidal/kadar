@@ -16,7 +16,7 @@
     <div class="relative h-[280px] overflow-hidden rounded-[20px] bg-raised">
       {#if entry.game.hero}
         <img src={fileUrl(entry.game.hero)} alt="" class="size-full object-cover" draggable="false" />
-        <div class="absolute inset-0 bg-[linear-gradient(to_top,rgb(13_14_17/0.9),rgb(13_14_17/0)_60%)]"></div>
+        <div class="absolute inset-0 bg-[linear-gradient(to_top,color-mix(in_oklab,var(--color-scrim)_90%,transparent),transparent_60%)]"></div>
       {/if}
       <div class="absolute right-6 bottom-5 left-6 flex items-end justify-between gap-6">
         {#if entry.game.logo}

@@ -16,7 +16,7 @@
   type="button"
   aria-label="Move to trash"
   class="flex h-10 items-center gap-2 rounded-[14px] px-2 text-[13.5px] font-semibold transition-all duration-300 ease-snap {armed
-    ? 'bg-[#e5484d] pr-3 text-white'
+    ? 'bg-danger pr-3 text-on-danger'
     : 'text-muted hover:bg-chip hover:text-fg'}"
   onclick={() => (armed ? ondelete() : (armed = true))}
   onmouseleave={() => (armed = false)}

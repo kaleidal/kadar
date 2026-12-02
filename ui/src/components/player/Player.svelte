@@ -167,7 +167,7 @@
   <div class="pointer-events-none absolute inset-x-0 top-0 h-[460px] overflow-hidden" aria-hidden="true">
     <img src={fileUrl(clip.game.hero)} alt="" class="size-full scale-[1.2] object-cover opacity-40 blur-[56px] saturate-[1.3]" draggable="false" />
   </div>
-  <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(rgb(13_14_17/0)_0%,var(--color-panel)_58%)]" aria-hidden="true"></div>
+  <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(transparent_0%,var(--color-panel)_58%)]" aria-hidden="true"></div>
 {/if}
 
 <div class="relative flex h-full flex-col gap-4 px-7 pt-5 pb-5" in:fade={{ duration: 180 }}>

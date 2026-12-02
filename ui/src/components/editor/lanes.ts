@@ -7,6 +7,7 @@ export type View = {
   scale: number;
   scroll: number;
   width: number;
+  radius: number;
 };
 
 const GAP = 2;
@@ -42,7 +43,7 @@ export function drawFilmstrip(
     if (!bounds) return;
     context.save();
     context.beginPath();
-    context.roundRect(bounds.left, 0, bounds.right - bounds.left, height, 6);
+    context.roundRect(bounds.left, 0, bounds.right - bounds.left, height, view.radius);
     context.clip();
     context.fillStyle = background;
     context.fillRect(bounds.left, 0, bounds.right - bounds.left, height);
@@ -79,7 +80,7 @@ export function drawWaveform(
     if (!bounds) return;
     context.save();
     context.beginPath();
-    context.roundRect(bounds.left, 0, bounds.right - bounds.left, height, 6);
+    context.roundRect(bounds.left, 0, bounds.right - bounds.left, height, view.radius);
     context.clip();
     context.fillStyle = colors.background;
     context.fillRect(bounds.left, 0, bounds.right - bounds.left, height);

@@ -84,7 +84,7 @@
 {:else}
   <button
     type="button"
-    class="flex h-10 items-center gap-2 rounded-[14px] bg-white/8 px-4 text-[13.5px] font-semibold text-fg transition-colors hover:bg-white/14"
+    class="flex h-10 items-center gap-2 rounded-[14px] bg-fg/8 px-4 text-[13.5px] font-semibold text-fg transition-colors hover:bg-fg/14"
     onclick={() => (choosing = true)}
   >
     <Download class="size-[16px]" />

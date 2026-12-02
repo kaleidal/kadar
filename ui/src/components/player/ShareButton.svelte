@@ -42,7 +42,7 @@
 {:else}
   <button
     type="button"
-    class="flex h-10 items-center gap-2 rounded-[14px] bg-accent px-4 text-[13.5px] font-semibold text-panel transition-colors hover:bg-white"
+    class="flex h-10 items-center gap-2 rounded-[14px] bg-accent px-4 text-[13.5px] font-semibold text-on-accent transition-colors hover:bg-accent/85"
     onclick={() => sharing.share(clip, mix)}
   >
     <Link class="size-[16px]" />

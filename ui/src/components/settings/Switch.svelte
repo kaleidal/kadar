@@ -12,7 +12,7 @@
 >
   <span
     class="absolute top-[3px] left-[3px] size-5 rounded-full shadow-md shadow-black/30 transition duration-300 ease-snap {checked
-      ? 'translate-x-5 bg-panel'
+      ? 'translate-x-5 bg-on-accent'
       : 'bg-fg'}"
   ></span>
 </button>
