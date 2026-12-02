@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Film } from "@lucide/svelte";
+  import Film from "~icons/solar/clapperboard-bold";
   import type { Editor } from "../../lib/edit.svelte";
   import type { Preview } from "../../lib/preview.svelte";
   import { drawFilmstrip, drawWaveform, prepare, type View } from "./lanes";
@@ -55,23 +55,23 @@
   function colors() {
     const style = getComputedStyle(document.documentElement);
     const color = (name: string) => style.getPropertyValue(`--color-${name}`).trim();
-    return { coal: color("coal"), ash: color("ash"), smoke: color("smoke"), dust: color("dust"), bone: color("bone"), signal: color("signal") };
+    return { panel: color("panel"), chip: color("chip"), edge: color("edge"), muted: color("muted") };
   }
 
   $effect(() => {
     if (!rulerCanvas || !videoCanvas || width === 0) return;
     const palette = colors();
     const view: View = { segments: editor.segments, starts: editor.starts, scale, scroll, width };
-    drawRuler(prepare(rulerCanvas, width, RULER), scale, scroll, width, RULER, { tick: palette.smoke, label: palette.dust });
+    drawRuler(prepare(rulerCanvas, width, RULER), scale, scroll, width, RULER, { tick: palette.edge, label: palette.muted });
     const video = prepare(videoCanvas, width, VIDEO);
-    if (preview.filmstrip) drawFilmstrip(video, view, VIDEO, preview.filmstrip, palette.ash);
-    else drawWaveform(video, view, VIDEO, undefined, 1, { background: palette.ash, wave: palette.smoke });
+    if (preview.filmstrip) drawFilmstrip(video, view, VIDEO, preview.filmstrip, palette.chip);
+    else drawWaveform(video, view, VIDEO, undefined, 1, { background: palette.chip, wave: palette.edge });
     audioCanvases.forEach((canvas, track) => {
       if (!canvas) return;
       const muted = editor.volumes[track] === 0;
       drawWaveform(prepare(canvas, width, AUDIO), view, AUDIO, preview.waveforms?.tracks[track], preview.waveforms?.perSecond ?? 1, {
-        background: palette.coal,
-        wave: muted ? palette.smoke : palette.dust,
+        background: palette.panel,
+        wave: muted ? palette.edge : palette.muted,
       });
     });
   });
@@ -157,7 +157,7 @@
 <div class="flex select-none" style:height="{RULER + GAP + lanes}px">
   <div class="flex shrink-0 flex-col" style:width="{HEADER}px" style:padding-top="{RULER + GAP}px">
     <div class="flex items-center gap-2.5 pl-2.5 text-[12px] font-medium" style:height="{VIDEO}px">
-      <Film class="size-[15px] text-dust" strokeWidth={1.8} />
+      <Film class="size-[15px] text-muted" />
       Video
     </div>
     {#each names as name, track (track)}
@@ -204,8 +204,8 @@
         {@const selected = editor.selected === index}
         <div
           class="group absolute rounded-[7px] ring-inset transition-shadow duration-150 {selected
-            ? 'ring-2 ring-signal'
-            : 'ring-1 ring-transparent hover:ring-bone/25'}"
+            ? 'ring-2 ring-accent'
+            : 'ring-1 ring-transparent hover:ring-fg/25'}"
           style:left="{editor.starts[index] * scale}px"
           style:width="{Math.max(0, (segment.end - segment.start) * scale - 2)}px"
           style:top="{RULER + GAP}px"
@@ -224,7 +224,7 @@
               onpointerdown={(event) => grabEdge(event, index, edge)}
             >
               <span
-                class="absolute inset-y-2 w-1 rounded-full bg-signal opacity-0 transition-opacity duration-150 group-hover:opacity-100 {edge ===
+                class="absolute inset-y-2 w-1 rounded-full bg-accent opacity-0 transition-opacity duration-150 group-hover:opacity-100 {edge ===
                 'start'
                   ? 'left-1'
                   : 'right-1'} {selected || dragging?.index === index ? 'opacity-100' : ''}"
@@ -235,10 +235,10 @@
       {/each}
 
       <div
-        class="pointer-events-none absolute top-0 bottom-0 w-[2px] -translate-x-1/2 bg-bone"
+        class="pointer-events-none absolute top-0 bottom-0 w-[2px] -translate-x-1/2 bg-fg"
         style:left="{time * scale}px"
       >
-        <span class="absolute -top-px left-1/2 h-3 w-2.5 -translate-x-1/2 rounded-b-[3px] bg-bone"></span>
+        <span class="absolute -top-px left-1/2 h-3 w-2.5 -translate-x-1/2 rounded-b-[3px] bg-fg"></span>
       </div>
     </div>
   </div>

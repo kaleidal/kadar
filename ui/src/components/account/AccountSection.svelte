@@ -16,12 +16,12 @@
 </script>
 
 <section class="mt-8 max-w-[720px]">
-  <h2 class="font-display text-[21px] font-semibold tracking-[-0.01em]">Account</h2>
+  <h2 class="text-[21px] font-bold tracking-[-0.01em]">Account</h2>
   {#if account}
     <Row label={account.name} hint={account.email}>
       <button
         type="button"
-        class="rounded-full bg-ash px-3.5 py-1.5 text-[13px] font-medium transition-colors hover:bg-smoke disabled:opacity-60"
+        class="rounded-full bg-chip px-3.5 py-1.5 text-[13px] font-medium transition-colors hover:bg-edge disabled:opacity-60"
         disabled={cloud.busy}
         onclick={() => cloud.signOut()}
       >
@@ -35,7 +35,7 @@
       {#if account.plan === "free"}
         <button
           type="button"
-          class="rounded-full bg-signal px-3.5 py-1.5 text-[13px] font-semibold text-ink transition-colors hover:bg-ember disabled:opacity-60"
+          class="rounded-full bg-accent px-3.5 py-1.5 text-[13px] font-semibold text-panel transition-colors hover:bg-accent disabled:opacity-60"
           disabled={cloud.busy}
           onclick={() => cloud.upgrade()}
         >

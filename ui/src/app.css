@@ -1,19 +1,45 @@
 @import "tailwindcss";
-@import "@fontsource-variable/funnel-sans";
-@import "@fontsource-variable/funnel-display";
+
+@font-face {
+  font-family: "Open Runde";
+  font-weight: 400;
+  font-display: block;
+  src: url("./assets/fonts/OpenRunde-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Open Runde";
+  font-weight: 500;
+  font-display: block;
+  src: url("./assets/fonts/OpenRunde-Medium.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Open Runde";
+  font-weight: 600;
+  font-display: block;
+  src: url("./assets/fonts/OpenRunde-Semibold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Open Runde";
+  font-weight: 700;
+  font-display: block;
+  src: url("./assets/fonts/OpenRunde-Bold.woff2") format("woff2");
+}
 
 @theme {
-  --font-sans: "Funnel Sans Variable", system-ui, sans-serif;
-  --font-display: "Funnel Display Variable", system-ui, sans-serif;
+  --font-sans: "Open Runde", system-ui, sans-serif;
 
-  --color-ink: #0e0d0c;
-  --color-coal: #171513;
-  --color-ash: #211e1b;
-  --color-smoke: #2d2925;
-  --color-bone: #f2ede6;
-  --color-dust: #958d84;
-  --color-signal: #ff5a1f;
-  --color-ember: #ff7845;
+  --color-frame: #15171b;
+  --color-panel: #0d0e11;
+  --color-raised: #191b20;
+  --color-chip: #272a30;
+  --color-edge: #33363d;
+  --color-fg: #f1f3f6;
+  --color-muted: #8b9099;
+  --color-accent: #e8eaee;
+  --color-live: #ff4d5a;
 
   --ease-snap: cubic-bezier(0.2, 0.9, 0.1, 1);
 }
@@ -29,14 +55,14 @@ body,
 
 body {
   font-family: var(--font-sans);
-  color: var(--color-bone);
+  color: var(--color-fg);
   -webkit-font-smoothing: antialiased;
   user-select: none;
   cursor: default;
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--color-signal) 45%, transparent);
+  background: color-mix(in oklab, var(--color-accent) 30%, transparent);
 }
 
 .drag {
@@ -51,5 +77,5 @@ body {
 
 .scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-smoke) transparent;
+  scrollbar-color: var(--color-edge) transparent;
 }

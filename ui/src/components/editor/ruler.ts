@@ -13,7 +13,7 @@ export function drawRuler(
 ) {
   const step = STEPS.find((candidate) => candidate * scale >= SPACING) ?? STEPS[STEPS.length - 1];
   const minor = step / 4;
-  context.font = "500 10.5px 'Funnel Sans Variable', system-ui, sans-serif";
+  context.font = "500 10.5px 'Open Runde', system-ui, sans-serif";
   context.textBaseline = "middle";
   for (let tick = Math.floor(scroll / scale / minor) * minor; tick * scale - scroll < width; tick += minor) {
     const x = Math.round(tick * scale - scroll) + 0.5;

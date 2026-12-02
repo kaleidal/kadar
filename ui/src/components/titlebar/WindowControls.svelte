@@ -1,6 +1,8 @@
 <script lang="ts">
   import { appWindow, type ControlsOverlay } from "@lantharos/sabine";
 
+  let { art }: { art: boolean } = $props();
+
   let system = $state(false);
 
   function place({ left, right }: ControlsOverlay) {
@@ -12,13 +14,13 @@
 </script>
 
 {#snippet control(kind: "minimize" | "maximize" | "close")}
-  <span class="group grid w-[34px] place-items-center">
+  <span class="group grid w-11 place-items-center">
     <span
-      class="grid size-[28px] place-items-center rounded-full text-dust transition-colors duration-150 group-hover:text-bone {kind === 'close'
-        ? 'group-hover:bg-[#e5484d] group-hover:text-white'
-        : 'group-hover:bg-ash'}"
+      class="grid size-[34px] place-items-center rounded-full transition-colors duration-150 {art
+        ? 'bg-black/40 text-white backdrop-blur-md'
+        : 'bg-raised text-fg'} {kind === 'close' ? 'group-hover:bg-[#e5484d] group-hover:text-white' : 'group-hover:bg-chip'}"
     >
-      <svg viewBox="0 0 12 12" class="size-[13px]" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+      <svg viewBox="0 0 12 12" class="size-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
         {#if kind === "minimize"}
           <path d="M2.5 6h7" />
         {:else if kind === "maximize"}
@@ -32,7 +34,7 @@
 {/snippet}
 
 {#if !system}
-  <div class="flex self-stretch" aria-hidden="true">
+  <div class="relative flex self-stretch pr-1.5" aria-hidden="true">
     {@render control("minimize")}
     {@render control("maximize")}
     {@render control("close")}

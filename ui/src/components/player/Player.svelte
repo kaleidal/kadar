@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { ArrowLeft, FolderOpen } from "@lucide/svelte";
+  import FolderOpen from "~icons/solar/folder-open-bold";
   import { fileUrl, NativeVideo, shell, type NativeVideoAudioTrack } from "@lantharos/sabine";
   import { onMount, untrack } from "svelte";
   import { fade } from "svelte/transition";
   import type { Clip } from "../../bindings";
+  import { clock, day } from "../../lib/format";
   import { Editor } from "../../lib/edit.svelte";
   import { library } from "../../lib/library.svelte";
   import { navigation } from "../../lib/navigation.svelte";
@@ -162,36 +163,42 @@
 
 <svelte:window onkeydown={keydown} />
 
-<div class="flex h-full flex-col gap-4 px-6 pt-2 pb-5" in:fade={{ duration: 180 }}>
-  <div class="flex items-center gap-2">
-    <button
-      type="button"
-      aria-label="Back"
-      class="grid size-8 shrink-0 place-items-center rounded-lg text-dust transition-colors hover:bg-ash hover:text-bone"
-      onclick={() => navigation.back()}
-    >
-      <ArrowLeft class="size-[18px]" strokeWidth={1.8} />
-    </button>
-    <NameField name={clip.name} onrename={(name) => library.rename(clip, name)} />
-    <div class="ml-auto flex items-center gap-1">
-      <ShareButton {clip} mix={editor.mix} />
-      <ExportButton {clip} mix={editor.mix} />
+{#if clip.game?.hero}
+  <div class="pointer-events-none absolute inset-x-0 top-0 h-[460px] overflow-hidden" aria-hidden="true">
+    <img src={fileUrl(clip.game.hero)} alt="" class="size-full scale-[1.2] object-cover opacity-40 blur-[56px] saturate-[1.3]" draggable="false" />
+  </div>
+  <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(rgb(13_14_17/0)_0%,var(--color-panel)_58%)]" aria-hidden="true"></div>
+{/if}
+
+<div class="relative flex h-full flex-col gap-4 px-7 pt-5 pb-5" in:fade={{ duration: 180 }}>
+  <div class="flex items-center gap-3.5">
+    {#if clip.game?.cover}
+      <img src={fileUrl(clip.game.cover)} alt="" class="size-[46px] shrink-0 rounded-[13px] object-cover" draggable="false" />
+    {/if}
+    <div class="flex min-w-0 flex-1 flex-col items-start">
+      <NameField name={clip.name} onrename={(name) => library.rename(clip, name)} />
+      <span class="px-2 text-[13.5px] font-semibold text-muted">{clip.game ? `${clip.game.name} · ` : ""}{day(clip.recordedAt)}, {clock(clip.recordedAt)}</span>
+    </div>
+    <div class="flex items-center gap-1.5">
+
       <button
         type="button"
         aria-label="Open folder"
-        class="grid size-8 place-items-center rounded-lg text-dust transition-colors hover:bg-ash hover:text-bone"
+        class="grid size-10 place-items-center rounded-[14px] text-muted transition-colors hover:bg-chip hover:text-fg"
         onclick={() => shell.showFolder(library.folder)}
       >
-        <FolderOpen class="size-[17px]" strokeWidth={1.8} />
+        <FolderOpen class="size-[17px]" />
       </button>
       <DeleteButton ondelete={() => library.remove(clip)} />
+      <ExportButton {clip} mix={editor.mix} />
+      <ShareButton {clip} mix={editor.mix} />
     </div>
   </div>
 
   <div class="min-h-0 flex-1 [container-type:size]">
     <div
       bind:this={stage}
-      class="relative mx-auto overflow-hidden rounded-[12px]"
+      class="relative mx-auto overflow-hidden rounded-[18px] shadow-[0_30px_80px_rgb(0_0_0/0.5)]"
       style:aspect-ratio={ratio}
       style:width="min(100cqw, calc(100cqh * {ratio}))"
       role="button"
@@ -212,7 +219,7 @@
     </div>
   </div>
 
-  <div class="flex shrink-0 flex-col gap-3">
+  <div class="flex shrink-0 flex-col gap-3 rounded-[20px] bg-raised px-4 pt-4 pb-3">
     <Toolbar {editor} {time} {playing} bind:zoom {limit} ontoggle={toggle} />
     <Timeline {editor} {preview} {names} {time} {playing} bind:zoom bind:limit onseek={seek} />
   </div>

@@ -1,5 +1,12 @@
 <script lang="ts">
-  import { Pause, Play, Redo2, RotateCcw, Scissors, Trash2, Undo2, ZoomIn } from "@lucide/svelte";
+  import Pause from "~icons/solar/pause-bold";
+  import Play from "~icons/solar/play-bold";
+  import Redo2 from "~icons/solar/undo-right-round-bold";
+  import RotateCcw from "~icons/solar/restart-bold";
+  import Scissors from "~icons/solar/scissors-bold";
+  import Trash2 from "~icons/solar/trash-bin-minimalistic-bold";
+  import Undo2 from "~icons/solar/undo-left-round-bold";
+  import ZoomIn from "~icons/solar/magnifer-zoom-in-bold";
   import type { Editor } from "../../lib/edit.svelte";
   import { timecode } from "../../lib/format";
 
@@ -40,17 +47,17 @@
   <button
     type="button"
     aria-label={playing ? "Pause" : "Play"}
-    class="grid size-10 shrink-0 place-items-center rounded-full bg-bone text-ink transition-transform duration-200 ease-snap hover:scale-105 active:scale-95"
+    class="grid size-10 shrink-0 place-items-center rounded-full bg-fg text-panel transition-transform duration-200 ease-snap hover:scale-105 active:scale-95"
     onclick={ontoggle}
   >
     {#if playing}
-      <Pause class="size-[17px]" fill="currentColor" strokeWidth={0} />
+      <Pause class="size-[17px]" />
     {:else}
-      <Play class="ml-0.5 size-[17px]" fill="currentColor" strokeWidth={0} />
+      <Play class="ml-0.5 size-[17px]" />
     {/if}
   </button>
   <span class="w-[118px] shrink-0 text-[13.5px] tabular-nums">
-    {timecode(time)}<span class="text-dust">{" / "}{timecode(editor.length)}</span>
+    {timecode(time)}<span class="text-muted">{" / "}{timecode(editor.length)}</span>
   </span>
 
   <div class="flex items-center gap-0.5" role="toolbar" aria-label="Edit">
@@ -58,17 +65,17 @@
       <button
         type="button"
         aria-label={tool.label}
-        class="grid size-8 place-items-center rounded-lg text-dust transition-colors enabled:hover:bg-ash enabled:hover:text-bone disabled:opacity-35"
+        class="grid size-8 place-items-center rounded-lg text-muted transition-colors enabled:hover:bg-chip enabled:hover:text-fg disabled:opacity-35"
         disabled={!tool.enabled}
         onclick={tool.run}
       >
-        <tool.icon class="size-[17px]" strokeWidth={1.8} />
+        <tool.icon class="size-[17px]" />
       </button>
     {/each}
   </div>
 
-  <div class="ml-auto flex items-center gap-2.5 text-dust">
-    <ZoomIn class="size-[16px]" strokeWidth={1.8} />
+  <div class="ml-auto flex items-center gap-2.5 text-muted">
+    <ZoomIn class="size-[16px]" />
     <div
       bind:this={bar}
       class="group relative h-5 w-28 cursor-pointer touch-none"
@@ -86,10 +93,10 @@
       onpointermove={(event) => zooming && setZoom(event)}
       onpointerup={() => (zooming = false)}
     >
-      <div class="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-smoke"></div>
-      <div class="absolute top-1/2 left-0 h-1 -translate-y-1/2 rounded-full bg-dust" style:width="{level * 100}%"></div>
+      <div class="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-edge"></div>
+      <div class="absolute top-1/2 left-0 h-1 -translate-y-1/2 rounded-full bg-muted" style:width="{level * 100}%"></div>
       <div
-        class="absolute top-1/2 size-3 -translate-1/2 rounded-full bg-bone transition-transform duration-150 ease-snap group-hover:scale-110"
+        class="absolute top-1/2 size-3 -translate-1/2 rounded-full bg-fg transition-transform duration-150 ease-snap group-hover:scale-110"
         style:left="{level * 100}%"
       ></div>
     </div>

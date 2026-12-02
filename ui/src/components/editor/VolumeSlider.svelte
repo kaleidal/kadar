@@ -41,10 +41,10 @@
   }}
   onkeydown={key}
 >
-  <div class="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-smoke"></div>
-  <div class="absolute top-1/2 left-0 h-1 -translate-y-1/2 rounded-full bg-bone/70" style:width="{value * 100}%"></div>
+  <div class="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-edge"></div>
+  <div class="absolute top-1/2 left-0 h-1 -translate-y-1/2 rounded-full bg-fg/70" style:width="{value * 100}%"></div>
   <div
-    class="absolute top-1/2 size-2.5 -translate-1/2 rounded-full bg-bone transition-transform duration-150 ease-snap group-hover:scale-125 {dragging
+    class="absolute top-1/2 size-2.5 -translate-1/2 rounded-full bg-fg transition-transform duration-150 ease-snap group-hover:scale-125 {dragging
       ? 'scale-125'
       : ''}"
     style:left="{value * 100}%"

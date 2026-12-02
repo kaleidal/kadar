@@ -2,33 +2,49 @@ import type { Clip } from "../bindings";
 
 export type Page = { name: "clips" } | { name: "games" } | { name: "game"; id: string } | { name: "settings" };
 
+type Place = { page: Page; clip: Clip | null };
+
 class Navigation {
-  page = $state<Page>({ name: "clips" });
-  clip = $state<Clip | null>(null);
+  private history = $state<Place[]>([{ page: { name: "clips" }, clip: null }]);
+  private index = $state(0);
+
+  readonly page = $derived(this.history[this.index].page);
+  readonly clip = $derived(this.history[this.index].clip);
+  readonly canGoBack = $derived(this.index > 0);
+  readonly canGoForward = $derived(this.index < this.history.length - 1);
 
   go(page: Page) {
-    this.clip = null;
-    this.page = page;
+    this.visit({ page, clip: null });
   }
 
   open(clip: Clip) {
-    this.clip = clip;
+    this.visit({ page: this.page, clip });
   }
 
   back() {
-    this.clip = null;
+    if (this.canGoBack) this.index -= 1;
+  }
+
+  forward() {
+    if (this.canGoForward) this.index += 1;
   }
 
   close(clip: Clip) {
-    if (this.clip?.path === clip.path) this.clip = null;
+    this.history = this.history.map((place) => (place.clip?.path === clip.path ? { ...place, clip: null } : place));
   }
 
   replace(clip: Clip, next: Clip) {
-    if (this.clip?.path === clip.path) this.clip = next;
+    this.history = this.history.map((place) => (place.clip?.path === clip.path ? { ...place, clip: next } : place));
   }
 
   refresh(clips: Clip[]) {
-    if (this.clip) this.clip = clips.find((clip) => clip.path === this.clip?.path) ?? null;
+    const current = new Map(clips.map((clip) => [clip.path, clip]));
+    this.history = this.history.map((place) => (place.clip ? { ...place, clip: current.get(place.clip.path) ?? null } : place));
+  }
+
+  private visit(place: Place) {
+    this.history = [...this.history.slice(0, this.index + 1), place];
+    this.index = this.history.length - 1;
   }
 }
 

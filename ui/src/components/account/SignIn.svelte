@@ -26,14 +26,14 @@
   <div class="mt-1.5 flex items-center gap-2">
     <button
       type="submit"
-      class="h-9 rounded-full bg-bone px-4 text-[13px] font-semibold text-ink transition-opacity disabled:opacity-40"
+      class="h-9 rounded-full bg-fg px-4 text-[13px] font-semibold text-panel transition-opacity disabled:opacity-40"
       disabled={!ready || cloud.busy}
     >
       {creating ? "Create account" : "Sign in"}
     </button>
     <button
       type="button"
-      class="h-9 rounded-full bg-ash px-4 text-[13px] font-medium transition-colors hover:bg-smoke disabled:opacity-60"
+      class="h-9 rounded-full bg-chip px-4 text-[13px] font-medium transition-colors hover:bg-edge disabled:opacity-60"
       disabled={cloud.awaitingDiscord}
       onclick={() => cloud.discord()}
     >
@@ -41,7 +41,7 @@
     </button>
     <button
       type="button"
-      class="ml-auto h-9 px-1 text-[13px] text-dust transition-colors hover:text-bone"
+      class="ml-auto h-9 px-1 text-[13px] text-muted transition-colors hover:text-fg"
       onclick={() => (creating = !creating)}
     >
       {creating ? "I have an account" : "New here?"}

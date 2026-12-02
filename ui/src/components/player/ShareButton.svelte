@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Check, Link } from "@lucide/svelte";
+  import Check from "~icons/solar/check-circle-bold";
+  import Link from "~icons/solar/link-round-bold";
   import { shell } from "@lantharos/sabine";
   import { onDestroy } from "svelte";
   import { fade } from "svelte/transition";
@@ -15,36 +16,36 @@
 </script>
 
 {#if current && "progress" in current}
-  <div class="flex h-8 items-center gap-2.5 rounded-lg bg-ash px-3" in:fade={{ duration: 150 }}>
-    <span class="text-[12.5px] text-dust">Sharing</span>
+  <div class="flex h-10 items-center gap-2.5 rounded-[14px] bg-chip px-3" in:fade={{ duration: 150 }}>
+    <span class="text-[12.5px] text-muted">Sharing</span>
     <div
-      class="h-[5px] w-24 overflow-hidden rounded-full bg-smoke"
+      class="h-[5px] w-24 overflow-hidden rounded-full bg-edge"
       role="progressbar"
       aria-label="Sharing"
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(current.progress * 100)}
     >
-      <div class="h-full rounded-full bg-signal transition-[width] duration-150 ease-linear" style:width="{current.progress * 100}%"></div>
+      <div class="h-full rounded-full bg-accent transition-[width] duration-150 ease-linear" style:width="{current.progress * 100}%"></div>
     </div>
   </div>
 {:else if current}
   <button
     type="button"
-    class="flex h-8 items-center gap-2 rounded-lg bg-ash px-2.5 text-[13px] font-medium transition-colors hover:bg-smoke"
+    class="flex h-10 items-center gap-2 rounded-[14px] bg-chip px-2.5 text-[13.5px] font-semibold transition-colors hover:bg-edge"
     onclick={() => shell.openLink(current.url)}
     in:fade={{ duration: 150 }}
   >
-    <Check class="size-[16px] text-signal" strokeWidth={2.2} />
+    <Check class="size-[16px] text-accent" />
     Link copied
   </button>
 {:else}
   <button
     type="button"
-    class="flex h-8 items-center gap-2 rounded-lg px-2 text-[13px] font-medium text-dust transition-colors hover:bg-ash hover:text-bone"
+    class="flex h-10 items-center gap-2 rounded-[14px] bg-accent px-4 text-[13.5px] font-semibold text-panel transition-colors hover:bg-white"
     onclick={() => sharing.share(clip, mix)}
   >
-    <Link class="size-[16px]" strokeWidth={1.8} />
+    <Link class="size-[16px]" />
     Share
   </button>
 {/if}

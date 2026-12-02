@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { Mic, MicOff, Volume2, VolumeX } from "@lucide/svelte";
+  import Mic from "~icons/solar/microphone-bold";
+  import MicOff from "~icons/solar/microphone-off-bold";
+  import Volume2 from "~icons/solar/volume-loud-bold";
+  import VolumeX from "~icons/solar/volume-cross-bold";
   import VolumeSlider from "./VolumeSlider.svelte";
 
   let { name, volume, onchange, ondone }: { name: string; volume: number; onchange: (volume: number) => void; ondone: () => void } =
@@ -24,19 +27,19 @@
     type="button"
     aria-label={muted ? `Unmute ${name}` : `Mute ${name}`}
     aria-pressed={!muted}
-    class="grid size-7 shrink-0 place-items-center rounded-md transition-colors hover:bg-ash {muted ? 'text-dust' : 'text-bone'}"
+    class="grid size-7 shrink-0 place-items-center rounded-md transition-colors hover:bg-chip {muted ? 'text-muted' : 'text-fg'}"
     onclick={toggle}
   >
     {#if microphone}
-      {#if muted}<MicOff class="size-[15px]" strokeWidth={1.8} />{:else}<Mic class="size-[15px]" strokeWidth={1.8} />{/if}
+      {#if muted}<MicOff class="size-[15px]" />{:else}<Mic class="size-[15px]" />{/if}
     {:else if muted}
-      <VolumeX class="size-[15px]" strokeWidth={1.8} />
+      <VolumeX class="size-[15px]" />
     {:else}
-      <Volume2 class="size-[15px]" strokeWidth={1.8} />
+      <Volume2 class="size-[15px]" />
     {/if}
   </button>
   <div class="flex min-w-0 flex-col gap-0.5">
-    <span class="truncate text-[12px] font-medium {muted ? 'text-dust' : ''}">{name}</span>
+    <span class="truncate text-[12px] font-medium {muted ? 'text-muted' : ''}">{name}</span>
     <VolumeSlider value={volume} label="{name} volume" {onchange} {ondone} />
   </div>
 </div>

@@ -20,7 +20,7 @@
   });
 </script>
 
-<div class="scrollbar-thin h-full overflow-y-auto pr-8 pb-10 pl-4">
+<div class="scrollbar-thin h-full overflow-y-auto px-8 pt-7 pb-10">
   <PageHeader title="Settings" />
   {#if settings}
     <div class="mt-5 max-w-[720px]">
@@ -98,7 +98,7 @@
       <Row label="Clips folder" hint={library.folder}>
         <button
           type="button"
-          class="rounded-full bg-ash px-3.5 py-1.5 text-[13px] font-medium transition-colors hover:bg-smoke"
+          class="rounded-full bg-chip px-3.5 py-1.5 text-[13px] font-medium transition-colors hover:bg-edge"
           onclick={() => shell.showFolder(library.folder)}
         >
           Open

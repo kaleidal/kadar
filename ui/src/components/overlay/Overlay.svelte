@@ -3,7 +3,7 @@
 </script>
 
 <script lang="ts">
-  import { Check } from "@lucide/svelte";
+  import Check from "~icons/solar/check-circle-bold";
   import { onMount } from "svelte";
   import Mark from "../chrome/Mark.svelte";
 
@@ -37,12 +37,12 @@
       {#if notice === "clipping"}
         <Mark class="size-7" />
       {:else if notice === "recording"}
-        <span class="grid size-7 place-items-center bg-smoke">
-          <span class="size-2.5 animate-pulse rounded-full bg-signal"></span>
+        <span class="grid size-7 place-items-center bg-edge">
+          <span class="size-2.5 animate-pulse rounded-full bg-accent"></span>
         </span>
       {:else}
-        <span class="grid size-7 place-items-center bg-signal text-ink">
-          <Check class="size-[16px]" strokeWidth={2.8} />
+        <span class="grid size-7 place-items-center bg-accent text-panel">
+          <Check class="size-[16px]" />
         </span>
       {/if}
     </span>
@@ -83,14 +83,14 @@
 
   .edge {
     width: 5px;
-    background: var(--color-signal);
+    background: var(--color-accent);
     clip-path: none;
     transform: translateX(-100%);
     transition: transform 240ms var(--ease);
   }
 
   .glow {
-    background: color-mix(in oklab, var(--color-signal) 38%, transparent);
+    background: color-mix(in oklab, var(--color-accent) 38%, transparent);
   }
 
   .panel {
@@ -99,7 +99,7 @@
     align-items: center;
     gap: 14px;
     padding: 0 20px 0 16px;
-    background: color-mix(in oklab, var(--color-ink) 94%, transparent);
+    background: color-mix(in oklab, var(--color-panel) 94%, transparent);
     box-shadow: 0 14px 40px rgb(0 0 0 / 0.45);
   }
 
@@ -124,19 +124,19 @@
   .title {
     font-size: 15px;
     font-weight: 600;
-    color: var(--color-bone);
+    color: var(--color-fg);
   }
 
   .detail {
     font-size: 12.5px;
-    color: var(--color-dust);
+    color: var(--color-muted);
   }
 
   kbd {
-    background: var(--color-smoke);
+    background: var(--color-edge);
     padding: 0 6px;
     font: 600 13px var(--font-sans);
-    box-shadow: inset 0 -2px 0 0 var(--color-ink);
+    box-shadow: inset 0 -2px 0 0 var(--color-panel);
   }
 
   [data-phase="in"] .edge {

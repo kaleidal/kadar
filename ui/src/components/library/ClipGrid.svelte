@@ -18,8 +18,8 @@
 
 {#each groups as [label, group] (label)}
   <section>
-    <h2 class="mt-8 mb-3 text-[14.5px] font-medium text-dust">{label}</h2>
-    <div class="grid grid-cols-[repeat(auto-fill,minmax(270px,1fr))] gap-x-5 gap-y-6">
+    <h3 class="mt-6 mb-3 text-[14px] font-semibold text-muted">{label}</h3>
+    <div class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
       {#each group as clip (clip.path)}
         <div animate:flip={{ duration: 360 }}>
           <ClipTile {clip} {showGame} />

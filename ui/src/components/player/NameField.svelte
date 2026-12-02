@@ -26,7 +26,7 @@
   <input
     bind:this={input}
     bind:value={draft}
-    class="min-w-0 flex-1 rounded-lg bg-ash px-2 py-0.5 font-display text-[21px] font-semibold tracking-[-0.01em] outline-none select-text"
+    class="min-w-0 flex-1 rounded-lg bg-chip px-2 py-0.5 text-[21px] font-semibold tracking-[-0.01em] outline-none select-text"
     spellcheck="false"
     onblur={commit}
     onkeydown={(event) => {
@@ -38,7 +38,7 @@
 {:else}
   <button
     type="button"
-    class="min-w-0 truncate rounded-lg px-2 py-0.5 text-left font-display text-[21px] font-semibold tracking-[-0.01em] transition-colors hover:bg-ash"
+    class="min-w-0 truncate rounded-lg px-2 py-0.5 text-left text-[21px] font-semibold tracking-[-0.01em] transition-colors hover:bg-chip"
     aria-label="Rename"
     onclick={edit}
   >

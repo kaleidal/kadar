@@ -14,7 +14,7 @@
     class="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center"
     transition:fly={{ y: 12, duration: 260 }}
   >
-    <p class="pointer-events-auto max-w-[520px] rounded-xl bg-smoke px-4 py-2.5 text-[13.5px] shadow-2xl shadow-black/50">
+    <p class="pointer-events-auto max-w-[520px] rounded-xl bg-edge px-4 py-2.5 text-[13.5px] shadow-2xl shadow-black/50">
       {problem.message}
     </p>
   </div>

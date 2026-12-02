@@ -7,8 +7,8 @@
 </script>
 
 <div class="flex items-center gap-3">
-  <span class="text-[13px] text-dust tabular-nums">{size(used)} of {size(limit)}</span>
-  <div class="h-1.5 w-[140px] overflow-hidden rounded-full bg-coal">
-    <div class="h-full rounded-full {share > 0.9 ? 'bg-signal' : 'bg-bone'}" style:width="{share * 100}%"></div>
+  <span class="text-[13px] text-muted tabular-nums">{size(used)} of {size(limit)}</span>
+  <div class="h-1.5 w-[140px] overflow-hidden rounded-full bg-raised">
+    <div class="h-full rounded-full {share > 0.9 ? 'bg-accent' : 'bg-fg'}" style:width="{share * 100}%"></div>
   </div>
 </div>

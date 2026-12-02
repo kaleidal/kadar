@@ -16,12 +16,13 @@ fn main() {
         |window| {
             let window = desktop::integrate(window.app().background())?
                 .title("Kadar")
-                .size(1440, 900)
-                .min_size(960, 600)
+                .size(1600, 1000)
+                .min_size(1100, 700)
                 .transparent(true)
                 .app_chrome(AppChrome {
+                    titlebar: 68,
                     sidebar: 0,
-                    control_width: 34,
+                    control_width: 44,
                     ..AppChrome::default()
                 })
                 .bridge_typed("library.list", library::list)

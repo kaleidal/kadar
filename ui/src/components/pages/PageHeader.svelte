@@ -4,8 +4,8 @@
   let { title, detail, children }: { title: string; detail?: string; children?: Snippet } = $props();
 </script>
 
-<div class="flex items-end gap-4 pt-3 pb-1">
-  <h1 class="font-display text-[34px] leading-none font-semibold tracking-[-0.02em]">{title}</h1>
-  {#if detail}<span class="pb-[3px] text-[13.5px] text-dust tabular-nums">{detail}</span>{/if}
+<div class="flex items-baseline gap-3">
+  <h2 class="text-[21px] leading-none font-bold tracking-[-0.01em]">{title}</h2>
+  {#if detail}<span class="text-[13px] font-medium text-muted tabular-nums">{detail}</span>{/if}
   {#if children}<div class="ml-auto">{@render children()}</div>{/if}
 </div>
