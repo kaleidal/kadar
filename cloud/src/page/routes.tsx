@@ -11,6 +11,7 @@ const PAGE_CACHE = "public, max-age=60";
 const gone = () => <Message title="This clip is gone" detail="It expired or its owner took it down." />;
 
 export const pages = new Hono()
+  .get("/", (c) => c.html(page(<Message title="Kadar" tab="Kadar" detail="Save the last minute of your game with one key." />)))
   .get("/signed-in", (c) => c.html(page(<Message title="You're signed in" detail="You can close this tab and go back to Kadar." />)))
   .get("/not-signed-in", (c) => c.html(page(<Message title="You're not signed in" detail="Discord didn't sign you in. Go back to Kadar to try again." />)))
   .get("/upgraded", (c) => c.html(page(<Message title="Thanks for upgrading" detail="Your shares are permanent now. You can go back to Kadar." />)))

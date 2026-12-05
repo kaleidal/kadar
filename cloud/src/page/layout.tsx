@@ -33,9 +33,9 @@ export function Document({ title, head, children }: { title: string; head?: Chil
   );
 }
 
-export function Message({ title, detail }: { title: string; detail: string }) {
+export function Message({ title, detail, tab = `${title} · Kadar` }: { title: string; detail: string; tab?: string }) {
   return (
-    <Document title={`${title} · Kadar`}>
+    <Document title={tab}>
       <Mark />
       <div class="message">
         <h1>{title}</h1>
