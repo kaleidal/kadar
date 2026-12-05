@@ -13,8 +13,9 @@ you share.
 
 ## Plans
 
-| | Free | Paid |
+| | Free | Plus |
 | --- | --- | --- |
+| Price | free | $4 a month or $40 a year |
 | Links last | 14 days | forever |
 | Storage for live shares | 3 GB | 100 GB |
 | Largest clip | 500 MB, 5 minutes | 10 GB, 1 hour |
@@ -55,8 +56,10 @@ Point the app at it with `KADAR_CLOUD=http://localhost:8790 sabine dev`.
 
 2. Create an R2 API token with object read and write on the bucket, and set `R2_ENDPOINT` to
    `https://<account id>.r2.cloudflarestorage.com`.
-3. Create the Polar product and a webhook pointing at `https://<domain>/api/auth/polar/webhooks`
-   that sends `customer.state_changed`. Put the product's ID into `POLAR_PRODUCT_ID`.
+3. Create the monthly and yearly Plus products in Polar and a webhook pointing at
+   `https://<domain>/api/auth/polar/webhooks` that sends `customer.state_changed`. Put the products'
+   IDs into `POLAR_PLUS_MONTHLY` and `POLAR_PLUS_YEARLY`. Upgrading opens one checkout that offers
+   both.
 4. Add `https://<domain>/api/auth/callback/discord` as a redirect in the Discord application.
 5. Set the secrets, then deploy:
 

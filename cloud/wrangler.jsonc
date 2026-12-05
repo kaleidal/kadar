@@ -25,7 +25,8 @@
         "R2_ENDPOINT": "http://localhost:8790/cdn-cgi/local/r2/s3",
         "R2_BUCKET": "kadar-dev",
         "POLAR_SERVER": "sandbox",
-        "POLAR_PRODUCT_ID": "00000000-0000-0000-0000-000000000000"
+        "POLAR_PLUS_MONTHLY": "00000000-0000-0000-0000-000000000000",
+        "POLAR_PLUS_YEARLY": "00000000-0000-0000-0000-000000000000"
       },
       "d1_databases": [
         {
@@ -66,7 +67,8 @@
         "R2_ENDPOINT": "https://ab780d52c6d4df0c826897411f1558e0.r2.cloudflarestorage.com",
         "R2_BUCKET": "kadar",
         "POLAR_SERVER": "production",
-        "POLAR_PRODUCT_ID": "<POLAR_PRODUCT_ID>"
+        "POLAR_PLUS_MONTHLY": "b370cd89-f81d-4d55-a77a-27a9c613779e",
+        "POLAR_PLUS_YEARLY": "f5d7ee70-b5b0-4e34-bb65-b7a226cb5d6e"
       },
       "d1_databases": [
         {

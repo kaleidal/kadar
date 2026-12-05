@@ -126,7 +126,7 @@ pub fn sign_out(token: &str) -> Result<(), Failure> {
 }
 
 pub fn checkout(token: &str) -> Result<String, Failure> {
-    post::<Link>("/api/auth/checkout", Some(token), json!({ "slug": "plus" })).map(|link| link.url)
+    post::<Link>("/api/account/upgrade", Some(token), json!({})).map(|link| link.url)
 }
 
 pub fn account(token: &str) -> Result<Account, Failure> {
