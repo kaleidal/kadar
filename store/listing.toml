@@ -8,3 +8,11 @@ categories = ["AudioVideo", "Video", "Game"]
 homepage = "https://kadar.kaleid.al"
 brand_color = "#15171b"
 listed = false
+
+[[screenshots]]
+file = "screenshots/library.png"
+caption = "Press F8 in any game to save the last minute"
+
+[[screenshots]]
+file = "screenshots/settings.png"
+caption = "Choose clip length, frame rate and quality"
