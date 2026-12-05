@@ -1,17 +1,23 @@
+const face = (weight: number, file: string) =>
+  `@font-face { font-family: "Open Runde"; font-weight: ${weight}; font-display: swap; src: url("/fonts/OpenRunde-${file}.woff2") format("woff2"); }`;
+
 export const styles = `
+${face(400, "Regular")}
+${face(500, "Medium")}
+${face(600, "Semibold")}
 :root {
-  --ink: #0e0d0c;
-  --coal: #171513;
-  --bone: #f2ede6;
-  --dust: #958d84;
-  --signal: #ff5a1f;
+  --ink: #0d0e11;
+  --coal: #191b20;
+  --bone: #f1f3f6;
+  --dust: #8b9099;
+  --signal: #e8eaee;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--ink); color: var(--bone); }
 body {
   min-height: 100dvh;
-  font: 400 15px/1.5 "Funnel Sans", system-ui, sans-serif;
+  font: 400 15px/1.5 "Open Runde", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   display: flex;
   flex-direction: column;
@@ -29,8 +35,7 @@ main { width: min(1180px, 100%); margin: 0 auto; padding: 28px 16px 56px; }
 .stage video { display: block; width: 100%; height: 100%; object-fit: contain; accent-color: var(--signal); }
 h1 {
   margin: 22px 0 0;
-  font: 600 clamp(22px, 3vw, 30px)/1.15 "Funnel Display", system-ui, sans-serif;
-  letter-spacing: -0.015em;
+  font: 600 clamp(22px, 3vw, 30px)/1.15 "Open Runde", system-ui, sans-serif;
   overflow-wrap: anywhere;
 }
 .about { margin: 6px 0 0; color: var(--dust); display: flex; flex-wrap: wrap; gap: 0 10px; }

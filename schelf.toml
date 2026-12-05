@@ -1,0 +1,23 @@
+#:schema https://schelf.store/schemas/schelf.toml.json
+id = "al.kaleid.Kadar"
+kind = "app"
+format = "sabine"
+permissions = "Sabine.toml"
+listing = "store/"
+licence = "MIT"
+repository = "kaleidal/kadar"
+platforms = ["linux-x86_64", "windows-x86_64"]
+
+[requires]
+sabine = "0.118"
+
+[privacy]
+telemetry = "none"
+ads = false
+ai = "none"
+
+[channels.stable]
+keep = 3
+
+[channels.nightly]
+keep = 2

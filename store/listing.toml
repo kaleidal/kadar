@@ -1,0 +1,10 @@
+#:schema https://schelf.store/schemas/listing.toml.json
+name = "Kadar"
+summary = "Save the last minute of your game with one key"
+description = "Kadar keeps the last minutes of your game ready in memory and saves them as a clip when you press F8. Cut clips on a timeline with a filmstrip and every audio track, export them, or share a link that plays right in Discord."
+icon = "icon.svg"
+keywords = ["clips", "replay", "recording", "gameplay", "highlights", "game capture"]
+categories = ["AudioVideo", "Video", "Game"]
+homepage = "https://kadar.kaleid.al"
+brand_color = "#15171b"
+listed = false

@@ -1,0 +1,67 @@
+name: Publish to Schelf
+
+on:
+  push:
+    branches: [main]
+    paths: [Sabine.toml]
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Channel
+        type: choice
+        options: [stable, nightly]
+        default: nightly
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: compare
+        run: |
+          if [ "${{ github.event_name }}" = workflow_dispatch ]; then
+            echo changed=true >> "$GITHUB_OUTPUT"
+          elif git diff HEAD^ HEAD -- Sabine.toml | grep -q '^[-+]version'; then
+            echo changed=true >> "$GITHUB_OUTPUT"
+          else
+            echo changed=false >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: version
+    if: needs.version.outputs.changed == 'true'
+    uses: Lantharos/Sabine/.github/workflows/release-app.yml@v0.118
+    with:
+      sabine_version: v0.118
+      platforms: linux-x86_64 windows-x86_64
+      linux_packages: libpipewire-0.3-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+      accept_wix_eula: true
+    secrets: inherit
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+      - uses: Lantharos/Store/publish@v1
+        with:
+          files: dist/**
+          channel: ${{ inputs.channel || 'stable' }}

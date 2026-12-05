@@ -31,3 +31,6 @@ tray-icon = "assets/tray.png"
 [sandbox]
 unsandboxed = true
 reason = "It reads which game each running program belongs to and finds game libraries on every drive."
+
+[updates]
+provider = "schelf"
