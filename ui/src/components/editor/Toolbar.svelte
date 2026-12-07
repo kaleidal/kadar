@@ -7,7 +7,7 @@
   import Trash2 from "~icons/solar/trash-bin-minimalistic-bold";
   import Undo2 from "~icons/solar/undo-left-round-bold";
   import ZoomIn from "~icons/solar/magnifer-zoom-in-bold";
-  import type { Editor } from "../../lib/edit.svelte";
+  import type { Editor } from "../../lib/player/edit.svelte";
   import { timecode } from "../../lib/format";
 
   let {
@@ -78,7 +78,7 @@
     <ZoomIn class="size-[16px]" />
     <div
       bind:this={bar}
-      class="group relative h-5 w-28 cursor-pointer touch-none"
+      class="group relative h-5 w-28 touch-none"
       role="slider"
       tabindex="-1"
       aria-label="Zoom"

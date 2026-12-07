@@ -1,8 +1,8 @@
 <script lang="ts">
   import Film from "~icons/solar/clapperboard-bold";
   import { appearance } from "../../lib/appearance.svelte";
-  import type { Editor } from "../../lib/edit.svelte";
-  import type { Preview } from "../../lib/preview.svelte";
+  import type { AudioLane, Editor } from "../../lib/player/edit.svelte";
+  import type { Preview } from "../../lib/player/preview.svelte";
   import { drawFilmstrip, drawWaveform, prepare, type View } from "./lanes";
   import { drawRuler } from "./ruler";
   import TrackHeader from "./TrackHeader.svelte";
@@ -17,7 +17,7 @@
   let {
     editor,
     preview,
-    names,
+    audio,
     time,
     playing,
     zoom = $bindable(1),
@@ -26,7 +26,7 @@
   }: {
     editor: Editor;
     preview: Preview;
-    names: string[];
+    audio: AudioLane[];
     time: number;
     playing: boolean;
     zoom: number;
@@ -41,13 +41,17 @@
   let videoCanvas = $state<HTMLCanvasElement>();
   let audioCanvases = $state<HTMLCanvasElement[]>([]);
   let dragging = $state<{ index: number; edge: "start" | "end"; source: number; x: number } | null>(null);
+  /** A piece held by its middle: it slides along the edit once the pointer moves far enough. */
+  let sliding = $state<{ index: number; at: number; x: number; moved: boolean } | null>(null);
   let scrubbing = false;
   let adjusting = false;
 
   const fit = $derived(width / Math.max(editor.duration, 0.1));
   const scale = $derived(fit * zoom);
-  const content = $derived(Math.max(width, editor.length * scale));
-  const lanes = $derived(VIDEO + names.length * (AUDIO + GAP));
+  // Room past the end, so the last piece can slide or grow later into the edit.
+  const content = $derived(Math.max(width, editor.length * scale + 160));
+  const starts = $derived(editor.segments.map((segment) => segment.at));
+  const lanes = $derived(VIDEO + audio.length * (AUDIO + GAP));
 
   $effect(() => {
     limit = Math.max(1, MOST_PIXELS_PER_SECOND / Math.max(fit, 0.001));
@@ -62,13 +66,14 @@
 
   $effect(() => {
     if (!rulerCanvas || !videoCanvas || width === 0) return;
-    const view: View = { segments: editor.segments, starts: editor.starts, scale, scroll, width, radius: appearance.square ? 0 : 6 };
+    const view: View = { segments: editor.segments, starts, scale, scroll, width, radius: appearance.square ? 0 : 6 };
     drawRuler(prepare(rulerCanvas, width, RULER), scale, scroll, width, RULER, { tick: palette.edge, label: palette.muted });
     const video = prepare(videoCanvas, width, VIDEO);
     if (preview.filmstrip) drawFilmstrip(video, view, VIDEO, preview.filmstrip, palette.chip);
     else drawWaveform(video, view, VIDEO, undefined, 1, { background: palette.chip, wave: palette.edge });
-    audioCanvases.forEach((canvas, track) => {
-      if (!canvas) return;
+    audioCanvases.forEach((canvas, index) => {
+      const track = audio[index]?.track;
+      if (!canvas || track === undefined) return;
       const muted = editor.volumes[track] === 0;
       drawWaveform(prepare(canvas, width, AUDIO), view, AUDIO, preview.waveforms?.tracks[track], preview.waveforms?.perSecond ?? 1, {
         background: palette.panel,
@@ -96,8 +101,13 @@
   }
 
   function select(event: PointerEvent, index: number) {
+    event.preventDefault();
+    event.stopPropagation();
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     editor.selected = index;
-    scrub(event);
+    editor.grab();
+    sliding = { index, at: editor.segments[index].at, x: event.clientX, moved: false };
+    onseek(timeAt(event), true);
   }
 
   function grabEdge(event: PointerEvent, index: number, edge: "start" | "end") {
@@ -113,16 +123,22 @@
     if (dragging) {
       editor.moveEdge(dragging.index, dragging.edge, dragging.source + (event.clientX - dragging.x) / scale);
       const segment = editor.segments[dragging.index];
-      onseek(editor.starts[dragging.index] + (dragging.edge === "start" ? 0 : segment.end - segment.start - 0.01), false);
+      onseek(segment.at + (dragging.edge === "start" ? 0 : segment.end - segment.start - 0.01), false);
+    } else if (sliding) {
+      const distance = event.clientX - sliding.x;
+      if (!sliding.moved && Math.abs(distance) < 4) return;
+      sliding.moved = true;
+      editor.moveSegment(sliding.index, sliding.at + distance / scale);
     } else if (scrubbing) {
       onseek(timeAt(event), false);
     }
   }
 
   function release() {
-    if (dragging) {
+    if (dragging || sliding) {
       editor.release();
       dragging = null;
+      sliding = null;
     }
     if (scrubbing) onseek(time, true);
     scrubbing = false;
@@ -161,7 +177,7 @@
       <Film class="size-[15px] text-muted" />
       Video
     </div>
-    {#each names as name, track (track)}
+    {#each audio as { track, name } (track)}
       <div style:height="{AUDIO}px" style:margin-top="{GAP}px">
         <TrackHeader {name} volume={editor.volumes[track]} onchange={(value) => volume(track, value)} ondone={settle} />
       </div>
@@ -183,16 +199,25 @@
     <div class="relative h-full" style:width="{content}px">
       <canvas
         bind:this={rulerCanvas}
-        class="sticky left-0 block cursor-pointer"
+        class="sticky left-0 block"
         style:width="{width}px"
         style:height="{RULER}px"
         onpointerdown={scrub}
       ></canvas>
-      <div class="sticky left-0" style:width="{width}px" style:margin-top="{GAP}px">
+      <div
+        class="sticky left-0"
+        style:width="{width}px"
+        style:margin-top="{GAP}px"
+        role="presentation"
+        onpointerdown={(event) => {
+          editor.selected = null;
+          scrub(event);
+        }}
+      >
         <canvas bind:this={videoCanvas} class="block" style:width="{width}px" style:height="{VIDEO}px"></canvas>
-        {#each names as _, track (track)}
+        {#each audio as _, index (index)}
           <canvas
-            bind:this={audioCanvases[track]}
+            bind:this={audioCanvases[index]}
             class="block"
             style:width="{width}px"
             style:height="{AUDIO}px"
@@ -204,10 +229,10 @@
       {#each editor.segments as segment, index (index)}
         {@const selected = editor.selected === index}
         <div
-          class="group absolute rounded-[7px] ring-inset transition-shadow duration-150 {selected
+          class="group absolute rounded-[7px] ring-inset transition-shadow duration-150 {sliding?.moved && sliding.index === index ? 'cursor-grabbing' : 'cursor-grab'} {selected
             ? 'ring-2 ring-accent'
             : 'ring-1 ring-transparent hover:ring-fg/25'}"
-          style:left="{editor.starts[index] * scale}px"
+          style:left="{segment.at * scale}px"
           style:width="{Math.max(0, (segment.end - segment.start) * scale - 2)}px"
           style:top="{RULER + GAP}px"
           style:height="{lanes}px"

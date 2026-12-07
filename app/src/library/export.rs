@@ -1,7 +1,6 @@
 use std::{
     collections::HashMap,
     fs,
-    ops::Range,
     path::{Path, PathBuf},
     sync::{
         Arc, LazyLock, Mutex, MutexGuard, OnceLock,
@@ -10,7 +9,7 @@ use std::{
     time::Duration,
 };
 
-use kadar_export::{Edit, Job, Outcome, Track};
+use kadar_export::{Edit, Job, Outcome, Segment, Track};
 use sabine::{BridgeEvent, BridgeEventEmitter, prelude::*};
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -19,7 +18,7 @@ use super::{EXTENSION, Span, clip_path, failed, folder};
 
 pub const PROGRESS: BridgeEvent<ExportProgress> = BridgeEvent::new("library.exportProgress");
 
-const FOLDER: &str = "Exports";
+pub(super) const FOLDER: &str = "Exports";
 
 #[derive(Clone, Serialize, Type)]
 pub struct ExportProgress {
@@ -33,6 +32,10 @@ pub struct Export {
     segments: Vec<Span>,
     tracks: Vec<TrackMix>,
     quality: ExportQuality,
+    /// Made only to upload: written to a scratch folder instead of the exports
+    /// one, and deleted once it's sent.
+    #[serde(default)]
+    upload: bool,
 }
 
 #[derive(Deserialize, Type)]
@@ -70,7 +73,11 @@ pub fn launch(events: BridgeEventEmitter) {
 pub async fn export(request: Export) -> Result<Option<Exported>, BridgeError> {
     let source = clip_path(&request.path)?;
     let segments = segments(&request.segments)?;
-    let folder = folder()?.join(FOLDER);
+    let folder = if request.upload {
+        scratch()
+    } else {
+        folder()?.join(FOLDER)
+    };
     fs::create_dir_all(&folder)
         .map_err(|error| failed("Couldn't make the exports folder", error))?;
     let cancel = Arc::new(AtomicBool::new(false));
@@ -128,6 +135,11 @@ pub async fn export(request: Export) -> Result<Option<Exported>, BridgeError> {
     }
 }
 
+/// Where exports made only to upload wait to be sent.
+pub fn scratch() -> PathBuf {
+    std::env::temp_dir().join("Kadar uploads")
+}
+
 pub fn cancel(request: Cancel) -> Result<(), BridgeError> {
     if let Some(cancel) = running().get(&clip_path(&request.path)?) {
         cancel.store(true, Ordering::Relaxed);
@@ -139,21 +151,35 @@ fn running() -> MutexGuard<'static, HashMap<PathBuf, Arc<AtomicBool>>> {
     RUNNING.lock().expect("exports lock")
 }
 
-fn segments(spans: &[Span]) -> Result<Vec<Range<Duration>>, BridgeError> {
+fn segments(spans: &[Span]) -> Result<Vec<Segment>, BridgeError> {
     let unusable = || BridgeError::new("That edit can't be exported");
+    let mut next = Duration::ZERO;
     let segments = spans
         .iter()
         .map(|span| {
-            match (
+            let (Ok(start), Ok(end)) = (
                 Duration::try_from_secs_f64(span.start),
                 Duration::try_from_secs_f64(span.end),
-            ) {
-                (Ok(start), Ok(end)) if end > start => Ok(start..end),
-                _ => Err(unusable()),
+            ) else {
+                return Err(unusable());
+            };
+            let at = match span.at {
+                Some(at) => Duration::try_from_secs_f64(at).map_err(|_| unusable())?,
+                None => next,
+            };
+            if end <= start || at < next {
+                return Err(unusable());
             }
+            next = at + (end - start);
+            Ok(Segment {
+                source: start..end,
+                at,
+            })
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let ordered = segments.windows(2).all(|pair| pair[0].end <= pair[1].start);
+    let ordered = segments
+        .windows(2)
+        .all(|pair| pair[0].source.end <= pair[1].source.start);
     if segments.is_empty() || !ordered {
         return Err(unusable());
     }

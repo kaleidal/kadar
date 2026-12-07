@@ -1,3 +1,4 @@
+mod faststart;
 #[cfg(target_os = "linux")]
 mod linux;
 pub mod preview;
@@ -11,7 +12,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 
 #[cfg(target_os = "linux")]
 use linux::transcode;
@@ -33,9 +34,17 @@ pub struct Job {
     pub quality: Quality,
 }
 
+/// The parts of the source to keep, in order, each placed where it starts in
+/// the export. Time between them holds the last frame, in silence.
 #[derive(Clone)]
 pub struct Edit {
-    pub segments: Vec<Range<Duration>>,
+    pub segments: Vec<Segment>,
+}
+
+#[derive(Clone)]
+pub struct Segment {
+    pub source: Range<Duration>,
+    pub at: Duration,
 }
 
 #[derive(Clone, Copy)]
@@ -75,6 +84,13 @@ pub fn export(job: &Job, cancel: &AtomicBool, mut progress: impl FnMut(f64)) -> 
             progress(fraction);
         }
     });
+    let outcome = outcome.and_then(|outcome| {
+        if matches!(outcome, Outcome::Finished) {
+            faststart::faststart(&job.destination)
+                .context("couldn't put the file's index first")?;
+        }
+        Ok(outcome)
+    });
     if !matches!(outcome, Ok(Outcome::Finished)) {
         let _ = std::fs::remove_file(&job.destination);
     }
@@ -90,15 +106,15 @@ impl Job {
 impl Edit {
     pub fn length(&self) -> Duration {
         self.segments
-            .iter()
-            .map(|segment| segment.end - segment.start)
-            .sum()
+            .last()
+            .map(|last| last.at + (last.source.end - last.source.start))
+            .unwrap_or_default()
     }
 
     pub fn bounds(&self) -> Range<Duration> {
         let first = self.segments.first().expect("an edit keeps a segment");
         let last = self.segments.last().expect("an edit keeps a segment");
-        first.start..last.end
+        first.source.start..last.source.end
     }
 
     pub fn output(&self, source: Duration) -> Option<Duration> {
@@ -139,11 +155,7 @@ impl Edit {
     fn timeline(&self) -> impl Iterator<Item = (&Range<Duration>, Duration)> {
         self.segments
             .iter()
-            .scan(Duration::ZERO, |output, segment| {
-                let start = *output;
-                *output += segment.end - segment.start;
-                Some((segment, start))
-            })
+            .map(|segment| (&segment.source, segment.at))
     }
 }
 
@@ -156,4 +168,45 @@ struct Cut {
 fn frame(at: Duration, rate: u32) -> u64 {
     let nanos_per_second = u128::from(NANOS_PER_SECOND);
     ((at.as_nanos() * u128::from(rate) + nanos_per_second / 2) / nanos_per_second) as u64
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::{Edit, Segment};
+
+    fn seconds(value: f64) -> Duration {
+        Duration::from_secs_f64(value)
+    }
+
+    fn edit() -> Edit {
+        Edit {
+            segments: vec![
+                Segment {
+                    source: seconds(2.0)..seconds(4.0),
+                    at: seconds(1.0),
+                },
+                Segment {
+                    source: seconds(6.0)..seconds(9.0),
+                    at: seconds(5.0),
+                },
+            ],
+        }
+    }
+
+    #[test]
+    fn segments_keep_their_place() {
+        let edit = edit();
+        assert_eq!(edit.length(), seconds(8.0));
+        assert_eq!(edit.output(seconds(3.0)), Some(seconds(2.0)));
+        assert_eq!(edit.output(seconds(7.0)), Some(seconds(6.0)));
+        assert_eq!(edit.output(seconds(5.0)), None);
+    }
+
+    #[test]
+    fn audio_lands_after_a_gap() {
+        let cut = edit().cut(seconds(6.0), 48_000, 48_000).expect("kept");
+        assert_eq!((cut.skip, cut.frames, cut.at), (0, 48_000, 5 * 48_000));
+    }
 }

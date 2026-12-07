@@ -62,6 +62,7 @@
         ]
       },
       "routes": [{ "pattern": "kadar.kaleid.al", "custom_domain": true }],
+      "triggers": { "crons": ["17 * * * *"] },
       "vars": {
         "BETTER_AUTH_URL": "https://kadar.kaleid.al",
         "R2_ENDPOINT": "https://ab780d52c6d4df0c826897411f1558e0.r2.cloudflarestorage.com",

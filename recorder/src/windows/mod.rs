@@ -113,10 +113,7 @@ impl Session {
                 }
             }),
         };
-        let mut inputs = vec![Input::Desktop];
-        if settings.microphone {
-            inputs.push(Input::Microphone);
-        }
+        let inputs = Input::everything(settings.window, settings.microphone);
         let audio = Audio::start(&inputs, &output, clock, &report)?;
         let capture = Capture::start(settings.window, device, pipeline, clock, report.clone())?;
         Ok(Self {

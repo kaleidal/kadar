@@ -16,6 +16,7 @@ export const account = new Hono()
       plan: user.plan,
       used: await used(user.id),
       limits: limits[user.plan],
+      plus: limits.paid,
     });
   })
   .post("/upgrade", async (c) => {

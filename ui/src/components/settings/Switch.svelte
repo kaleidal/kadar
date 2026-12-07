@@ -7,7 +7,7 @@
   role="switch"
   aria-checked={checked}
   aria-label={label}
-  class="relative h-[26px] w-[46px] rounded-full transition-colors duration-300 ease-snap {checked ? 'bg-accent' : 'bg-edge'}"
+  class="relative h-[26px] w-[46px] rounded-full transition-colors duration-300 ease-snap {checked ? 'bg-accent' : 'bg-chip'}"
   onclick={() => onchange(!checked)}
 >
   <span

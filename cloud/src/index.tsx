@@ -7,6 +7,7 @@ import { desktop } from "./auth/desktop";
 import { Message, page } from "./page/layout";
 import { pages } from "./page/routes";
 import { shares } from "./shares/routes";
+import { sweep } from "./shares/sweep";
 
 function status(error: Error) {
   if (error instanceof HTTPException) return { code: error.status, message: error.message };
@@ -15,7 +16,7 @@ function status(error: Error) {
   return { code: 500 as const, message: "Something went wrong on our side" };
 }
 
-export default new Hono()
+const app = new Hono()
   .on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw))
   .route("/api/account", account)
   .route("/api/shares", shares)
@@ -27,3 +28,8 @@ export default new Hono()
     if (c.req.path.startsWith("/api/")) return c.json({ message }, code);
     return c.html(page(<Message title="That didn't work" detail={message} />), code);
   });
+
+export default {
+  fetch: app.fetch,
+  scheduled: (_controller, _env, context) => context.waitUntil(sweep()),
+} satisfies ExportedHandler;

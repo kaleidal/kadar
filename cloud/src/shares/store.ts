@@ -14,6 +14,8 @@ export type Share = {
   uploadId: string | null;
   createdAt: number;
   expiresAt: number | null;
+  /** How many days the link lasts once uploaded, or null for forever. */
+  days: number | null;
 };
 
 export type Published = Share & { uploader: string };
@@ -22,8 +24,8 @@ const LIVE = "(expiresAt IS NULL OR expiresAt > ?)";
 
 export async function insertWithin(share: Share, storage: number) {
   const result = await env.DB.prepare(
-    `INSERT INTO share (id, userId, title, game, size, duration, width, height, tier, uploadId, createdAt, expiresAt)
-     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+    `INSERT INTO share (id, userId, title, game, size, duration, width, height, tier, uploadId, createdAt, expiresAt, days)
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
      WHERE (SELECT COALESCE(SUM(size), 0) FROM share WHERE userId = ? AND ${LIVE}) + ? <= ?`,
   )
     .bind(
@@ -39,6 +41,7 @@ export async function insertWithin(share: Share, storage: number) {
       share.uploadId,
       share.createdAt,
       share.expiresAt,
+      share.days,
       share.userId,
       share.createdAt,
       share.size,
@@ -95,9 +98,10 @@ export function remove(id: string, userId: string) {
   return env.DB.prepare("DELETE FROM share WHERE id = ? AND userId = ? RETURNING *").bind(id, userId).first<Share>();
 }
 
+/** Free shares that last as long as the free plan allows, which upgrading makes permanent. Shorter ones were meant to go. */
 export async function expiring(userId: string) {
   const { results } = await env.DB.prepare(
-    `SELECT * FROM share WHERE userId = ? AND tier = 'free' AND uploadId IS NULL AND ${LIVE}`,
+    `SELECT * FROM share WHERE userId = ? AND tier = 'free' AND uploadId IS NULL AND (days IS NULL OR days >= 14) AND ${LIVE}`,
   )
     .bind(userId, Date.now())
     .all<Share>();
@@ -105,7 +109,21 @@ export async function expiring(userId: string) {
 }
 
 export function makePermanent(id: string) {
-  return env.DB.prepare("UPDATE share SET tier = 'paid', expiresAt = NULL WHERE id = ?").bind(id).run();
+  return env.DB.prepare("UPDATE share SET tier = 'paid', expiresAt = NULL, days = NULL WHERE id = ?").bind(id).run();
+}
+
+/** Shares whose time is up, finished or not, a batch at a time. */
+export async function expired(limit: number) {
+  const { results } = await env.DB.prepare("SELECT * FROM share WHERE expiresAt IS NOT NULL AND expiresAt <= ? LIMIT ?")
+    .bind(Date.now(), limit)
+    .all<Share>();
+  return results;
+}
+
+export function forget(ids: string[]) {
+  return env.DB.prepare(`DELETE FROM share WHERE id IN (${ids.map(() => "?").join(", ")})`)
+    .bind(...ids)
+    .run();
 }
 
 export async function tierOf(id: string) {

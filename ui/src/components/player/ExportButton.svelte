@@ -6,8 +6,10 @@
   import { onDestroy } from "svelte";
   import { fade } from "svelte/transition";
   import type { Clip, ExportQuality } from "../../bindings";
-  import type { Mix } from "../../lib/edit.svelte";
-  import { exports } from "../../lib/exports.svelte";
+  import type { Mix } from "../../lib/player/edit.svelte";
+  import { exports } from "../../lib/player/exports.svelte";
+  import { outside } from "../../lib/actions/outside";
+  import Button from "../chrome/Button.svelte";
 
   const QUALITIES: { value: ExportQuality; label: string }[] = [
     { value: "high", label: "High" },
@@ -29,7 +31,7 @@
 </script>
 
 {#if current && "progress" in current}
-  <div class="flex h-10 items-center gap-2.5 rounded-[14px] bg-chip pr-1 pl-3" in:fade={{ duration: 150 }}>
+  <div class="flex h-9 items-center gap-2.5 rounded-[10px] bg-chip pr-1 pl-3" in:fade={{ duration: 150 }}>
     <div
       class="h-[5px] w-24 overflow-hidden rounded-full bg-edge"
       role="progressbar"
@@ -54,27 +56,24 @@
     </button>
   </div>
 {:else if current}
-  <button
-    type="button"
-    class="flex h-10 items-center gap-2 rounded-[14px] bg-chip px-2.5 text-[13.5px] font-semibold transition-colors hover:bg-edge"
-    onclick={() => shell.showFolder(current.folder)}
-    in:fade={{ duration: 150 }}
-  >
-    <Check class="size-[16px]" />
-    Show in folder
-  </button>
+  <span class="flex" in:fade={{ duration: 150 }}>
+    <Button external onclick={() => shell.showFolder(current.folder)}>
+      <Check class="size-[16px]" />
+      Show in folder
+    </Button>
+  </span>
 {:else if choosing}
   <div
-    class="flex h-10 items-center rounded-[14px] bg-chip p-[3px]"
+    class="flex h-9 items-center rounded-[10px] bg-chip p-[3px]"
     role="group"
     aria-label="Export quality"
-    onmouseleave={() => (choosing = false)}
+    use:outside={() => (choosing = false)}
     in:fade={{ duration: 120 }}
   >
     {#each QUALITIES as quality (quality.value)}
       <button
         type="button"
-        class="h-full rounded-[10px] px-2.5 text-[13.5px] font-semibold text-muted transition-colors hover:bg-edge hover:text-fg"
+        class="h-full rounded-[10px] px-2.5 text-[13.5px] font-medium text-muted transition-colors hover:bg-edge hover:text-fg"
         onclick={() => start(quality.value)}
       >
         {quality.label}
@@ -82,12 +81,9 @@
     {/each}
   </div>
 {:else}
-  <button
-    type="button"
-    class="flex h-10 items-center gap-2 rounded-[14px] bg-fg/8 px-4 text-[13.5px] font-semibold text-fg transition-colors hover:bg-fg/14"
-    onclick={() => (choosing = true)}
-  >
+  <!-- Asks for a quality first, so it trails off like any button that needs more from you. -->
+  <Button variant="subtle" onclick={() => (choosing = true)}>
     <Download class="size-[16px]" />
-    Export
-  </button>
+    Export…
+  </Button>
 {/if}

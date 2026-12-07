@@ -3,11 +3,13 @@ import "./app.css";
 import { appearance } from "./lib/appearance.svelte";
 import type { Notice } from "./components/overlay/Overlay.svelte";
 
+if (navigator.userAgent.includes("Windows")) document.documentElement.dataset.platform = "windows";
+
 const target = document.querySelector("#app")!;
-const overlay = location.hash.match(/^#overlay\/(clipping|saved|recording|recorded)\/([^/]*)\/(.*)$/);
+const overlay = location.hash.match(/^#overlay\/(clipping|saved|recording|recorded)\/([^/]*)\/([^/]*)\/(.*)$/);
 
 if (overlay) {
-  const [{ default: Overlay }, { label }] = await Promise.all([import("./components/overlay/Overlay.svelte"), import("./lib/hotkey")]);
+  const [{ default: Overlay }, { label }] = await Promise.all([import("./components/overlay/Overlay.svelte"), import("./lib/recording/hotkey")]);
   await appearance.ready;
   mount(Overlay, {
     target,
@@ -15,6 +17,7 @@ if (overlay) {
       notice: overlay[1] as Notice,
       game: decodeURIComponent(overlay[2]),
       saveKey: label(JSON.parse(decodeURIComponent(overlay[3]))),
+      recordKey: label(JSON.parse(decodeURIComponent(overlay[4]))),
     },
   });
 } else {

@@ -4,7 +4,7 @@ import { HTTPException } from "hono/http-exception";
 import * as z from "zod";
 import { signedIn } from "../session";
 import { ID_PATTERN, shortId } from "./id";
-import { expiry, limits } from "./plans";
+import { expiry, lifetime, limits } from "./plans";
 import { present } from "./present";
 import * as store from "./store";
 import { discard, PART_SIZE, partUrls, thumbnailKey, videoKey } from "./storage";
@@ -21,6 +21,8 @@ const Create = z.object({
   duration: z.number().positive(),
   width: z.number().int().positive().max(8192),
   height: z.number().int().positive().max(8192),
+  /** How many days the link should last, or null for as long as the plan allows. */
+  days: z.union([z.literal(1), z.literal(7), z.literal(14), z.literal(30), z.null()]).optional(),
 });
 
 const Complete = z.object({
@@ -56,8 +58,10 @@ export const shares = new Hono()
       httpMetadata: { contentType: "video/mp4", cacheControl: "public, max-age=31536000, immutable" },
     });
     const createdAt = Date.now();
+    const { days, ...details } = request;
     const share: store.Share = {
-      ...request,
+      ...details,
+      days: lifetime(user.plan, days),
       id,
       userId: user.id,
       tier: user.plan,
@@ -101,7 +105,7 @@ export const shares = new Hono()
       await env.BUCKET.delete([videoKey(share), thumbnailKey(share)]);
       throw new HTTPException(400, { message: "The upload didn't match the clip, so it was thrown away" });
     }
-    const ready = await store.markReady(share.id, expiry(share.tier, share.createdAt));
+    const ready = await store.markReady(share.id, expiry(share.days ?? lifetime(share.tier, undefined), Date.now()));
     return c.json(present(ready!));
   })
   .patch(`/:id{${ID_PATTERN}}`, async (c) => {

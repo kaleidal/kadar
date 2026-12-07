@@ -14,5 +14,5 @@
   {autocomplete}
   aria-label={placeholder}
   spellcheck="false"
-  class="h-10 w-full rounded-xl bg-raised px-3.5 text-[14px] transition-colors outline-none select-text placeholder:text-muted focus:bg-chip"
+  class="h-10 w-full rounded-[10px] border border-edge/70 bg-panel px-3.5 text-[14px] transition-colors outline-none select-text placeholder:text-muted focus:border-fg/35"
 />

@@ -1,3 +1,5 @@
+#[cfg(target_os = "windows")]
+mod epic;
 mod heroic;
 #[cfg(target_os = "windows")]
 mod installed;
@@ -77,9 +79,29 @@ pub fn info(game: &Game) -> GameInfo {
     }
 }
 
+/// The installed game with this name, for clips that only know a game by name.
+#[cfg(target_os = "windows")]
+pub fn named(name: &str) -> Game {
+    installed::games()
+        .into_iter()
+        .map(|(_, game)| game)
+        .find(|game| game.name.eq_ignore_ascii_case(name))
+        .unwrap_or_else(|| Game {
+            id: format!("named:{}", name.to_lowercase()),
+            name: name.to_string(),
+        })
+}
+
 fn art(id: &str) -> Art {
     if let Some(app) = id.strip_prefix(steam::PREFIX) {
         return app.parse().map(steam::art).unwrap_or_default();
+    }
+    #[cfg(target_os = "windows")]
+    if let Some(app) = id.strip_prefix(epic::PREFIX) {
+        let art = epic::art(app);
+        if art.cover.is_some() || art.hero.is_some() {
+            return art;
+        }
     }
     #[cfg(target_os = "linux")]
     if let Some(slug) = id.strip_prefix(lutris::PREFIX) {

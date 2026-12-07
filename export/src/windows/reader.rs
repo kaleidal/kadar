@@ -7,6 +7,7 @@ use windows::{
 };
 
 use super::{attributes, device::Device};
+use crate::preview::windows::streams;
 use crate::{AUDIO_RATE, Track};
 
 pub struct VideoFormat {
@@ -44,40 +45,27 @@ impl Reader {
         };
         unsafe { reader.SetStreamSelection(MF_SOURCE_READER_ALL_STREAMS.0 as u32, false) }?;
 
-        let mut video = None;
+        let video = *streams(&reader, MFMediaType_Video)?
+            .first()
+            .context("the clip has no video")?;
+        select(&reader, video, MFMediaType_Video, MFVideoFormat_NV12)?;
         let mut audio = HashMap::new();
-        let mut ordinal = 0;
-        for stream in 0.. {
-            let native = match unsafe { reader.GetNativeMediaType(stream, 0) } {
-                Ok(native) => native,
-                Err(error) if error.code() == MF_E_INVALIDSTREAMNUMBER => break,
-                Err(error) => return Err(error.into()),
-            };
-            match unsafe { native.GetMajorType() }? {
-                kind if kind == MFMediaType_Video && video.is_none() => {
-                    select(&reader, stream, MFMediaType_Video, MFVideoFormat_NV12)?;
-                    video = Some(stream);
-                }
-                kind if kind == MFMediaType_Audio => {
-                    if tracks.iter().any(|track| track.index == ordinal) {
-                        select(&reader, stream, MFMediaType_Audio, MFAudioFormat_Float)?;
-                        audio.insert(
-                            stream,
-                            Audio {
-                                index: ordinal,
-                                channels: channels(&reader, stream)?,
-                            },
-                        );
-                    }
-                    ordinal += 1;
-                }
-                _ => {}
+        for (index, stream) in streams(&reader, MFMediaType_Audio)?.into_iter().enumerate() {
+            if tracks.iter().any(|track| track.index == index) {
+                select(&reader, stream, MFMediaType_Audio, MFAudioFormat_Float)?;
+                audio.insert(
+                    stream,
+                    Audio {
+                        index,
+                        channels: channels(&reader, stream)?,
+                    },
+                );
             }
         }
         let open = audio.len() + 1;
         Ok(Self {
             reader,
-            video: video.context("the clip has no video")?,
+            video,
             audio,
             open,
         })

@@ -1,5 +1,5 @@
 import type { Span } from "../../bindings";
-import type { Preview } from "../../lib/preview.svelte";
+import type { Preview } from "../../lib/player/preview.svelte";
 
 export type View = {
   segments: Span[];

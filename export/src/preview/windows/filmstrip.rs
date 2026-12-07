@@ -37,11 +37,23 @@ pub fn filmstrip(source: &Path, height: u32, every: Duration) -> Result<Filmstri
         reader.SetStreamSelection(stream, true)?;
     }
 
-    let frames = frame_count(duration(&reader)?, every);
+    let length = duration(&reader)?;
+    let last = length.saturating_sub(Duration::from_millis(1));
+    let frames = frame_count(length, every);
     let mut sprite = Sprite::new(frames, width, height, ColorType::Bgra)?;
     for index in 0..frames {
-        let target = every * index + KEYFRAME_SPACING / 2;
-        unsafe { reader.SetCurrentPosition(&GUID::zeroed(), &PROPVARIANT::from(ticks(target))) }?;
+        let target = (every * index + KEYFRAME_SPACING / 2).min(last);
+        let sought = unsafe {
+            reader.SetCurrentPosition(&GUID::zeroed(), &PROPVARIANT::from(ticks(target)))
+        };
+        if let Err(error) = &sought
+            && error.code() == MF_E_INVALID_POSITION
+            && index > 0
+        {
+            sprite.repeat(index - 1, index..frames);
+            break;
+        }
+        sought?;
         let Some(sample) = next(&reader, stream)? else {
             ensure!(index > 0, "the clip has no frames");
             sprite.repeat(index - 1, index..frames);

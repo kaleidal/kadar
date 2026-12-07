@@ -1,21 +1,19 @@
 <script lang="ts">
   import { fileUrl } from "@lantharos/sabine";
   import Gamepad from "~icons/solar/gamepad-bold";
-  import type { GameEntry } from "../../lib/games";
+  import type { GameEntry } from "../../lib/library/games";
   import { navigation } from "../../lib/navigation.svelte";
 
   let { entry, playing }: { entry: GameEntry; playing: boolean } = $props();
 </script>
 
 <button type="button" class="group block w-full text-left" onclick={() => navigation.go({ name: "game", id: entry.game.id })}>
-  <div class="relative aspect-[2/3] overflow-hidden rounded-2xl bg-raised">
+  <!-- Outlined on hover like a clip tile, rather than zooming the art. -->
+  <div
+    class="relative aspect-[2/3] overflow-hidden rounded-[12px] bg-raised ring-2 ring-transparent transition-shadow duration-150 group-hover:ring-fg/45"
+  >
     {#if entry.game.cover}
-      <img
-        src={fileUrl(entry.game.cover)}
-        alt=""
-        class="size-full object-cover transition duration-500 ease-snap group-hover:scale-[1.04]"
-        draggable="false"
-      />
+      <img src={fileUrl(entry.game.cover)} alt="" class="size-full object-cover" draggable="false" />
     {:else}
       <div class="grid size-full place-items-center p-4 text-center">
         <Gamepad class="size-9 text-muted/50" />

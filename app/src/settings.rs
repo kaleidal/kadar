@@ -8,17 +8,22 @@ pub const APP_ID: &str = "al.kaleid.Kadar";
 
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
-pub enum Capture {
-    Games,
-    Always,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
 pub enum Quality {
     Compact,
     Balanced,
     Best,
+}
+
+/// Which clips go up to the cloud on their own.
+#[derive(Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Backup {
+    #[default]
+    Off,
+    /// Clips once they get a name of their own.
+    Named,
+    /// Every clip as soon as it's saved.
+    Every,
 }
 
 impl From<Quality> for kadar_recorder::Quality {
@@ -43,20 +48,20 @@ pub struct Hotkey {
 #[derive(Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
-    pub capture: Capture,
     pub replay_seconds: u32,
     pub framerate: u32,
     pub quality: Quality,
     pub microphone: bool,
     pub start_at_login: bool,
     pub save_shortcut: Hotkey,
+    pub record_shortcut: Hotkey,
     pub storage_limit: Option<u32>,
+    pub backup: Backup,
 }
 
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            capture: Capture::Games,
             replay_seconds: 60,
             framerate: 60,
             quality: Quality::Balanced,
@@ -69,15 +74,22 @@ impl Default for Settings {
                 meta: false,
                 key: "F8".into(),
             },
+            record_shortcut: Hotkey {
+                ctrl: false,
+                alt: false,
+                shift: false,
+                meta: false,
+                key: "F9".into(),
+            },
             storage_limit: None,
+            backup: Backup::Off,
         }
     }
 }
 
 impl Settings {
     pub fn records_like(&self, other: &Self) -> bool {
-        self.capture == other.capture
-            && self.replay_seconds == other.replay_seconds
+        self.replay_seconds == other.replay_seconds
             && self.framerate == other.framerate
             && self.quality == other.quality
             && self.microphone == other.microphone

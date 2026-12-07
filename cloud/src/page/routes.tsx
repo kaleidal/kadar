@@ -3,15 +3,19 @@ import { ID_PATTERN } from "../shares/id";
 import { published, tierOf } from "../shares/store";
 import { thumbnailKey, videoKey } from "../shares/storage";
 import { Message, page } from "./layout";
+import { Landing } from "./landing";
 import { serve } from "./media";
-import { EmbedPage, SharePage } from "./share";
+import { EmbedPage, oembed, SharePage } from "./share";
 
 const PAGE_CACHE = "public, max-age=60";
 
 const gone = () => <Message title="This clip is gone" detail="It expired or its owner took it down." />;
 
 export const pages = new Hono()
-  .get("/", (c) => c.html(page(<Message title="Kadar" tab="Kadar" detail="Save the last minute of your game with one key." />)))
+  .get("/", (c) => {
+    c.header("cache-control", "public, max-age=300");
+    return c.html(page(<Landing />));
+  })
   .get("/signed-in", (c) => c.html(page(<Message title="You're signed in" detail="You can close this tab and go back to Kadar." />)))
   .get("/not-signed-in", (c) => c.html(page(<Message title="You're not signed in" detail="Discord didn't sign you in. Go back to Kadar to try again." />)))
   .get("/upgraded", (c) => c.html(page(<Message title="Thanks for upgrading" detail="Your shares are permanent now. You can go back to Kadar." />)))
@@ -20,6 +24,12 @@ export const pages = new Hono()
     if (!share) return c.html(page(gone()), 404);
     c.header("cache-control", PAGE_CACHE);
     return c.html(page(<SharePage share={share} />));
+  })
+  .get(`/:id{${ID_PATTERN}}/oembed.json`, async (c) => {
+    const share = await published(c.req.param("id"));
+    if (!share) return c.json({ error: "gone" }, 404);
+    c.header("cache-control", PAGE_CACHE);
+    return c.json(oembed(share));
   })
   .get(`/:id{${ID_PATTERN}}/embed`, async (c) => {
     const share = await published(c.req.param("id"));

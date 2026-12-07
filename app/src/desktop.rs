@@ -25,6 +25,7 @@ pub const SHORTCUT: BridgeEvent<SaveShortcut> = BridgeEvent::new("desktop.shortc
 static TRAY: OnceLock<TrayHandle> = OnceLock::new();
 static EVENTS: OnceLock<BridgeEventEmitter> = OnceLock::new();
 static SAVE_UNBOUND: AtomicBool = AtomicBool::new(false);
+static RECORD_UNBOUND: AtomicBool = AtomicBool::new(false);
 
 pub fn launch(tray: Option<TrayHandle>, events: BridgeEventEmitter) {
     if let Some(tray) = tray {
@@ -58,17 +59,26 @@ fn menu(paused: bool, recording: bool) -> Vec<TrayMenuItem> {
 }
 
 static REGISTERED: OnceLock<Hotkey> = OnceLock::new();
+static RECORD_REGISTERED: OnceLock<Hotkey> = OnceLock::new();
 
 #[derive(Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SaveShortcut {
     registered: Hotkey,
     bound: bool,
+    record: Hotkey,
+    record_bound: bool,
     desktop_managed: bool,
 }
 
 pub fn registered() -> &'static Hotkey {
     REGISTERED
+        .get()
+        .expect("the shortcut registers with the window")
+}
+
+pub fn record_registered() -> &'static Hotkey {
+    RECORD_REGISTERED
         .get()
         .expect("the shortcut registers with the window")
 }
@@ -85,12 +95,14 @@ fn current_save_shortcut() -> SaveShortcut {
     SaveShortcut {
         registered: registered().clone(),
         bound: save_bound(),
+        record: record_registered().clone(),
+        record_bound: !RECORD_UNBOUND.load(Ordering::Relaxed),
         desktop_managed: cfg!(target_os = "linux"),
     }
 }
 
-fn save_unbound() {
-    SAVE_UNBOUND.store(true, Ordering::Relaxed);
+fn unbound(flag: &AtomicBool) {
+    flag.store(true, Ordering::Relaxed);
     if let Some(events) = EVENTS.get() {
         events.send(&SHORTCUT, &current_save_shortcut());
     }
@@ -133,7 +145,9 @@ pub fn integrate(window: SabineWindow) -> SabineResult<SabineWindow> {
         })
         .global_shortcut(GlobalShortcutRegistration {
             id: RECORD.into(),
-            shortcut: Shortcut::new("F9"),
+            shortcut: shortcut(
+                RECORD_REGISTERED.get_or_init(|| settings::current().record_shortcut),
+            ),
             action: RECORD.into(),
             description: Some("Start or stop recording".into()),
         })
@@ -145,10 +159,12 @@ pub fn integrate(window: SabineWindow) -> SabineResult<SabineWindow> {
                     _ => {}
                 }
             }
-            PlatformEvent::GlobalShortcutFailed(GlobalShortcutFailure { action, .. })
-                if action == SAVE_CLIP =>
-            {
-                save_unbound();
+            PlatformEvent::GlobalShortcutFailed(GlobalShortcutFailure { action, .. }) => {
+                match action.as_str() {
+                    SAVE_CLIP => unbound(&SAVE_UNBOUND),
+                    RECORD => unbound(&RECORD_UNBOUND),
+                    _ => {}
+                }
             }
             PlatformEvent::Tray(TrayActivation { item_id: None, .. }) => {
                 app.present(None);

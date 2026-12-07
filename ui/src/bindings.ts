@@ -24,6 +24,8 @@ export const commands = {
 	cloudShare: (params: {
 		path: string,
 		clip?: string | null,
+		/**  How many days the link lasts. Left out, it lasts as long as the plan allows. */
+		days?: number | null,
 	}, options?: CallOptions) => invoke<Share>("cloud.share", params, options),
 	cloudShares: (options?: CallOptions) => invoke<Share[]>("cloud.shares", {}, options),
 	cloudSignIn: (params: {
@@ -40,16 +42,24 @@ export const commands = {
 	libraryCancelExport: (params: {
 		path: string,
 	}, options?: CallOptions) => invoke<null>("library.cancelExport", params, options),
+	libraryCancelMedalImport: (options?: CallOptions) => invoke<null>("library.cancelMedalImport", {}, options),
 	libraryExport: (params: {
 		path: string,
 		segments: Span[],
 		tracks: TrackMix[],
 		quality: ExportQuality,
+		/**
+		 *  Made only to upload: written to a scratch folder instead of the exports
+		 *  one, and deleted once it's sent.
+		 */
+		upload?: boolean,
 	}, options?: CallOptions) => invoke<Exported | null>("library.export", params, options),
 	libraryFilmstrip: (params: {
 		path: string,
 	}, options?: CallOptions) => invoke<Filmstrip>("library.filmstrip", params, options),
+	libraryImportMedal: (options?: CallOptions) => invoke<null>("library.importMedal", {}, options),
 	libraryList: (options?: CallOptions) => invoke<Library>("library.list", {}, options),
+	libraryMedalPreflight: (options?: CallOptions) => invoke<MedalPlan>("library.medalPreflight", {}, options),
 	libraryRemove: (params: {
 		path: string,
 	}, options?: CallOptions) => invoke<null>("library.remove", params, options),
@@ -61,20 +71,25 @@ export const commands = {
 		path: string,
 		edit?: Edit | null,
 	}, options?: CallOptions) => invoke<null>("library.setEdit", params, options),
+	libraryStorage: (options?: CallOptions) => invoke<Storage>("library.storage", {}, options),
+	libraryThumbnail: (params: {
+		path: string,
+	}, options?: CallOptions) => invoke<string>("library.thumbnail", params, options),
 	libraryWaveforms: (params: {
 		path: string,
 	}, options?: CallOptions) => invoke<Waveforms>("library.waveforms", params, options),
 	settingsGet: (options?: CallOptions) => invoke<Settings>("settings.get", {}, options),
 	settingsSaveShortcut: (options?: CallOptions) => invoke<SaveShortcut>("settings.saveShortcut", {}, options),
 	settingsSet: (params: {
-		capture: Capture,
 		replaySeconds: number,
 		framerate: number,
 		quality: Quality,
 		microphone: boolean,
 		startAtLogin: boolean,
 		saveShortcut: Hotkey,
+		recordShortcut: Hotkey,
 		storageLimit: number | null,
+		backup: Backup,
 	}, options?: CallOptions) => invoke<Settings>("settings.set", params, options),
 };
 
@@ -86,6 +101,8 @@ export const events = {
 	cloudUpload: (callback: (payload: UploadProgress) => void) => listen<UploadProgress>("cloud.upload", callback),
 	desktopShortcut: (callback: (payload: SaveShortcut) => void) => listen<SaveShortcut>("desktop.shortcut", callback),
 	libraryExportProgress: (callback: (payload: ExportProgress) => void) => listen<ExportProgress>("library.exportProgress", callback),
+	libraryMedalFinished: (callback: (payload: MedalFinished) => void) => listen<MedalFinished>("library.medalFinished", callback),
+	libraryMedalProgress: (callback: (payload: MedalProgress) => void) => listen<MedalProgress>("library.medalProgress", callback),
 	libraryPruned: (callback: (payload: string[]) => void) => listen<string[]>("library.pruned", callback),
 };
 
@@ -96,9 +113,21 @@ export type Account = {
 	plan: Plan,
 	used: number,
 	limits: Limits,
+	/**  What Kadar Plus allows, for comparing plans. Older servers leave it out. */
+	plus: Limits | null,
 };
 
-export type Capture = "games" | "always";
+export type AudioTrack = {
+	name: string,
+	kind: TrackKind,
+};
+
+/**  Which clips go up to the cloud on their own. */
+export type Backup = "off" | 
+/**  Clips once they get a name of their own. */
+"named" | 
+/**  Every clip as soon as it's saved. */
+"every";
 
 export type Clip = {
 	path: string,
@@ -111,8 +140,9 @@ export type Clip = {
 	thumbnail: string | null,
 	edit: Edit | null,
 	game: GameInfo | null,
-	audioTracks: string[],
+	audioTracks: AudioTrack[],
 	recording: boolean,
+	upload: Upload | null,
 };
 
 export type ClipperState = {
@@ -125,6 +155,11 @@ export type ClipperState = {
 };
 
 export type DiscordSignIn = { outcome: "signedIn"; account: Account } | { outcome: "failed"; message: string };
+
+export type Drive = {
+	free: number,
+	total: number,
+};
 
 export type Edit = {
 	segments: Span[],
@@ -167,6 +202,21 @@ export type Hotkey = {
 	key: string,
 };
 
+export type Imported = {
+	/**  Clips copied from this computer this time. */
+	imported: number,
+	/**  Clips downloaded from medal.tv this time. */
+	downloaded: number,
+	/**  Clips brought over by an earlier import. */
+	already: number,
+	/**  Clips medal.tv wouldn't hand over, such as ones since deleted there. */
+	refused: number,
+	/**  Clips that couldn't be brought over, such as when medal.tv was unreachable. */
+	failed: number,
+	/**  Whether the import was stopped before it got through every clip. */
+	cancelled: boolean,
+};
+
 export type Library = {
 	folder: string,
 	clips: Clip[],
@@ -190,6 +240,39 @@ export type Luft = {
 	square: boolean,
 };
 
+export type MedalFinished = {
+	/**  What the import brought over, unless it failed. */
+	imported: Imported | null,
+	/**  Why it failed. */
+	error: string | null,
+};
+
+/**  What an import would do, read without changing anything. */
+export type MedalPlan = {
+	/**  Clips Medal keeps on this computer, to be copied. */
+	copy: number,
+	/**  Clips only on medal.tv, to be downloaded. */
+	download: number,
+	/**  How long the clips to download run, in seconds. */
+	downloadSeconds: number,
+	/**  Clips brought over by an earlier import. */
+	already: number,
+	/**  Whether an import is under way, which the page loses track of when it reloads. */
+	running: boolean,
+	/**  How far that import has got. */
+	progress: MedalProgress | null,
+};
+
+export type MedalProgress = {
+	/**  Clips finished so far. */
+	done: number,
+	total: number,
+	/**  The clip being brought over. */
+	name: string,
+	/**  How much of that clip has arrived, from 0 to 1. */
+	part: number,
+};
+
 export type Plan = "free" | "paid";
 
 export type Quality = "compact" | "balanced" | "best";
@@ -197,18 +280,21 @@ export type Quality = "compact" | "balanced" | "best";
 export type SaveShortcut = {
 	registered: Hotkey,
 	bound: boolean,
+	record: Hotkey,
+	recordBound: boolean,
 	desktopManaged: boolean,
 };
 
 export type Settings = {
-	capture: Capture,
 	replaySeconds: number,
 	framerate: number,
 	quality: Quality,
 	microphone: boolean,
 	startAtLogin: boolean,
 	saveShortcut: Hotkey,
+	recordShortcut: Hotkey,
 	storageLimit: number | null,
+	backup: Backup,
 };
 
 export type Share = {
@@ -228,11 +314,46 @@ export type Share = {
 export type Span = {
 	start: number,
 	end: number,
+	/**
+	 *  Where the span starts in the edited clip. Edits saved before spans
+	 *  could sit apart leave it out, and their spans follow one another.
+	 */
+	at?: number,
 };
+
+/**
+ *  How much the clips folder takes up, counted the way the storage limit
+ *  counts it, and the drive it sits on.
+ */
+export type Storage = {
+	clips: number,
+	exports: number,
+	/**  Thumbnails, edits and anything else Kadar keeps beside the clips. */
+	other: number,
+	drive: Drive | null,
+};
+
+/**
+ *  What an audio track holds. Medal and others store every source mixed
+ *  together next to each source on its own, and sometimes the same sound
+ *  twice. Kadar plays and exports the sources, falling back to the mix only
+ *  when there's nothing else.
+ */
+export type TrackKind = "source" | 
+/**  Every other track mixed together. */
+"mix" | 
+/**  The same samples as an earlier track. */
+"copy";
 
 export type TrackMix = {
 	index: number,
 	volume: number,
+};
+
+export type Upload = {
+	id: string,
+	url: string,
+	expiresAt: number | null,
 };
 
 export type UploadProgress = {

@@ -5,7 +5,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use super::Edit;
+use super::{Edit, Upload};
 use crate::games::Game;
 
 const FOLDER: &str = ".kadar";
@@ -18,10 +18,13 @@ pub struct Notes {
     pub game: Option<Game>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub recording: bool,
+    pub upload: Option<Upload>,
 }
 
 pub fn thumbnail(clip: &Path) -> Option<PathBuf> {
-    Some(path(clip, "jpg")).filter(|path| path.exists())
+    // An empty one is a download that never arrived, as good as none.
+    Some(path(clip, "jpg"))
+        .filter(|path| fs::metadata(path).is_ok_and(|metadata| metadata.len() > 0))
 }
 
 pub fn notes(clip: &Path) -> Notes {
@@ -33,7 +36,7 @@ pub fn notes(clip: &Path) -> Notes {
 
 pub fn write_notes(clip: &Path, notes: &Notes) -> io::Result<()> {
     let path = path(clip, "json");
-    if notes.edit.is_none() && notes.game.is_none() && !notes.recording {
+    if notes.edit.is_none() && notes.game.is_none() && !notes.recording && notes.upload.is_none() {
         return remove(&path);
     }
     fs::create_dir_all(path.parent().expect("sidecars live in a folder"))?;

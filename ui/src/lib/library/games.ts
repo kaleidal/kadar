@@ -1,4 +1,4 @@
-import type { Clip, GameInfo } from "../bindings";
+import type { Clip, GameInfo } from "../../bindings";
 
 export type GameEntry = { game: GameInfo; clips: Clip[] };
 

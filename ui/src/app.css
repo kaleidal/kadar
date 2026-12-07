@@ -31,26 +31,43 @@
 @theme {
   --font-sans: "Open Runde", system-ui, sans-serif;
 
-  --color-frame: #15171b;
-  --color-panel: #0d0e11;
-  --color-raised: #191b20;
-  --color-chip: #272a30;
-  --color-edge: #33363d;
-  --color-fg: #f1f3f6;
-  --color-muted: #8b9099;
-  --color-accent: #e8eaee;
-  --color-on-accent: #0d0e11;
+  --color-frame: #161616;
+  --color-panel: #050505;
+  /* Darker than the frame, for panels that sit beside content, like the viewer's. */
+  --color-sunken: #0e0e0e;
+  --color-raised: #1f1f1f;
+  --color-chip: #262626;
+  --color-edge: #333333;
+  --color-fg: #f2f2f2;
+  --color-muted: #8f8f8f;
+  --color-accent: #ededed;
+  --color-on-accent: #0a0a0a;
   --color-danger: #e5484d;
   --color-on-danger: #ffffff;
   --color-live: #ff4d5a;
-  --color-scrim: #15171b;
+  --color-scrim: #161616;
 
   --ease-snap: cubic-bezier(0.2, 0.9, 0.1, 1);
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+:root[data-platform="windows"] {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
 }
 
 :root[data-luft] {
   --color-frame: var(--kestrel-dark-surface-dim);
   --color-panel: var(--kestrel-dark-surface-container-low);
+  --color-sunken: var(--kestrel-dark-surface-container-lowest, var(--kestrel-dark-surface-dim));
   --color-raised: var(--kestrel-dark-surface-container);
   --color-chip: var(--kestrel-dark-surface-container-highest);
   --color-edge: var(--kestrel-dark-outline-variant);
@@ -66,6 +83,7 @@
 :root[data-luft][data-black]:not([data-scheme="light"]) {
   --color-frame: #000000;
   --color-panel: #000000;
+  --color-sunken: #000000;
   --color-raised: color-mix(in oklab, var(--color-fg) 5%, #000000);
   --color-chip: color-mix(in oklab, var(--color-fg) 12%, #000000);
   --color-scrim: #000000;
@@ -75,6 +93,7 @@
   color-scheme: light;
   --color-frame: var(--kestrel-light-surface-container);
   --color-panel: var(--kestrel-light-surface);
+  --color-sunken: var(--kestrel-light-surface-container-lowest, var(--kestrel-light-surface));
   --color-raised: var(--kestrel-light-surface-container-low);
   --color-chip: var(--kestrel-light-surface-container-high);
   --color-edge: var(--kestrel-light-outline-variant);
@@ -133,4 +152,9 @@ body {
 .scrollbar-thin {
   scrollbar-width: thin;
   scrollbar-color: var(--color-edge) transparent;
+}
+
+/* For lists that draw their own scrollbar, like the library's timeline. */
+.scrollbar-none {
+  scrollbar-width: none;
 }

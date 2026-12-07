@@ -14,27 +14,27 @@
 </script>
 
 {#snippet control(kind: "minimize" | "maximize" | "close")}
-  <span class="group grid w-11 place-items-center">
-    <span
-      class="grid size-[34px] place-items-center rounded-full transition-colors duration-150 {art
-        ? 'bg-black/40 text-white backdrop-blur-md'
-        : 'bg-raised text-fg'} {kind === 'close' ? 'group-hover:bg-danger group-hover:text-on-danger' : 'group-hover:bg-chip'}"
-    >
-      <svg viewBox="0 0 12 12" class="size-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-        {#if kind === "minimize"}
-          <path d="M2.5 6h7" />
-        {:else if kind === "maximize"}
-          <rect x="2.5" y="2.5" width="7" height="7" rx="2" />
-        {:else}
-          <path d="M3 3l6 6m0-6L3 9" />
-        {/if}
-      </svg>
-    </span>
+  <span
+    class="grid w-[46px] place-items-center transition-colors duration-100 {art ? 'text-white' : 'text-fg'} {kind === 'close'
+      ? 'hover:bg-[#c42b1c] hover:text-white'
+      : art
+        ? 'hover:bg-white/10'
+        : 'hover:bg-fg/8'}"
+  >
+    <svg viewBox="0 0 10 10" class="size-2.5" fill="none" stroke="currentColor" stroke-width="1" shape-rendering="crispEdges">
+      {#if kind === "minimize"}
+        <path d="M0 5.5h10" />
+      {:else if kind === "maximize"}
+        <rect x="0.5" y="0.5" width="9" height="9" rx="1" shape-rendering="geometricPrecision" />
+      {:else}
+        <path d="M0.5 0.5l9 9m0-9l-9 9" shape-rendering="geometricPrecision" />
+      {/if}
+    </svg>
   </span>
 {/snippet}
 
 {#if !system}
-  <div class="relative flex self-stretch pr-1.5" aria-hidden="true">
+  <div class="relative flex self-stretch" aria-hidden="true">
     {@render control("minimize")}
     {@render control("maximize")}
     {@render control("close")}

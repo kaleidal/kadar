@@ -21,19 +21,24 @@ fn main() {
                 .min_size(1100, 700)
                 .transparent(true)
                 .app_chrome(AppChrome {
-                    titlebar: 68,
+                    titlebar: 60,
                     sidebar: 0,
-                    control_width: 44,
+                    control_width: 46,
                     ..AppChrome::default()
                 })
                 .bridge_typed("library.list", library::list)
                 .bridge_typed("library.rename", library::rename)
                 .bridge_typed("library.remove", library::remove)
                 .bridge_typed("library.setEdit", library::set_edit)
+                .bridge_typed_async("library.storage", library::storage)
                 .bridge_typed_async("library.filmstrip", library::preview::filmstrip)
                 .bridge_typed_async("library.waveforms", library::preview::waveforms)
+                .bridge_typed_async("library.thumbnail", library::preview::thumbnail)
                 .bridge_typed_async("library.export", library::export::export)
                 .bridge_typed("library.cancelExport", library::export::cancel)
+                .bridge_typed_async("library.medalPreflight", library::medal::preflight)
+                .bridge_typed("library.importMedal", library::medal::import)
+                .bridge_typed("library.cancelMedalImport", library::medal::cancel)
                 .bridge_typed_async("clipper.state", clipper::state)
                 .bridge_typed_async("clipper.save", clipper::save)
                 .bridge_typed_async("clipper.setPaused", clipper::set_paused)
@@ -61,7 +66,9 @@ fn main() {
                 .bridge_event(&cloud::DISCORD)
                 .bridge_event(&library::PRUNED)
                 .bridge_event(&desktop::SHORTCUT)
-                .bridge_event(&library::export::PROGRESS);
+                .bridge_event(&library::export::PROGRESS)
+                .bridge_event(&library::medal::PROGRESS)
+                .bridge_event(&library::medal::FINISHED);
             Ok(window)
         },
         |process| {
@@ -69,6 +76,7 @@ fn main() {
             overlay::launch(process.handle(), process.bridge_event_emitter());
             desktop::launch(process.tray(), process.bridge_event_emitter());
             library::export::launch(process.bridge_event_emitter());
+            library::medal::launch(process.bridge_event_emitter());
             clipper::launch(process.bridge_event_emitter());
             cloud::launch(process.bridge_event_emitter());
             if !background {

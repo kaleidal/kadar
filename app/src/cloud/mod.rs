@@ -56,6 +56,9 @@ pub struct SignUp {
 pub struct ShareClip {
     path: String,
     clip: Option<String>,
+    /// How many days the link lasts. Left out, it lasts as long as the plan allows.
+    #[serde(default)]
+    days: Option<u32>,
 }
 
 #[derive(Deserialize, Type)]
@@ -169,7 +172,10 @@ pub async fn rename(request: Rename) -> Result<Share, BridgeError> {
 
 pub async fn remove(request: Remove) -> Result<(), BridgeError> {
     let token = session::required().await?;
-    Ok(blocking(move || api::remove(&token, &request.id)).await?)
+    let id = request.id.clone();
+    blocking(move || api::remove(&token, &request.id)).await?;
+    library::forget_upload(&id);
+    Ok(())
 }
 
 pub async fn share(request: ShareClip) -> Result<Share, BridgeError> {
@@ -179,16 +185,28 @@ pub async fn share(request: ShareClip) -> Result<Share, BridgeError> {
         return Err(BridgeError::new("Only MP4 clips can be shared"));
     }
     let clip = request.clip.map_or_else(|| path.clone(), PathBuf::from);
-    tokio::task::spawn_blocking(move || upload(&token, &path, &clip))
-        .await
-        .expect("uploads don't panic")
+    tokio::task::spawn_blocking(move || {
+        let share = upload(&token, &path, &clip, request.days);
+        if path.starts_with(library::export::scratch())
+            && let Err(error) = fs::remove_file(&path)
+        {
+            eprintln!("Couldn't clean up an upload: {error}");
+        }
+        let share = share?;
+        if let Err(error) = library::uploaded(&clip, share.upload()) {
+            eprintln!("Couldn't remember the clip's link: {}", error.message);
+        }
+        Ok(share)
+    })
+    .await
+    .expect("uploads don't panic")
 }
 
 fn unreadable(error: std::io::Error) -> BridgeError {
     BridgeError::new(format!("Couldn't read the clip: {error}"))
 }
 
-fn upload(token: &str, path: &Path, clip: &Path) -> Result<Share, BridgeError> {
+fn upload(token: &str, path: &Path, clip: &Path, days: Option<u32>) -> Result<Share, BridgeError> {
     let source = library::source(clip);
     let thumbnail = source
         .thumbnail
@@ -205,6 +223,7 @@ fn upload(token: &str, path: &Path, clip: &Path) -> Result<Share, BridgeError> {
             duration: probe.duration,
             width: probe.width,
             height: probe.height,
+            days,
         },
     )?;
     let finish = || -> Result<Share, BridgeError> {

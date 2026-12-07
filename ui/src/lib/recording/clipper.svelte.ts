@@ -1,7 +1,7 @@
 import { app } from "@lantharos/sabine";
-import { commands, events, type ClipperState, type SaveShortcut, type Settings } from "../bindings";
+import { commands, events, type ClipperState, type SaveShortcut, type Settings } from "../../bindings";
 import { label } from "./hotkey";
-import { report } from "./report.svelte";
+import { report } from "../report.svelte";
 
 class Clipper {
   state = $state<ClipperState>({ capturing: false, seen: false, recording: null, paused: false, game: null, error: null });
@@ -9,6 +9,8 @@ class Clipper {
   shortcut = $state<SaveShortcut | null>(null);
   saveKey = $derived(this.shortcut ? label(this.shortcut.registered) : "");
   saveBound = $derived(this.shortcut?.bound ?? true);
+  recordKey = $derived(this.shortcut ? label(this.shortcut.record) : "F9");
+  recordBound = $derived(this.shortcut?.recordBound ?? true);
 
   constructor() {
     events.clipperState((state) => (this.state = state));
@@ -28,12 +30,6 @@ class Clipper {
 
   async save() {
     return report(() => commands.clipperSave());
-  }
-
-  async record(recording: boolean) {
-    await report(async () => {
-      this.state = await (recording ? commands.clipperStartRecording() : commands.clipperStopRecording());
-    });
   }
 
   async pause(paused: boolean) {

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { GameEntry } from "../../lib/games";
-  import { clipper } from "../../lib/clipper.svelte";
+  import type { GameEntry } from "../../lib/library/games";
+  import { clipper } from "../../lib/recording/clipper.svelte";
   import GameCard from "./GameCard.svelte";
 
   let { games }: { games: GameEntry[] } = $props();

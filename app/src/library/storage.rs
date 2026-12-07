@@ -4,7 +4,7 @@ use std::{
     time::SystemTime,
 };
 
-use super::{EXTENSION, sidecar};
+use super::{EXTENSION, export, sidecar};
 
 const GIGABYTE: u64 = 1_000_000_000;
 
@@ -71,6 +71,45 @@ fn dated(stem: &str) -> bool {
             })
 }
 
+/// How big the drive holding `path` is, and how much of it is free.
+pub struct Drive {
+    pub free: u64,
+    pub total: u64,
+}
+
+#[cfg(target_os = "windows")]
+pub fn drive(path: &Path) -> Option<Drive> {
+    use windows::{Win32::Storage::FileSystem::GetDiskFreeSpaceExW, core::HSTRING};
+    let (mut free, mut total) = (0, 0);
+    unsafe {
+        GetDiskFreeSpaceExW(
+            &HSTRING::from(path.as_os_str()),
+            Some(&raw mut free),
+            Some(&raw mut total),
+            None,
+        )
+    }
+    .ok()?;
+    Some(Drive { free, total })
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn drive(path: &Path) -> Option<Drive> {
+    use std::{ffi::CString, os::unix::ffi::OsStrExt};
+    let path = CString::new(path.as_os_str().as_bytes()).ok()?;
+    let mut stats = std::mem::MaybeUninit::<libc::statvfs>::uninit();
+    if unsafe { libc::statvfs(path.as_ptr(), stats.as_mut_ptr()) } != 0 {
+        return None;
+    }
+    let stats = unsafe { stats.assume_init() };
+    let block = stats.f_frsize as u64;
+    Some(Drive {
+        free: stats.f_bavail as u64 * block,
+        total: stats.f_blocks as u64 * block,
+    })
+}
+
+/// Everything in `folder`, its subfolders included.
 fn size(folder: &Path) -> io::Result<u64> {
     fs::read_dir(folder)?.try_fold(0, |total, entry| {
         let entry = entry?;
@@ -82,4 +121,30 @@ fn size(folder: &Path) -> io::Result<u64> {
                 metadata.len()
             })
     })
+}
+
+/// What the clips folder holds, in bytes.
+#[derive(Default)]
+pub struct Usage {
+    /// Clips and anything else sitting in the folder itself.
+    pub clips: u64,
+    pub exports: u64,
+    /// Thumbnails, edits and other folders.
+    pub other: u64,
+}
+
+pub fn usage(folder: &Path) -> io::Result<Usage> {
+    let mut usage = Usage::default();
+    for entry in fs::read_dir(folder)? {
+        let entry = entry?;
+        let metadata = entry.metadata()?;
+        if !metadata.is_dir() {
+            usage.clips += metadata.len();
+        } else if entry.file_name() == export::FOLDER {
+            usage.exports += size(&entry.path())?;
+        } else {
+            usage.other += size(&entry.path())?;
+        }
+    }
+    Ok(usage)
 }

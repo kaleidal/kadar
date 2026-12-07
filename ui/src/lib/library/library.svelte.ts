@@ -1,6 +1,6 @@
-import { commands, events, type Clip, type Edit } from "../bindings";
-import { navigation } from "./navigation.svelte";
-import { report } from "./report.svelte";
+import { commands, events, type Clip, type Edit } from "../../bindings";
+import { navigation } from "../navigation.svelte";
+import { report } from "../report.svelte";
 
 class Library {
   clips = $state<Clip[]>([]);

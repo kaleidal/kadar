@@ -13,7 +13,7 @@ use crate::{
     games::{self, Game, GameInfo, Running},
     library::{self, Clip},
     overlay::{self, Notice},
-    settings::{self, Capture},
+    settings,
 };
 use recording::Recording;
 
@@ -214,8 +214,7 @@ impl Clipper {
     async fn reconcile(&self, inner: &mut Inner) -> Result<(), String> {
         let settings = settings::current();
         let resuming = std::mem::take(&mut inner.resuming);
-        let wanted = inner.recording.is_some()
-            || (!inner.paused && (settings.capture == Capture::Always || inner.running.is_some()));
+        let wanted = inner.recording.is_some() || (!inner.paused && inner.running.is_some());
         if inner.capturing != inner.running {
             self.close(inner).await;
         }

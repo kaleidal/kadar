@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Hotkey } from "../../bindings";
-  import { fromEvent, parts } from "../../lib/hotkey";
+  import { fromEvent, parts } from "../../lib/recording/hotkey";
 
   let { value, label, onchange }: { value: Hotkey; label: string; onchange: (value: Hotkey) => void } = $props();
 
@@ -26,17 +26,17 @@
   type="button"
   aria-label={label}
   aria-pressed={recording}
-  class="-mr-1 flex h-[34px] items-center gap-1.5 rounded-full px-1 transition-colors duration-200 ease-snap {recording
+  class="-mr-1 flex h-[38px] items-center gap-1.5 rounded-[10px] px-1 transition-colors duration-200 ease-snap {recording
     ? 'bg-accent/12'
-    : 'hover:bg-raised/60'}"
+    : 'hover:bg-fg/6'}"
   onclick={() => (recording = true)}
   onblur={() => (recording = false)}
 >
   {#if recording}
-    <span class="px-3 text-[13px] font-medium text-accent">Press a key</span>
+    <span class="px-3 text-[13.5px] font-medium text-accent">Press a key</span>
   {:else}
     {#each parts(value) as part (part)}
-      <kbd class="rounded-lg bg-raised px-3 py-1.5 font-sans text-[13px] font-medium shadow-[inset_0_-2px_0_0_var(--color-panel)]">{part}</kbd>
+      <kbd class="rounded-[8px] border border-edge/70 bg-panel px-3 py-1.5 font-sans text-[13.5px] font-semibold">{part}</kbd>
     {/each}
   {/if}
 </button>

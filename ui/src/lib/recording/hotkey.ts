@@ -1,4 +1,4 @@
-import type { Hotkey } from "../bindings";
+import type { Hotkey } from "../../bindings";
 
 const MODIFIERS = new Set(["Control", "Alt", "Shift", "Meta", "OS", "AltGraph", "CapsLock", "Fn"]);
 const ARROWS: Record<string, string> = { ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right" };

@@ -1,6 +1,6 @@
-import { commands, events, type Clip, type ExportQuality } from "../bindings";
+import { commands, events, type Clip, type ExportQuality } from "../../bindings";
 import type { Mix } from "./edit.svelte";
-import { report } from "./report.svelte";
+import { report } from "../report.svelte";
 
 export type ExportState = { progress: number } | { folder: string };
 

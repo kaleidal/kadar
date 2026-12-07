@@ -3,7 +3,7 @@ mod linux;
 mod peaks;
 mod sprite;
 #[cfg(target_os = "windows")]
-mod windows;
+pub(crate) mod windows;
 
 use std::{path::Path, time::Duration};
 

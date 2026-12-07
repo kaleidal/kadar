@@ -1,17 +1,21 @@
 <script lang="ts">
   import { fileUrl } from "@lantharos/sabine";
-  import { clipper } from "../../lib/clipper.svelte";
-  import { gamesFrom } from "../../lib/games";
-  import { library } from "../../lib/library.svelte";
+  import { clipper } from "../../lib/recording/clipper.svelte";
+  import { gamesFrom } from "../../lib/library/games";
+  import { library } from "../../lib/library/library.svelte";
   import { navigation } from "../../lib/navigation.svelte";
   import ClipGrid from "../library/ClipGrid.svelte";
+  import DateRail from "../library/DateRail.svelte";
+  import SelectionBar from "../library/SelectionBar.svelte";
 
   let { id }: { id: string } = $props();
+
+  let scroller = $state<HTMLElement>();
 
   const entry = $derived(gamesFrom(library.clips, clipper.state.game).find((entry) => entry.game.id === id));
 </script>
 
-<div class="scrollbar-thin h-full overflow-y-auto px-8 pt-7 pb-10">
+<div bind:this={scroller} class="scrollbar-none h-full overflow-y-auto pt-7 pr-[72px] pb-24 pl-8">
   {#if entry}
     <div class="relative h-[280px] overflow-hidden rounded-[20px] bg-raised">
       {#if entry.game.hero}
@@ -32,7 +36,9 @@
     {#if entry.clips.length === 0}
       <p class="mt-10 text-[15px] text-muted">Press {clipper.saveKey} while you play to save the last minute.</p>
     {:else}
-      <ClipGrid clips={entry.clips} showGame={false} />
+      <div class="mt-8"><ClipGrid clips={entry.clips} /></div>
     {/if}
   {/if}
 </div>
+<DateRail {scroller} version={entry?.clips} />
+<SelectionBar clips={entry?.clips ?? []} />

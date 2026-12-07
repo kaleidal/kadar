@@ -101,12 +101,25 @@ fn unique_roots(candidates: impl IntoIterator<Item = PathBuf>) -> Vec<PathBuf> {
         .into_iter()
         .filter(|path| path.join("steamapps").is_dir())
         .filter_map(|path| path.canonicalize().ok())
+        .map(plain)
         .fold(Vec::new(), |mut roots, path| {
             if !roots.contains(&path) {
                 roots.push(path);
             }
             roots
         })
+}
+
+/// The path without the `\\?\` that `canonicalize` puts in front on Windows.
+/// The page loads art through a file URL, which can't carry it.
+fn plain(path: PathBuf) -> PathBuf {
+    #[cfg(target_os = "windows")]
+    if let Some(rest) = path.to_str().and_then(|path| path.strip_prefix(r"\\?\"))
+        && !rest.starts_with(r"UNC\")
+    {
+        return PathBuf::from(rest);
+    }
+    path
 }
 
 fn values<'a>(vdf: &'a str, key: &'a str) -> impl Iterator<Item = String> + 'a {

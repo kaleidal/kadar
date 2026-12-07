@@ -56,8 +56,9 @@ class Cloud {
     await this.run(async () => shell.openLink((await commands.cloudUpgrade()).url));
   }
 
-  async share(path: string, clip?: string) {
-    const share = await report(() => commands.cloudShare({ path, clip }));
+  /** Uploads `path` as a share of `clip`, its link lasting `days`, or as long as the plan allows. */
+  async share(path: string, clip?: string, days: number | null = null) {
+    const share = await report(() => commands.cloudShare({ path, clip, days }));
     delete this.uploads[path];
     if (share) await this.load();
     return share;

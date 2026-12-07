@@ -1,6 +1,11 @@
 <script lang="ts">
-  let { value, label, onchange, ondone }: { value: number; label: string; onchange: (value: number) => void; ondone: () => void } =
-    $props();
+  let {
+    value,
+    label,
+    width = "w-16",
+    onchange,
+    ondone,
+  }: { value: number; label: string; width?: string; onchange: (value: number) => void; ondone: () => void } = $props();
 
   let bar = $state<HTMLElement>();
   let dragging = $state(false);
@@ -22,7 +27,7 @@
 
 <div
   bind:this={bar}
-  class="group relative h-5 w-16 cursor-pointer touch-none"
+  class="group relative h-5 {width} touch-none"
   role="slider"
   tabindex="0"
   aria-label={label}

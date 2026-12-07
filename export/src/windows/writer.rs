@@ -32,12 +32,18 @@ impl Writer {
             attributes.SetUnknown(&MF_SINK_WRITER_D3D_MANAGER, &device.manager)?;
             attributes.SetUINT32(&MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, 1)?;
             attributes.SetUINT32(&MF_SINK_WRITER_DISABLE_THROTTLING, 1)?;
-            attributes.SetUINT32(&MF_MPEG4SINK_MOOV_BEFORE_MDAT, 1)?;
+            // The index goes last here and is moved first afterwards; Media
+            // Foundation's own MF_MPEG4SINK_MOOV_BEFORE_MDAT fails to finish
+            // the file, or garbles it when given one it can read back.
             attributes.SetGUID(&MF_TRANSCODE_CONTAINERTYPE, &MFTranscodeContainerType_MPEG4)?;
-            MFCreateSinkWriterFromURL(&HSTRING::from(path.as_os_str()), None, &attributes)?
+            MFCreateSinkWriterFromURL(&HSTRING::from(path.as_os_str()), None, &attributes)
+                .context("the file can't be created")?
         };
-        let video = video_stream(&writer, format, quality)?;
-        let audio = audio.then(|| audio_stream(&writer)).transpose()?;
+        let video = video_stream(&writer, format, quality).context("the video encoder refused")?;
+        let audio = audio
+            .then(|| audio_stream(&writer))
+            .transpose()
+            .context("the audio encoder refused")?;
         Ok(Self {
             writer,
             video,

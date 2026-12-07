@@ -10,7 +10,7 @@
   const MAPPING = 240;
   const VISIBLE = 2800;
 
-  let { notice, game, saveKey }: { notice: Notice; game: string; saveKey: string } = $props();
+  let { notice, game, saveKey, recordKey }: { notice: Notice; game: string; saveKey: string; recordKey: string } = $props();
 
   let phase = $state<"hidden" | "in" | "out">("hidden");
 
@@ -53,7 +53,7 @@
         </span>
       {:else if notice === "recording"}
         <span class="title flex items-center gap-1.5">
-          Press <kbd>F9</kbd> to stop
+          Press <kbd>{recordKey}</kbd> to stop
         </span>
       {:else}
         <span class="title">{notice === "saved" ? "Clip saved" : "Recording saved"}</span>
@@ -66,6 +66,7 @@
 </div>
 
 <style>
+  /* The overlay window is shaped to this box; see overlay.rs. */
   .notice {
     --ease: cubic-bezier(0.16, 1, 0.3, 1);
     position: relative;

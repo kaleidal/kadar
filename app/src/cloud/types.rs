@@ -24,6 +24,9 @@ pub struct Account {
     plan: Plan,
     used: f64,
     limits: Limits,
+    /// What Kadar Plus allows, for comparing plans. Older servers leave it out.
+    #[serde(default)]
+    plus: Option<Limits>,
 }
 
 #[derive(Clone, Serialize, Deserialize, Type)]
@@ -50,6 +53,8 @@ pub struct NewShare {
     pub duration: f64,
     pub width: u32,
     pub height: u32,
+    /// How many days the link lasts, or null for as long as the plan allows.
+    pub days: Option<u32>,
 }
 
 #[derive(Deserialize)]
@@ -80,4 +85,14 @@ pub struct UploadProgress {
 pub enum DiscordSignIn {
     SignedIn { account: Account },
     Failed { message: String },
+}
+
+impl Share {
+    pub fn upload(&self) -> crate::library::Upload {
+        crate::library::Upload {
+            id: self.id.clone(),
+            url: self.url.clone(),
+            expires_at: self.expires_at,
+        }
+    }
 }

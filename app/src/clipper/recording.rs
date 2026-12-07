@@ -48,6 +48,9 @@ impl Clipper {
         if inner.recording.is_some() {
             return Err(BridgeError::new("Kadar is already recording"));
         }
+        if inner.running.is_none() {
+            return Err(BridgeError::new("Open a game to record it"));
+        }
         let started = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0.0, |since| since.as_millis() as f64);

@@ -28,25 +28,31 @@ const CHANNELS: usize = AUDIO_CHANNELS as usize;
 pub fn transcode(job: &Job, cancel: &AtomicBool, mut progress: impl FnMut(f64)) -> Result<Outcome> {
     let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
     let _startup = Startup::new()?;
-    let device = Device::new()?;
+    let device = Device::new().context("couldn't set up the graphics card")?;
     let bounds = job.edit.bounds();
     let end = ticks(bounds.end);
 
-    let mut reader = Reader::open(&job.source, &device, &job.tracks)?;
-    let format = reader.video_format()?;
+    let mut reader =
+        Reader::open(&job.source, &device, &job.tracks).context("couldn't open the clip")?;
+    let format = reader
+        .video_format()
+        .context("couldn't read the clip's video")?;
     let mut writer = Writer::create(
         &job.destination,
         &device,
         &format,
         job.quality,
         !job.tracks.is_empty(),
-    )?;
+    )
+    .context("couldn't set up the encoder")?;
     let mut mixer = Mixer::new(&job.tracks, frame(job.edit.length(), AUDIO_RATE));
-    reader.seek(ticks(bounds.start))?;
-    writer.begin()?;
+    reader
+        .seek(ticks(bounds.start))
+        .context("couldn't find where the edit starts")?;
+    writer.begin().context("couldn't start writing")?;
 
     while !cancel.load(Ordering::Relaxed) {
-        match reader.next()? {
+        match reader.next().context("couldn't read the next frame")? {
             Read::Video(sample, time, duration) => {
                 if time >= end {
                     reader.close_video()?;
@@ -54,7 +60,9 @@ pub fn transcode(job: &Job, cancel: &AtomicBool, mut progress: impl FnMut(f64)) 
                     .edit
                     .kept(&(duration_of(time)..duration_of(time + duration)))
                 {
-                    writer.video(&sample, ticks(output), ticks(kept.end - kept.start))?;
+                    writer
+                        .video(&sample, ticks(output), ticks(kept.end - kept.start))
+                        .context("couldn't write a frame")?;
                     progress(job.fraction(output));
                 }
             }
@@ -69,7 +77,7 @@ pub fn transcode(job: &Job, cancel: &AtomicBool, mut progress: impl FnMut(f64)) 
                     mixer.end(track);
                 }
                 if let Some(block) = mixer.pull() {
-                    writer.audio(&block)?;
+                    writer.audio(&block).context("couldn't write sound")?;
                 }
             }
             Read::Ended(track) => {
@@ -77,14 +85,14 @@ pub fn transcode(job: &Job, cancel: &AtomicBool, mut progress: impl FnMut(f64)) 
                     mixer.end(track);
                 }
                 if let Some(block) = mixer.pull() {
-                    writer.audio(&block)?;
+                    writer.audio(&block).context("couldn't write sound")?;
                 }
             }
             Read::Done => {
                 if let Some(block) = mixer.finish() {
-                    writer.audio(&block)?;
+                    writer.audio(&block).context("couldn't write sound")?;
                 }
-                writer.finish()?;
+                writer.finish().context("couldn't finish the file")?;
                 return Ok(Outcome::Finished);
             }
         }

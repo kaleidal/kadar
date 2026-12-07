@@ -1,6 +1,6 @@
 import { fileUrl } from "@lantharos/sabine";
-import { commands, type Clip, type Filmstrip, type Waveforms } from "../bindings";
-import { report } from "./report.svelte";
+import { commands, type Clip, type Filmstrip, type Waveforms } from "../../bindings";
+import { report } from "../report.svelte";
 
 export class Preview {
   filmstrip = $state<(Filmstrip & { sprite: HTMLImageElement }) | null>(null);

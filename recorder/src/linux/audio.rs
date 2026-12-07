@@ -70,7 +70,7 @@ pub fn connect(
     epoch: Instant,
     ending: &Ending,
 ) -> Result<Connection<Track>> {
-    let (encoder, format) = Encoder::new(input.name(), input.channels(), input.bitrate())?;
+    let (encoder, format) = Encoder::new(input.name(), true, input.channels(), input.bitrate())?;
     let index = output
         .lock()
         .expect("the output is poisoned")

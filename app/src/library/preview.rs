@@ -1,4 +1,8 @@
-use std::{fs, path::Path, time::Duration};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use kadar_export::preview;
 use sabine::prelude::*;
@@ -8,6 +12,7 @@ use specta::Type;
 use super::{clip_path, failed, probe, sidecar};
 
 const FRAME_HEIGHT: u32 = 90;
+const THUMBNAIL_HEIGHT: u32 = 360;
 const MOST_FRAMES: f64 = 240.0;
 const WIDEST_SPRITE: f64 = 65_000.0;
 const PEAKS_PER_SECOND: u32 = 50;
@@ -91,6 +96,25 @@ pub async fn waveforms(request: Preview) -> Result<Waveforms, BridgeError> {
         })
     })
     .await
+}
+
+/// Makes a thumbnail for a clip that has none, such as one brought over from
+/// Medal without its own, and says where it is.
+pub async fn thumbnail(request: Preview) -> Result<String, BridgeError> {
+    let clip = clip_path(&request.path)?;
+    blocking(move || make_thumbnail(&clip).map(|path| path.to_string_lossy().into_owned())).await
+}
+
+/// A thumbnail from a frame near the clip's start: a filmstrip one frame long.
+pub fn make_thumbnail(clip: &Path) -> Result<PathBuf, BridgeError> {
+    if let Some(existing) = sidecar::thumbnail(clip) {
+        return Ok(existing);
+    }
+    let strip = preview::filmstrip(clip, THUMBNAIL_HEIGHT, Duration::from_secs(24 * 60 * 60))
+        .map_err(|error| BridgeError::new(format!("Couldn't make a thumbnail: {error:#}")))?;
+    let path = sidecar::path(clip, "jpg");
+    store(&path, &strip.jpeg)?;
+    Ok(path)
 }
 
 async fn blocking<T: Send + 'static>(

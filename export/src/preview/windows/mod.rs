@@ -84,7 +84,10 @@ fn attributes(size: u32) -> Result<IMFAttributes> {
     attributes.context("Media Foundation returned no attributes")
 }
 
-fn streams(reader: &IMFSourceReader, major: GUID) -> Result<Vec<u32>> {
+/// The reader's streams of one kind, in the order the file lists its tracks.
+/// Media Foundation hands an MP4's audio tracks over last first, so the
+/// file's first audio track is the reader's last audio stream.
+pub(crate) fn streams(reader: &IMFSourceReader, major: GUID) -> Result<Vec<u32>> {
     let mut found = Vec::new();
     for stream in 0.. {
         let native = match unsafe { reader.GetNativeMediaType(stream, 0) } {
@@ -95,6 +98,9 @@ fn streams(reader: &IMFSourceReader, major: GUID) -> Result<Vec<u32>> {
         if unsafe { native.GetMajorType() }? == major {
             found.push(stream);
         }
+    }
+    if major == MFMediaType_Audio {
+        found.reverse();
     }
     Ok(found)
 }

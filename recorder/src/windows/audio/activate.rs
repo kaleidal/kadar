@@ -26,12 +26,24 @@ impl IActivateAudioInterfaceCompletionHandler_Impl for Completion_Impl {
 }
 
 pub fn everything_but_this_app() -> Result<IAudioClient> {
+    process_loopback(
+        std::process::id(),
+        PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE,
+    )
+}
+
+/// The sound one process and the processes it started play.
+pub fn only(process: u32) -> Result<IAudioClient> {
+    process_loopback(process, PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE)
+}
+
+fn process_loopback(process: u32, mode: PROCESS_LOOPBACK_MODE) -> Result<IAudioClient> {
     let mut parameters = AUDIOCLIENT_ACTIVATION_PARAMS {
         ActivationType: AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK,
         Anonymous: AUDIOCLIENT_ACTIVATION_PARAMS_0 {
             ProcessLoopbackParams: AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS {
-                TargetProcessId: std::process::id(),
-                ProcessLoopbackMode: PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE,
+                TargetProcessId: process,
+                ProcessLoopbackMode: mode,
             },
         },
     };
@@ -54,14 +66,12 @@ pub fn everything_but_this_app() -> Result<IAudioClient> {
             &handler,
         )
     }?;
-    done.recv().context("desktop audio capture didn't start")?;
+    done.recv().context("audio capture didn't start")?;
     let mut result = windows::core::HRESULT(0);
     let mut client = None;
     unsafe { operation.GetActivateResult(&mut result, &mut client) }?;
     result.ok()?;
-    Ok(client
-        .context("desktop audio capture returned nothing")?
-        .cast()?)
+    Ok(client.context("audio capture returned nothing")?.cast()?)
 }
 
 pub fn default_microphone() -> Result<IAudioClient> {
