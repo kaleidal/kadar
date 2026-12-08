@@ -12,6 +12,7 @@ ${face(600, "Semibold")}
   --edge: rgb(255 255 255 / 0.08);
   --fg: #f2f2f2;
   --muted: #8f8f8f;
+  --live: #ff4d5a;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -28,7 +29,6 @@ body {
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; }
 
-/* The clip's own colours, blurred, glowing behind the page. */
 .ambient {
   position: fixed; inset: -20vh -20vw auto; height: 90vh; z-index: -1;
   background: center / cover no-repeat;
@@ -70,7 +70,6 @@ main { width: min(1180px, 100%); margin: 0 auto; padding: 8px 20px 64px; }
 }
 .stage video { display: block; width: 100%; height: 100%; object-fit: contain; accent-color: var(--fg); }
 
-/* The player's own controls, put in by script; without it the browser's show. */
 .stage .big {
   position: absolute; inset: 0; margin: auto; width: 76px; height: 76px; border: 0; border-radius: 50%; cursor: pointer;
   display: grid; place-items: center; color: #0a0a0a; background: rgb(242 242 242 / 0.92);
@@ -110,7 +109,6 @@ h1 {
   display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
   background: var(--chip); color: var(--fg); font-size: 12px; font-weight: 600; text-transform: uppercase;
 }
-.tag { padding: 3px 10px; border-radius: 999px; background: rgb(255 255 255 / 0.08); color: var(--fg); font-weight: 500; font-size: 13px; }
 .actions { display: flex; gap: 8px; }
 .expiry { margin: 28px 0 0; color: var(--muted); font-size: 13px; }
 
@@ -135,33 +133,5 @@ footer a { color: var(--fg); font-weight: 500; }
   .details, .expiry { padding: 0 16px; }
   .actions { width: 100%; }
   .actions .pill { flex: 1; justify-content: center; }
-}
-`;
-
-/* The home page, on top of everything above. */
-export const landing = `
-.home { width: min(720px, 100%); padding: 96px 20px 120px; }
-.home h1 { font-size: clamp(40px, 7vw, 64px); line-height: 1.04; letter-spacing: -0.04em; }
-.home h1 span { color: var(--muted); }
-.lede { margin: 22px 0 0; max-width: 520px; color: var(--muted); font-size: 17px; }
-.get { display: flex; align-items: center; gap: 16px; margin-top: 30px; }
-.get .pill { height: 44px; padding: 0 20px; font-size: 15px; }
-.get span { color: var(--muted); font-size: 13.5px; }
-
-.does { margin: 88px 0 0; border-top: 1px solid var(--edge); }
-.does div { display: grid; grid-template-columns: 120px 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--edge); }
-.does dt { color: var(--muted); font-size: 14px; }
-.does dd { margin: 0; font-size: 15px; }
-
-.plans { width: 100%; margin-top: 64px; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
-.plans th { padding: 0 0 12px; text-align: left; color: var(--muted); font-size: 13px; font-weight: 500; }
-.plans td { padding: 14px 0; border-top: 1px solid var(--edge); }
-.plans td:first-child { color: var(--muted); font-size: 14px; }
-.plans th:not(:first-child), .plans td:not(:first-child) { width: 25%; }
-.plans td:last-child { font-weight: 600; }
-
-@media (max-width: 640px) {
-  .home { padding: 48px 20px 80px; }
-  .does div { grid-template-columns: 1fr; gap: 2px; }
 }
 `;

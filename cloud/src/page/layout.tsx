@@ -19,7 +19,7 @@ export function Mark() {
 /** Where Kadar is downloaded from. */
 export const STORE = "https://schelf.store/apps/al.kaleid.Kadar";
 
-export function Header() {
+export function Header({ action = "Download" }: { action?: string }) {
   return (
     <header>
       <a class="brand" href="/" aria-label="Kadar">
@@ -27,7 +27,7 @@ export function Header() {
         Kadar
       </a>
       <a class="pill" href={STORE}>
-        Get Kadar
+        {action}
       </a>
     </header>
   );
@@ -41,6 +41,7 @@ export function Document({ title, head, children }: { title: string; head?: Chil
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#f2f2f2" />
         <title>{title}</title>
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         {head}
         <link rel="preload" href="/fonts/OpenRunde-Regular.woff2" as="font" type="font/woff2" crossorigin="" />
         <link rel="preload" href="/fonts/OpenRunde-Semibold.woff2" as="font" type="font/woff2" crossorigin="" />

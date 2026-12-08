@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { html } from "hono/html";
 import type { Published } from "../shares/store";
+import { Download } from "./icons";
 import { Document, Header } from "./layout";
 
 const day = new Intl.DateTimeFormat("en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -193,7 +194,7 @@ export function SharePage({ share }: { share: Published }) {
   return (
     <Document title={`${share.title} · Kadar`} head={<Meta share={share} />}>
       <div class="ambient" style={`background-image: url("${thumbnail}")`} />
-      <Header />
+      <Header action="Get Kadar" />
       <main>
         <div class="stage" style={`aspect-ratio: ${share.width} / ${share.height}`}>
           <video src={video} poster={thumbnail} controls playsinline preload="metadata" />
@@ -206,7 +207,7 @@ export function SharePage({ share }: { share: Published }) {
                 <span class="avatar">{share.uploader.slice(0, 1)}</span>
                 {share.uploader}
               </span>
-              {share.game && <span class="tag">{share.game}</span>}
+              {share.game && <span>{share.game}</span>}
               <time datetime={new Date(share.createdAt).toISOString()}>{day.format(share.createdAt)}</time>
               <span>{length(share.duration)}</span>
             </p>
@@ -220,9 +221,7 @@ export function SharePage({ share }: { share: Published }) {
               <span>Copy link</span>
             </button>
             <a class="pill solid" href={video} download={`${share.title}.mp4`}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14" />
-              </svg>
+              <Download />
               Download
             </a>
           </div>

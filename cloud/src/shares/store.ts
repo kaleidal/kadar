@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import type { Plan } from "../auth";
+import { limits } from "./plans";
 
 export type Share = {
   id: string;
@@ -98,12 +99,12 @@ export function remove(id: string, userId: string) {
   return env.DB.prepare("DELETE FROM share WHERE id = ? AND userId = ? RETURNING *").bind(id, userId).first<Share>();
 }
 
-/** Free shares that last as long as the free plan allows, which upgrading makes permanent. Shorter ones were meant to go. */
+/** Free shares set to last as long as the free plan allows, which upgrading makes permanent. */
 export async function expiring(userId: string) {
   const { results } = await env.DB.prepare(
-    `SELECT * FROM share WHERE userId = ? AND tier = 'free' AND uploadId IS NULL AND (days IS NULL OR days >= 14) AND ${LIVE}`,
+    `SELECT * FROM share WHERE userId = ? AND tier = 'free' AND uploadId IS NULL AND days >= ? AND ${LIVE}`,
   )
-    .bind(userId, Date.now())
+    .bind(userId, limits.free.days, Date.now())
     .all<Share>();
   return results;
 }
@@ -112,7 +113,6 @@ export function makePermanent(id: string) {
   return env.DB.prepare("UPDATE share SET tier = 'paid', expiresAt = NULL, days = NULL WHERE id = ?").bind(id).run();
 }
 
-/** Shares whose time is up, finished or not, a batch at a time. */
 export async function expired(limit: number) {
   const { results } = await env.DB.prepare("SELECT * FROM share WHERE expiresAt IS NOT NULL AND expiresAt <= ? LIMIT ?")
     .bind(Date.now(), limit)

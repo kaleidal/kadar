@@ -21,7 +21,6 @@ const Create = z.object({
   duration: z.number().positive(),
   width: z.number().int().positive().max(8192),
   height: z.number().int().positive().max(8192),
-  /** How many days the link should last, or null for as long as the plan allows. */
   days: z.union([z.literal(1), z.literal(7), z.literal(14), z.literal(30), z.null()]).optional(),
 });
 
@@ -105,7 +104,7 @@ export const shares = new Hono()
       await env.BUCKET.delete([videoKey(share), thumbnailKey(share)]);
       throw new HTTPException(400, { message: "The upload didn't match the clip, so it was thrown away" });
     }
-    const ready = await store.markReady(share.id, expiry(share.days ?? lifetime(share.tier, undefined), Date.now()));
+    const ready = await store.markReady(share.id, expiry(share.days, Date.now()));
     return c.json(present(ready!));
   })
   .patch(`/:id{${ID_PATTERN}}`, async (c) => {

@@ -16,14 +16,17 @@ you share.
 | | Free | Plus |
 | --- | --- | --- |
 | Price | free | $4 a month or $40 a year |
-| Links last | 14 days | forever |
+| Links last | 1 to 14 days | 1 to 30 days, or forever |
 | Storage for live shares | 3 GB | 100 GB |
 | Largest clip | 500 MB, 5 minutes | 10 GB, 1 hour |
 
-Free shares live under `free/` in the bucket and paid ones under `paid/`. A bucket lifecycle rule
-deletes `free/` objects after 14 days, so expiry needs no code; the database hides them from the
-same moment. When Polar reports an active subscription, the account turns paid and its live free
-shares are copied to `paid/` and become permanent.
+Whoever shares a clip picks how long its link lasts, up to what their plan allows. Free shares
+live under `free/` in the bucket and paid ones under `paid/`. A bucket lifecycle rule deletes
+`free/` objects after 14 days, and an hourly cron deletes every share whose link ran out sooner,
+along with uploads that never finished. The database hides a share the moment its link runs out.
+
+When Polar reports an active subscription, the account turns paid, and its free shares that were
+set to last the full 14 days are copied to `paid/` and become permanent.
 
 ## Develop
 
