@@ -1,7 +1,6 @@
 <script lang="ts">
   import { fileUrl, shell } from "@lantharos/sabine";
   import CloudCheck from "~icons/solar/cloud-check-bold";
-  import Link from "~icons/solar/link-linear";
   import Monitor from "~icons/solar/monitor-bold";
   import type { Clip } from "../../bindings";
   import { clock, day, duration, size } from "../../lib/format";
@@ -74,7 +73,7 @@
     <button
       type="button"
       aria-label="Close"
-      class="grid size-10 shrink-0 place-items-center rounded-[8px] text-muted transition-colors hover:bg-fg/6 hover:text-fg"
+      class="-mr-2 grid size-10 shrink-0 place-items-center rounded-[8px] text-muted transition-colors hover:bg-fg/6 hover:text-fg"
       onclick={() => navigation.back()}
     >
       <svg viewBox="0 0 12 12" class="size-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 2.5l7 7m0-7l-7 7" /></svg>
@@ -99,11 +98,6 @@
         {@render place(CloudCheck, "Cloud", kept, null)}
       {/if}
     </div>
-
-    {#if upload}
-      {@const url = upload.url}
-      {@render place(Link, url.replace(/^https?:\/\//, ""), null, { label: "Open", run: () => shell.openLink(url) })}
-    {/if}
   </div>
 </div>
 
