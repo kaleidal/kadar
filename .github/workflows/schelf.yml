@@ -5,12 +5,6 @@ on:
     branches: [main]
     paths: [Sabine.toml]
   workflow_dispatch:
-    inputs:
-      channel:
-        description: Channel
-        type: choice
-        options: [stable, nightly]
-        default: nightly
 
 permissions:
   contents: write
@@ -62,7 +56,6 @@ jobs:
           path: dist
           merge-multiple: true
       - id: notes
-        if: (inputs.channel || 'stable') == 'stable'
         run: |
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Sabine.toml)
           {
@@ -73,5 +66,4 @@ jobs:
       - uses: Lantharos/Store/publish@v1
         with:
           files: dist/**
-          channel: ${{ inputs.channel || 'stable' }}
           notes: ${{ steps.notes.outputs.text }}
