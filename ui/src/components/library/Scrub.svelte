@@ -39,6 +39,7 @@
     ></div>
   </div>
 {/if}
+<div class="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_8px_rgb(0_0_0/0.7)]" style:left="{at * 100}%"></div>
 <div class="absolute inset-x-0 bottom-0 h-[3px] bg-black/40">
   <div class="h-full bg-white" style:width="{at * 100}%"></div>
 </div>

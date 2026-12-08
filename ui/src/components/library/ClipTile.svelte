@@ -65,7 +65,7 @@
 >
   <button type="button" class="block w-full text-left" onclick={() => (selection.active ? selection.toggle(clip) : navigation.open(clip))}>
     <div
-      class="relative aspect-video overflow-hidden bg-panel"
+      class="relative aspect-video overflow-hidden bg-panel {clip.recording || clip.cloud ? '' : 'cursor-none'}"
       role="presentation"
       onpointermove={clip.recording || clip.cloud ? undefined : scrub}
       onpointerleave={() => (scrubbing = null)}
