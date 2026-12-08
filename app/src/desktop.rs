@@ -19,6 +19,7 @@ use crate::{
 pub const BACKGROUND: &str = "--background";
 const SAVE_CLIP: &str = "save-clip";
 const RECORD: &str = "record";
+const MARK: &str = "mark";
 
 pub const SHORTCUT: BridgeEvent<SaveShortcut> = BridgeEvent::new("desktop.shortcut");
 
@@ -26,6 +27,7 @@ static TRAY: OnceLock<TrayHandle> = OnceLock::new();
 static EVENTS: OnceLock<BridgeEventEmitter> = OnceLock::new();
 static SAVE_UNBOUND: AtomicBool = AtomicBool::new(false);
 static RECORD_UNBOUND: AtomicBool = AtomicBool::new(false);
+static MARK_UNBOUND: AtomicBool = AtomicBool::new(false);
 
 pub fn launch(tray: Option<TrayHandle>, events: BridgeEventEmitter) {
     if let Some(tray) = tray {
@@ -60,6 +62,7 @@ fn menu(paused: bool, recording: bool) -> Vec<TrayMenuItem> {
 
 static REGISTERED: OnceLock<Hotkey> = OnceLock::new();
 static RECORD_REGISTERED: OnceLock<Hotkey> = OnceLock::new();
+static MARK_REGISTERED: OnceLock<Hotkey> = OnceLock::new();
 
 #[derive(Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -68,6 +71,8 @@ pub struct SaveShortcut {
     bound: bool,
     record: Hotkey,
     record_bound: bool,
+    mark: Hotkey,
+    mark_bound: bool,
     desktop_managed: bool,
 }
 
@@ -97,6 +102,11 @@ fn current_save_shortcut() -> SaveShortcut {
         bound: save_bound(),
         record: record_registered().clone(),
         record_bound: !RECORD_UNBOUND.load(Ordering::Relaxed),
+        mark: MARK_REGISTERED
+            .get()
+            .expect("the shortcut registers with the window")
+            .clone(),
+        mark_bound: !MARK_UNBOUND.load(Ordering::Relaxed),
         desktop_managed: cfg!(target_os = "linux"),
     }
 }
@@ -151,11 +161,18 @@ pub fn integrate(window: SabineWindow) -> SabineResult<SabineWindow> {
             action: RECORD.into(),
             description: Some("Start or stop recording".into()),
         })
+        .global_shortcut(GlobalShortcutRegistration {
+            id: MARK.into(),
+            shortcut: shortcut(MARK_REGISTERED.get_or_init(|| settings::current().mark_shortcut)),
+            action: MARK.into(),
+            description: Some("Mark a moment while recording".into()),
+        })
         .on_desktop_event(|app, event| match event {
             PlatformEvent::GlobalShortcut(GlobalShortcutActivation { action, .. }) => {
                 match action.as_str() {
                     SAVE_CLIP => clipper::save_in_background(),
                     RECORD => clipper::record_in_background(),
+                    MARK => clipper::mark_in_background(),
                     _ => {}
                 }
             }
@@ -163,6 +180,7 @@ pub fn integrate(window: SabineWindow) -> SabineResult<SabineWindow> {
                 match action.as_str() {
                     SAVE_CLIP => unbound(&SAVE_UNBOUND),
                     RECORD => unbound(&RECORD_UNBOUND),
+                    MARK => unbound(&MARK_UNBOUND),
                     _ => {}
                 }
             }

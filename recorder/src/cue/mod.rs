@@ -12,29 +12,40 @@ use std::f32::consts::TAU;
 
 const SAMPLE_RATE: u32 = 48_000;
 const LENGTH: f32 = 0.42;
+const MARK_LENGTH: f32 = 0.25;
 const NOTES: [(f32, f32); 2] = [(0.0, 1046.5), (0.075, 1568.0)];
+const MARK: [(f32, f32); 1] = [(0.0, 1568.0)];
 
 pub fn saved() {
+    sound(chime(&NOTES, LENGTH, true));
+}
+
+pub fn marked() {
+    sound(chime(&MARK, MARK_LENGTH, false));
+}
+
+fn sound(samples: Vec<f32>) {
     std::thread::Builder::new()
         .name("kadar-cue".into())
-        .spawn(|| {
-            if let Err(error) = play(&chime(), SAMPLE_RATE) {
+        .spawn(move || {
+            if let Err(error) = play(&samples, SAMPLE_RATE) {
                 eprintln!("Couldn't play the clip sound: {error:#}");
             }
         })
         .expect("the cue thread starts");
 }
 
-fn chime() -> Vec<f32> {
+fn chime(notes: &[(f32, f32)], length: f32, thumped: bool) -> Vec<f32> {
     let rate = SAMPLE_RATE as f32;
-    (0..(LENGTH * rate) as usize)
+    (0..(length * rate) as usize)
         .map(|index| {
             let time = index as f32 / rate;
-            let notes: f32 = NOTES
+            let tones: f32 = notes
                 .iter()
                 .map(|&(start, frequency)| note(time - start, frequency))
                 .sum();
-            (notes + thump(time)).tanh() * 0.5
+            let body = if thumped { thump(time) } else { 0.0 };
+            (tones + body).tanh() * 0.5
         })
         .collect()
 }

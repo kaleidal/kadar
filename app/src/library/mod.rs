@@ -61,6 +61,7 @@ pub struct Clip {
     game: Option<GameInfo>,
     audio_tracks: Vec<AudioTrack>,
     recording: bool,
+    marks: Vec<f64>,
     upload: Option<Upload>,
 }
 
@@ -227,6 +228,28 @@ pub fn tag(path: &Path, game: Option<Game>, recording: bool) -> Result<(), Bridg
         .map_err(|error| failed("Couldn't note the clip's game", error))
 }
 
+/// Keeps the moments marked during a recording that fall within this part of
+/// it, as seconds into the clip. Marks are wall-clock milliseconds.
+pub fn keep_marks(path: &Path, marks: &[f64]) -> Result<(), BridgeError> {
+    if marks.is_empty() {
+        return Ok(());
+    }
+    let metadata = fs::metadata(path).map_err(|error| failed("Couldn't read the clip", error))?;
+    let probe = probe::read(path).map_err(|error| failed("Couldn't read the clip", error))?;
+    let ended = modified(&metadata);
+    let started = ended - probe.duration * 1000.0;
+    let notes = sidecar::Notes {
+        marks: marks
+            .iter()
+            .filter(|mark| (started..=ended).contains(*mark))
+            .map(|mark| (mark - started) / 1000.0)
+            .collect(),
+        ..sidecar::notes(path)
+    };
+    sidecar::write_notes(path, &notes)
+        .map_err(|error| failed("Couldn't note the clip's marks", error))
+}
+
 /// Remembers the link a clip was shared at, so the library can show which clips
 /// are uploaded. Clips outside the library folder are left alone.
 pub fn uploaded(path: &Path, upload: Upload) -> Result<(), BridgeError> {
@@ -260,11 +283,7 @@ pub fn info(path: &Path) -> Result<Clip, BridgeError> {
     let metadata = fs::metadata(path).map_err(|error| failed("Couldn't read the clip", error))?;
     let probe = probe::read(path).map_err(|error| failed("Couldn't read the clip", error))?;
     let notes = sidecar::notes(path);
-    let recorded_at = metadata
-        .modified()
-        .ok()
-        .and_then(|modified| modified.duration_since(UNIX_EPOCH).ok())
-        .map_or(0.0, |since| since.as_millis() as f64);
+    let recorded_at = modified(&metadata);
     Ok(Clip {
         path: path.to_string_lossy().into_owned(),
         name: path
@@ -282,8 +301,17 @@ pub fn info(path: &Path) -> Result<Clip, BridgeError> {
         game: notes.game.as_ref().map(games::info),
         audio_tracks: probe.audio,
         recording: notes.recording,
+        marks: notes.marks,
         upload: notes.upload,
     })
+}
+
+fn modified(metadata: &fs::Metadata) -> f64 {
+    metadata
+        .modified()
+        .ok()
+        .and_then(|modified| modified.duration_since(UNIX_EPOCH).ok())
+        .map_or(0.0, |since| since.as_millis() as f64)
 }
 
 fn clip_path(path: &str) -> Result<PathBuf, BridgeError> {

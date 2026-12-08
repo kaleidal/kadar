@@ -26,6 +26,8 @@ pub struct Notes {
     pub game: Option<Game>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub recording: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub marks: Vec<f64>,
     pub upload: Option<Upload>,
 }
 
@@ -42,7 +44,12 @@ pub fn notes(clip: &Path) -> Notes {
 
 pub fn write_notes(clip: &Path, notes: &Notes) -> io::Result<()> {
     let path = path(clip, "json");
-    if notes.edit.is_none() && notes.game.is_none() && !notes.recording && notes.upload.is_none() {
+    if notes.edit.is_none()
+        && notes.game.is_none()
+        && !notes.recording
+        && notes.marks.is_empty()
+        && notes.upload.is_none()
+    {
         return remove(&path);
     }
     fs::create_dir_all(path.parent().expect("sidecars live in a folder"))?;

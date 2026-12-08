@@ -4,6 +4,7 @@ import { invoke, listen, type CallOptions } from "@lantharos/sabine";
 
 export const commands = {
 	appearanceLuft: (options?: CallOptions) => invoke<Luft | null>("appearance.luft", {}, options),
+	clipperMark: (options?: CallOptions) => invoke<ClipperState>("clipper.mark", {}, options),
 	clipperRetry: (options?: CallOptions) => invoke<ClipperState>("clipper.retry", {}, options),
 	clipperSave: (options?: CallOptions) => invoke<Clip>("clipper.save", {}, options),
 	clipperSetPaused: (params: {
@@ -91,6 +92,7 @@ export const commands = {
 		startAtLogin: boolean,
 		saveShortcut: Hotkey,
 		recordShortcut: Hotkey,
+		markShortcut: Hotkey,
 		storageLimit: number | null,
 		backup: Backup,
 	}, options?: CallOptions) => invoke<Settings>("settings.set", params, options),
@@ -145,6 +147,7 @@ export type Clip = {
 	game: GameInfo | null,
 	audioTracks: AudioTrack[],
 	recording: boolean,
+	marks: number[],
 	upload: Upload | null,
 };
 
@@ -152,6 +155,7 @@ export type ClipperState = {
 	capturing: boolean,
 	seen: boolean,
 	recording: number | null,
+	marks: number,
 	paused: boolean,
 	game: GameInfo | null,
 	error: string | null,
@@ -286,6 +290,8 @@ export type SaveShortcut = {
 	bound: boolean,
 	record: Hotkey,
 	recordBound: boolean,
+	mark: Hotkey,
+	markBound: boolean,
 	desktopManaged: boolean,
 };
 
@@ -297,6 +303,7 @@ export type Settings = {
 	startAtLogin: boolean,
 	saveShortcut: Hotkey,
 	recordShortcut: Hotkey,
+	markShortcut: Hotkey,
 	storageLimit: number | null,
 	backup: Backup,
 };

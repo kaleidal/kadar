@@ -256,7 +256,7 @@
   {#if editing}
     <div class="col-start-1 row-start-3 m-4 mt-3 flex flex-col gap-3 rounded-[14px] bg-panel px-4 pt-4 pb-3" in:fade={{ duration: 150 }}>
       <Toolbar {editor} {time} {playing} bind:zoom {limit} ontoggle={toggle} />
-      <Timeline {editor} {preview} {audio} {time} {playing} bind:zoom bind:limit onseek={seek} />
+      <Timeline {editor} {preview} {audio} marks={clip.marks} {time} {playing} bind:zoom bind:limit onseek={seek} />
     </div>
   {:else}
     {#if !fullscreen}

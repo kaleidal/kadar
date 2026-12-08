@@ -11,12 +11,29 @@ use crate::{
 pub struct Recording {
     started: f64,
     writing: bool,
+    marks: Vec<f64>,
 }
 
 impl Recording {
     pub fn started(&self) -> f64 {
         self.started
     }
+
+    pub fn marks(&self) -> u32 {
+        self.marks.len() as u32
+    }
+}
+
+pub fn mark_in_background() {
+    sabine::async_runtime().spawn(async {
+        if let Err(error) = clipper().mark().await {
+            eprintln!("Couldn't mark the moment: {}", error.message);
+        }
+    });
+}
+
+pub async fn mark(_: Request) -> Result<ClipperState, BridgeError> {
+    clipper().mark().await
 }
 
 pub fn record_in_background() {
@@ -51,12 +68,10 @@ impl Clipper {
         if inner.running.is_none() {
             return Err(BridgeError::new("Open a game to record it"));
         }
-        let started = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0.0, |since| since.as_millis() as f64);
         inner.recording = Some(Recording {
-            started,
+            started: now(),
             writing: false,
+            marks: Vec::new(),
         });
         let started = self.reconcile(&mut inner).await;
         if let Some(error) = started.err().or_else(|| inner.error.clone()) {
@@ -67,6 +82,21 @@ impl Clipper {
         if from_shortcut {
             overlay::show(Notice::Recording, &game_name(&inner));
         }
+        Ok(self.state(&inner))
+    }
+
+    async fn mark(&self) -> Result<ClipperState, BridgeError> {
+        let mut inner = self.inner.lock().await;
+        let Some(recording) = inner
+            .recording
+            .as_mut()
+            .filter(|recording| recording.writing)
+        else {
+            return Err(BridgeError::new("Start recording to mark a moment"));
+        };
+        recording.marks.push(now());
+        kadar_recorder::cue::marked();
+        self.publish(&inner);
         Ok(self.state(&inner))
     }
 
@@ -134,12 +164,20 @@ impl Clipper {
             .await
             .map_err(|error| BridgeError::new(format!("{error:#}")))?;
         let game = running.as_ref().map(|running| running.game.clone());
+        let marks = std::mem::take(&mut recording.marks);
         for part in parts {
             library::tag(&part, game.clone(), true)?;
+            library::keep_marks(&part, &marks)?;
             self.events.send(&SAVED, &library::info(&part)?);
         }
         Ok(())
     }
+}
+
+fn now() -> f64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0.0, |since| since.as_millis() as f64)
 }
 
 fn game_name(inner: &Inner) -> String {

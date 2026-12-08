@@ -4,13 +4,15 @@ import { label } from "./hotkey";
 import { report } from "../report.svelte";
 
 class Clipper {
-  state = $state<ClipperState>({ capturing: false, seen: false, recording: null, paused: false, game: null, error: null });
+  state = $state<ClipperState>({ capturing: false, seen: false, recording: null, marks: 0, paused: false, game: null, error: null });
   settings = $state<Settings | null>(null);
   shortcut = $state<SaveShortcut | null>(null);
   saveKey = $derived(this.shortcut ? label(this.shortcut.registered) : "");
   saveBound = $derived(this.shortcut?.bound ?? true);
   recordKey = $derived(this.shortcut ? label(this.shortcut.record) : "F9");
   recordBound = $derived(this.shortcut?.recordBound ?? true);
+  markKey = $derived(this.shortcut ? label(this.shortcut.mark) : "F7");
+  markBound = $derived(this.shortcut?.markBound ?? true);
 
   constructor() {
     events.clipperState((state) => (this.state = state));
@@ -34,6 +36,10 @@ class Clipper {
 
   async pause(paused: boolean) {
     await report(async () => (this.state = await commands.clipperSetPaused({ paused })));
+  }
+
+  async mark() {
+    await report(async () => (this.state = await commands.clipperMark()));
   }
 
   async retry() {

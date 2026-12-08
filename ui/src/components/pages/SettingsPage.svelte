@@ -68,6 +68,7 @@
 
   const shortcutHint = $derived(hint(settings?.saveShortcut, clipper.shortcut?.registered, clipper.shortcut?.bound));
   const recordHint = $derived(hint(settings?.recordShortcut, clipper.shortcut?.record, clipper.shortcut?.recordBound));
+  const markHint = $derived(hint(settings?.markShortcut, clipper.shortcut?.mark, clipper.shortcut?.markBound));
 </script>
 
 <div class="scrollbar-thin h-full overflow-y-auto px-8 pt-7 pb-16">
@@ -117,6 +118,9 @@
         </Row>
         <Row label="Start or stop recording" hint={recordHint}>
           <HotkeyField label="Start or stop recording" value={settings.recordShortcut} onchange={(recordShortcut) => clipper.configure({ recordShortcut })} />
+        </Row>
+        <Row label="Mark a moment while recording" hint={markHint}>
+          <HotkeyField label="Mark a moment" value={settings.markShortcut} onchange={(markShortcut) => clipper.configure({ markShortcut })} />
         </Row>
       </Section>
 

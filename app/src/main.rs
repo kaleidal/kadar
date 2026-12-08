@@ -46,6 +46,7 @@ fn main() {
                 .bridge_typed_async("clipper.retry", clipper::retry)
                 .bridge_typed_async("clipper.startRecording", clipper::start_recording)
                 .bridge_typed_async("clipper.stopRecording", clipper::stop_recording)
+                .bridge_typed_async("clipper.mark", clipper::mark)
                 .bridge_typed("settings.get", clipper::settings)
                 .bridge_typed_async("settings.set", clipper::configure)
                 .bridge_typed_async("cloud.account", cloud::account)

@@ -3,6 +3,7 @@
   import { duration } from "../../lib/format";
   import Menu from "./Menu.svelte";
   import RecordingPanel from "./panels/RecordingPanel.svelte";
+  import Chip from "./Chip.svelte";
   import Key from "./Key.svelte";
 
   let now = $state(Date.now());
@@ -34,3 +35,10 @@
     <RecordingPanel {close} />
   {/snippet}
 </Menu>
+{#if started !== null}
+  <Chip label="Mark a moment" onclick={() => clipper.mark()}>
+    {#if clipper.markBound}<Key keys={clipper.markKey} />{/if}
+    Mark
+    {#if clipper.state.marks > 0}<span class="text-muted tabular-nums">{clipper.state.marks}</span>{/if}
+  </Chip>
+{/if}

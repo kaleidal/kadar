@@ -55,6 +55,7 @@ pub struct Settings {
     pub start_at_login: bool,
     pub save_shortcut: Hotkey,
     pub record_shortcut: Hotkey,
+    pub mark_shortcut: Hotkey,
     pub storage_limit: Option<u32>,
     pub backup: Backup,
 }
@@ -80,6 +81,13 @@ impl Default for Settings {
                 shift: false,
                 meta: false,
                 key: "F9".into(),
+            },
+            mark_shortcut: Hotkey {
+                ctrl: false,
+                alt: false,
+                shift: false,
+                meta: false,
+                key: "F7".into(),
             },
             storage_limit: None,
             backup: Backup::Off,

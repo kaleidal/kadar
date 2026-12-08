@@ -18,6 +18,7 @@
     editor,
     preview,
     audio,
+    marks,
     time,
     playing,
     zoom = $bindable(1),
@@ -27,6 +28,7 @@
     editor: Editor;
     preview: Preview;
     audio: AudioLane[];
+    marks: number[];
     time: number;
     playing: boolean;
     zoom: number;
@@ -49,6 +51,12 @@
   const scale = $derived(fit * zoom);
   const content = $derived(Math.max(width, editor.length * scale + 160));
   const lanes = $derived(VIDEO + audio.length * (AUDIO + GAP));
+  const moments = $derived(
+    marks.flatMap((mark) => {
+      const segment = editor.segments.find((segment) => segment.start <= mark && mark <= segment.end);
+      return segment ? [segment.at + mark - segment.start] : [];
+    }),
+  );
 
   $effect(() => {
     limit = Math.max(1, MOST_PIXELS_PER_SECOND / Math.max(fit, 0.001));
@@ -254,6 +262,18 @@
               ></span>
             </span>
           {/each}
+        </div>
+      {/each}
+
+      {#each moments as moment (moment)}
+        <div class="pointer-events-none absolute top-0" style:left="{moment * scale}px" style:height="{RULER + GAP + lanes}px">
+          <button
+            type="button"
+            aria-label="Go to marked moment"
+            class="pointer-events-auto absolute top-[2px] left-0 size-[11px] -translate-x-1/2 rotate-45 rounded-[2px] bg-live transition-transform hover:scale-125"
+            onclick={() => onseek(moment, true)}
+          ></button>
+          <span class="absolute top-[14px] bottom-0 left-0 w-px -translate-x-1/2 bg-live/60"></span>
         </div>
       {/each}
 

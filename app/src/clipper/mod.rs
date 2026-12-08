@@ -17,7 +17,9 @@ use crate::{
 };
 use recording::Recording;
 
-pub use recording::{record_in_background, start_recording, stop_recording};
+pub use recording::{
+    mark, mark_in_background, record_in_background, start_recording, stop_recording,
+};
 
 const OVERLAY_DELAY: Duration = Duration::from_secs(3);
 
@@ -29,6 +31,7 @@ pub struct ClipperState {
     capturing: bool,
     seen: bool,
     recording: Option<f64>,
+    marks: u32,
     paused: bool,
     game: Option<GameInfo>,
     error: Option<String>,
@@ -325,6 +328,7 @@ impl Clipper {
             capturing: inner.recorder.is_some(),
             seen: inner.seen,
             recording: inner.recording.as_ref().map(Recording::started),
+            marks: inner.recording.as_ref().map_or(0, Recording::marks),
             paused: inner.paused,
             game: inner.game().map(games::info),
             error: inner.error.clone(),
