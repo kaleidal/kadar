@@ -7,6 +7,7 @@ const perks = (plan: Limits) => [
   `${size(plan.storage)} of shared clips`,
   `Clips up to ${length(plan.seconds)} and ${size(plan.upload)}`,
   plan.days === null ? "Links that never expire" : `Links last up to ${plan.days} days`,
+  ...(plan.backup ? ["Every clip backed up on its own"] : []),
 ];
 
 function Plan({ name, price, per, plan }: { name: string; price: string; per?: string; plan: Limits }) {

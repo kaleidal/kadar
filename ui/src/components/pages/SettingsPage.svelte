@@ -10,9 +10,10 @@
   import { cloud } from "../../lib/cloud.svelte";
   import { dialogs } from "../../lib/dialogs.svelte";
   import { commands, type Hotkey, type Storage } from "../../bindings";
-  import { size } from "../../lib/format";
+  import { clock, day, size } from "../../lib/format";
   import { same } from "../../lib/recording/hotkey";
   import { library } from "../../lib/library/library.svelte";
+  import { backups } from "../../lib/library/backup.svelte";
   import { medal } from "../../lib/library/medal.svelte";
   import { windows } from "../../lib/platform";
   import Avatar from "../account/Avatar.svelte";
@@ -50,14 +51,11 @@
   let storage = $state<Storage | null>(null);
 
   const backupHint = $derived.by(() => {
-    if (!account) return "";
-    const what = {
-      off: "Keeps a copy of your clips online",
-      named: "Uploads a clip once you give it a name",
-      every: "Uploads every clip you save",
-    }[settings?.backup ?? "off"];
-    const kept = account.limits.days && settings?.backup !== "off" ? ` · kept ${account.limits.days} days on the free plan` : "";
-    return what + kept;
+    if (!backups.allowed) return "Keep every clip safe with Kadar Plus";
+    if (backups.current) return `Backing up ${Math.min(backups.done + 1, backups.total)} of ${backups.total}`;
+    if (backups.mode === "off") return "Off";
+    const what = backups.mode === "every" ? "Every clip" : "Named clips";
+    return backups.last ? `${what} · last backup ${day(backups.last).replace(/^(Today|Yesterday)/, (word) => word.toLowerCase())}, ${clock(backups.last)}` : what;
   });
 
   $effect(() => {
@@ -126,16 +124,11 @@
         <StorageOverview {storage} {account} limit={settings.storageLimit ? settings.storageLimit * GIGABYTE : null} />
         {#if account}
           <Row label="Back up to the cloud" hint={backupHint}>
-            <Segmented
-              label="Back up to the cloud"
-              value={settings.backup}
-              options={[
-                { value: "off", label: "Off" },
-                { value: "named", label: "Named clips" },
-                { value: "every", label: "Every clip" },
-              ]}
-              onchange={(backup) => clipper.configure({ backup })}
-            />
+            {#if backups.allowed}
+              <Button onclick={() => dialogs.show("backup")}>Manage…</Button>
+            {:else}
+              <Button variant="primary" onclick={() => dialogs.show("plan")}>Upgrade…</Button>
+            {/if}
           </Row>
         {/if}
         <Row label="Clips folder" hint={library.folder}>

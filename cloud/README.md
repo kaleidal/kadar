@@ -19,6 +19,7 @@ you share.
 | Links last | 1 to 14 days | 1 to 30 days, or forever |
 | Storage for live shares | 3 GB | 100 GB |
 | Largest clip | 500 MB, 5 minutes | 10 GB, 1 hour |
+| Automatic backup | no | every clip or named ones |
 
 Whoever shares a clip picks how long its link lasts, up to what their plan allows. Free shares
 live under `free/` in the bucket and paid ones under `paid/`. A bucket lifecycle rule deletes

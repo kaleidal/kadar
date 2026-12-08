@@ -5,6 +5,7 @@
   import Titlebar from "./components/titlebar/Titlebar.svelte";
   import AccountDialog from "./components/account/AccountDialog.svelte";
   import PlanDialog from "./components/account/PlanDialog.svelte";
+  import BackupDialog from "./components/settings/BackupDialog.svelte";
   import MedalDialog from "./components/settings/MedalDialog.svelte";
   import UnsavedDialog from "./components/player/UnsavedDialog.svelte";
   import Toast from "./components/chrome/Toast.svelte";
@@ -55,6 +56,7 @@
   {#if dialogs.open === "account"}<AccountDialog />{/if}
   {#if dialogs.open === "plan"}<PlanDialog />{/if}
   {#if dialogs.open === "medal"}<MedalDialog />{/if}
+  {#if dialogs.open === "backup"}<BackupDialog />{/if}
   {#if navigation.pending}<UnsavedDialog />{/if}
   <Toast />
 </div>

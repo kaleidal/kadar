@@ -227,6 +227,7 @@ export type Limits = {
 	upload: number,
 	seconds: number,
 	days: number | null,
+	backup: boolean,
 };
 
 export type Link = {

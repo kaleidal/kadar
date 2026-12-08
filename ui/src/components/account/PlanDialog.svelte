@@ -23,7 +23,8 @@
     { label: "Cloud storage", value: (limits) => size(limits.storage) },
     { label: "Biggest upload", value: (limits) => size(limits.upload) },
     { label: "Longest clip", value: (limits) => length(limits.seconds) },
-    { label: "Links and backups last", value: (limits) => lasting(limits.days) },
+    { label: "Links last", value: (limits) => lasting(limits.days) },
+    { label: "Cloud backup", value: (limits) => (limits.backup ? "Automatic" : "No") },
   ];
 
   $effect(() => {
@@ -40,7 +41,7 @@
       <div class="min-w-0">
         <p class="text-[15px] font-semibold">{paid ? "You're on Kadar Plus" : "More room for your clips"}</p>
         <p class="text-[13px] text-muted">
-          {paid ? "Thanks for backing Kadar." : "Bigger uploads, longer clips and links that never run out."}
+          {paid ? "Thanks for backing Kadar." : "Automatic backups, bigger uploads and links that never run out."}
         </p>
       </div>
     </div>

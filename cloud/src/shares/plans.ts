@@ -10,11 +10,12 @@ export type Limits = {
   seconds: number;
   /** The longest a link can last, or null when links can last forever. */
   days: number | null;
+  backup: boolean;
 };
 
 export const limits: Record<Plan, Limits> = {
-  free: { storage: 3 * GB, upload: 500 * MB, seconds: 5 * 60, days: 14 },
-  paid: { storage: 100 * GB, upload: 10 * GB, seconds: 60 * 60, days: null },
+  free: { storage: 3 * GB, upload: 500 * MB, seconds: 5 * 60, days: 14, backup: false },
+  paid: { storage: 100 * GB, upload: 10 * GB, seconds: 60 * 60, days: null, backup: true },
 };
 
 /** How long a link lasts: as asked, within what the plan allows, and as long as it allows if not asked. */

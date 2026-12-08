@@ -14,6 +14,7 @@ pub struct Limits {
     upload: f64,
     seconds: f64,
     days: Option<u32>,
+    backup: bool,
 }
 
 #[derive(Clone, Serialize, Deserialize, Type)]
