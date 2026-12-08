@@ -6,7 +6,7 @@ icon = "icon.svg"
 keywords = ["clips", "replay", "recording", "gameplay", "highlights", "game capture"]
 categories = ["AudioVideo", "Video", "Game"]
 homepage = "https://kadar.kaleid.al"
-brand_color = "#15171b"
+brand_color = "#161616"
 listed = false
 
 [[screenshots]]
