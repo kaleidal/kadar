@@ -9,7 +9,15 @@ use super::{Edit, Upload};
 use crate::games::Game;
 
 const FOLDER: &str = ".kadar";
-const EXTENSIONS: [&str; 5] = ["jpg", "json", "strip.jpg", "strip.json", "peaks"];
+const EXTENSIONS: [&str; 7] = [
+    "jpg",
+    "json",
+    "strip.jpg",
+    "strip.json",
+    "scrub.jpg",
+    "scrub.json",
+    "peaks",
+];
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]

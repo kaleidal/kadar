@@ -13,6 +13,8 @@ use super::{clip_path, failed, probe, sidecar};
 
 const FRAME_HEIGHT: u32 = 90;
 const THUMBNAIL_HEIGHT: u32 = 360;
+const SCRUB_HEIGHT: u32 = 240;
+const SCRUB_FRAMES: f64 = 24.0;
 const MOST_FRAMES: f64 = 240.0;
 const WIDEST_SPRITE: f64 = 65_000.0;
 const PEAKS_PER_SECOND: u32 = 50;
@@ -42,37 +44,60 @@ pub struct Waveforms {
 pub async fn filmstrip(request: Preview) -> Result<Filmstrip, BridgeError> {
     let clip = clip_path(&request.path)?;
     blocking(move || {
-        let image = sidecar::path(&clip, "strip.jpg");
-        let notes = sidecar::path(&clip, "strip.json");
-        if fresh(&clip, &notes)
-            && let Some(filmstrip) = fs::read(&notes)
-                .ok()
-                .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        {
-            return Ok(filmstrip);
-        }
         let probe = probe::read(&clip).map_err(|error| failed("Couldn't read the clip", error))?;
         let frame_width =
             f64::from(FRAME_HEIGHT) * f64::from(probe.width) / f64::from(probe.height.max(1));
         let frames = MOST_FRAMES.min((WIDEST_SPRITE / frame_width).floor());
-        let every = Duration::from_secs_f64((probe.duration / frames).ceil().max(1.0));
-        let strip = preview::filmstrip(&clip, FRAME_HEIGHT, every)
-            .map_err(|error| BridgeError::new(format!("Couldn't make the filmstrip: {error:#}")))?;
-        let filmstrip = Filmstrip {
-            image: image.to_string_lossy().into_owned(),
-            frames: strip.frames,
-            frame_width: strip.frame_width,
-            frame_height: strip.frame_height,
-            every: strip.every.as_secs_f64(),
-        };
-        store(&image, &strip.jpeg)?;
-        store(
-            &notes,
-            &serde_json::to_vec(&filmstrip).expect("filmstrips serialize"),
-        )?;
-        Ok(filmstrip)
+        sprite(
+            &clip,
+            "strip",
+            FRAME_HEIGHT,
+            (probe.duration / frames).ceil().max(1.0),
+        )
     })
     .await
+}
+
+/// Fewer, sharper frames than the filmstrip, for skimming a clip from the library.
+pub async fn scrubber(request: Preview) -> Result<Filmstrip, BridgeError> {
+    let clip = clip_path(&request.path)?;
+    blocking(move || {
+        let probe = probe::read(&clip).map_err(|error| failed("Couldn't read the clip", error))?;
+        sprite(
+            &clip,
+            "scrub",
+            SCRUB_HEIGHT,
+            (probe.duration / SCRUB_FRAMES).max(1.0),
+        )
+    })
+    .await
+}
+
+fn sprite(clip: &Path, kind: &str, height: u32, every: f64) -> Result<Filmstrip, BridgeError> {
+    let image = sidecar::path(clip, &format!("{kind}.jpg"));
+    let notes = sidecar::path(clip, &format!("{kind}.json"));
+    if fresh(clip, &notes)
+        && let Some(filmstrip) = fs::read(&notes)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+    {
+        return Ok(filmstrip);
+    }
+    let strip = preview::filmstrip(clip, height, Duration::from_secs_f64(every))
+        .map_err(|error| BridgeError::new(format!("Couldn't make the filmstrip: {error:#}")))?;
+    let filmstrip = Filmstrip {
+        image: image.to_string_lossy().into_owned(),
+        frames: strip.frames,
+        frame_width: strip.frame_width,
+        frame_height: strip.frame_height,
+        every: strip.every.as_secs_f64(),
+    };
+    store(&image, &strip.jpeg)?;
+    store(
+        &notes,
+        &serde_json::to_vec(&filmstrip).expect("filmstrips serialize"),
+    )?;
+    Ok(filmstrip)
 }
 
 pub async fn waveforms(request: Preview) -> Result<Waveforms, BridgeError> {

@@ -32,6 +32,7 @@ fn main() {
                 .bridge_typed("library.setEdit", library::set_edit)
                 .bridge_typed_async("library.storage", library::storage)
                 .bridge_typed_async("library.filmstrip", library::preview::filmstrip)
+                .bridge_typed_async("library.scrubber", library::preview::scrubber)
                 .bridge_typed_async("library.waveforms", library::preview::waveforms)
                 .bridge_typed_async("library.thumbnail", library::preview::thumbnail)
                 .bridge_typed_async("library.export", library::export::export)

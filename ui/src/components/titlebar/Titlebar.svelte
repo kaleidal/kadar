@@ -4,6 +4,7 @@
   import { navigation } from "../../lib/navigation.svelte";
   import Mark from "../chrome/Mark.svelte";
   import Status from "./Status.svelte";
+  import Uploads from "./Uploads.svelte";
   import WindowControls from "./WindowControls.svelte";
 </script>
 
@@ -27,5 +28,6 @@
       <Status />
     </div>
   </div>
+  <Uploads />
   <WindowControls />
 </header>

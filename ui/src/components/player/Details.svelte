@@ -44,45 +44,44 @@
 </script>
 
 <div class="relative flex h-full flex-col">
-  <div class="flex shrink-0 items-center gap-2 px-5 pt-5 pb-1">
-    <input
-      bind:value={draft}
-      aria-label="Title"
-      placeholder="Untitled"
-      spellcheck="false"
-      class="h-11 min-w-0 flex-1 rounded-[10px] border border-edge/70 bg-panel px-3.5 text-[14.5px] font-medium transition-colors outline-none select-text focus:border-fg/35"
-      onfocus={() => (focused = true)}
-      onblur={commit}
-      onkeydown={(event) => {
-        event.stopPropagation();
-        if (event.key === "Enter") event.currentTarget.blur();
-        if (event.key === "Escape") {
-          draft = shown;
-          event.currentTarget.blur();
-        }
-      }}
-    />
+  <div class="flex shrink-0 items-start gap-2 px-5 pt-5">
+    <div class="min-w-0 flex-1">
+      <input
+        bind:value={draft}
+        aria-label="Title"
+        placeholder="Untitled"
+        spellcheck="false"
+        class="-mx-2 h-10 w-[calc(100%+16px)] rounded-[8px] bg-transparent px-2 text-[19px] font-semibold transition-colors outline-none select-text placeholder:text-muted hover:bg-fg/6 focus:bg-fg/6"
+        onfocus={() => (focused = true)}
+        onblur={commit}
+        onkeydown={(event) => {
+          event.stopPropagation();
+          if (event.key === "Enter") event.currentTarget.blur();
+          if (event.key === "Escape") {
+            draft = shown;
+            event.currentTarget.blur();
+          }
+        }}
+      />
+      {#if clip.game}
+        {@const game = clip.game}
+        <button type="button" class="group mt-1 flex max-w-full items-center gap-2 text-left text-[13.5px] text-muted" onclick={() => navigation.go({ name: "game", id: game.id })}>
+          {#if game.cover}<img src={fileUrl(game.cover)} alt="" class="size-5 shrink-0 rounded-[5px] object-cover" draggable="false" />{/if}
+          <span class="truncate transition-colors group-hover:text-fg">{game.name}</span>
+        </button>
+      {/if}
+    </div>
     <button
       type="button"
       aria-label="Close"
-      class="grid size-11 shrink-0 place-items-center rounded-[10px] border border-edge/70 bg-panel text-muted transition-colors hover:border-fg/35 hover:bg-chip hover:text-fg"
+      class="grid size-10 shrink-0 place-items-center rounded-[8px] text-muted transition-colors hover:bg-fg/6 hover:text-fg"
       onclick={() => navigation.back()}
     >
       <svg viewBox="0 0 12 12" class="size-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 2.5l7 7m0-7l-7 7" /></svg>
     </button>
   </div>
 
-  <div class="scrollbar-thin flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 pt-5 pb-5">
-    {#if clip.game}
-      {@const game = clip.game}
-      <button type="button" class="group flex w-full items-center gap-3 text-left" onclick={() => navigation.go({ name: "game", id: game.id })}>
-        {#if game.cover}
-          <img src={fileUrl(game.cover)} alt="" class="size-9 rounded-[8px] object-cover" draggable="false" />
-        {/if}
-        <span class="truncate text-[14.5px] font-medium group-hover:underline">{game.name}</span>
-      </button>
-    {/if}
-
+  <div class="scrollbar-thin flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 pt-7 pb-5">
     <dl class="grid grid-cols-2 gap-x-4 gap-y-4">
       {#each facts as fact (fact.label)}
         <div class={fact.wide ? "col-span-2" : ""}>

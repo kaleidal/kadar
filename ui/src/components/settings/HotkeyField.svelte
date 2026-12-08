@@ -26,9 +26,9 @@
   type="button"
   aria-label={label}
   aria-pressed={recording}
-  class="-mr-1 flex h-[38px] items-center gap-1.5 rounded-[10px] px-1 transition-colors duration-200 ease-snap {recording
+  class="flex h-[38px] items-center gap-[3px] rounded-[10px] p-[3px] transition-colors duration-200 ease-snap {recording
     ? 'bg-accent/12'
-    : 'hover:bg-fg/6'}"
+    : 'bg-panel hover:bg-chip'}"
   onclick={() => (recording = true)}
   onblur={() => (recording = false)}
 >
@@ -36,7 +36,7 @@
     <span class="px-3 text-[13.5px] font-medium text-accent">Press a key</span>
   {:else}
     {#each parts(value) as part (part)}
-      <kbd class="rounded-[8px] border border-edge/70 bg-panel px-3 py-1.5 font-sans text-[13.5px] font-semibold">{part}</kbd>
+      <kbd class="grid h-full min-w-[40px] place-items-center rounded-[8px] bg-edge px-3 font-sans text-[13.5px] font-semibold">{part}</kbd>
     {/each}
   {/if}
 </button>

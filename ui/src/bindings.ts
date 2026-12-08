@@ -67,6 +67,9 @@ export const commands = {
 		path: string,
 		name: string,
 	}, options?: CallOptions) => invoke<Clip>("library.rename", params, options),
+	libraryScrubber: (params: {
+		path: string,
+	}, options?: CallOptions) => invoke<Filmstrip>("library.scrubber", params, options),
 	librarySetEdit: (params: {
 		path: string,
 		edit?: Edit | null,

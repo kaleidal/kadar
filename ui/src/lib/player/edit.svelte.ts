@@ -33,6 +33,14 @@ export function editedLength(clip: Clip): number {
   return last.at + last.end - last.start;
 }
 
+/** Where a moment of the edited clip comes from in the recording. */
+export function sourceTime(clip: Clip, time: number): number {
+  const segments = clip.edit?.segments;
+  if (!segments?.length) return time;
+  const segment = segments.findLast((segment) => segment.at <= time) ?? segments[0];
+  return Math.min(segment.end, segment.start + Math.max(0, time - segment.at));
+}
+
 const span = (piece: Span) => piece.end - piece.start;
 
 export class Editor {

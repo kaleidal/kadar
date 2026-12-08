@@ -16,6 +16,7 @@
   import { selection } from "../../lib/library/selection.svelte";
   import { liveUpload, sharing } from "../../lib/player/sharing.svelte";
   import Mark from "../chrome/Mark.svelte";
+  import Scrub from "./Scrub.svelte";
 
   let { clip }: { clip: Clip } = $props();
 
@@ -28,6 +29,12 @@
     commands.libraryThumbnail({ path: clip.path }).then((path) => (made = path), () => {});
   });
   const selected = $derived(selection.has(clip));
+  let scrubbing = $state<number | null>(null);
+
+  function scrub(event: PointerEvent) {
+    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    scrubbing = Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1);
+  }
 
   const length = $derived(editedLength(clip));
   const upload = $derived(liveUpload(clip));
@@ -56,7 +63,12 @@
   in:scale={{ start: 0.96, duration: 360, opacity: 0 }}
 >
   <button type="button" class="block w-full text-left" onclick={() => (selection.active ? selection.toggle(clip) : navigation.open(clip))}>
-    <div class="relative aspect-video overflow-hidden bg-panel">
+    <div
+      class="relative aspect-video overflow-hidden bg-panel"
+      role="presentation"
+      onpointermove={clip.recording ? undefined : scrub}
+      onpointerleave={() => (scrubbing = null)}
+    >
       {#if thumbnail}
         <img
           src={fileUrl(thumbnail)}
@@ -69,6 +81,7 @@
           <Mark class="size-9 opacity-25" />
         </div>
       {/if}
+      {#if scrubbing !== null}<Scrub {clip} at={scrubbing} />{/if}
       <span class="absolute right-2 bottom-2 flex items-center gap-1.5 rounded-[6px] bg-black/75 px-1.5 py-0.5 text-[12.5px] font-semibold text-white tabular-nums">
         {#if clip.recording}<span class="size-1.5 rounded-full bg-live"></span>{/if}
         {duration(length)}
