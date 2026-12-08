@@ -50,6 +50,13 @@ class Cloud {
     });
   }
 
+  async deleteAccount() {
+    await this.run(async () => {
+      await commands.cloudDeleteAccount();
+      this.account = null;
+    });
+  }
+
   async upgrade() {
     await this.run(async () => shell.openLink((await commands.cloudUpgrade()).url));
   }

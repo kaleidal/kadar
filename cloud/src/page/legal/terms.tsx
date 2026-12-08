@@ -75,7 +75,7 @@ export function Terms() {
 
       <h2>Ending things</h2>
       <p>
-        You can stop using Kadar and ask us to delete your account at any time. We may suspend or end your access if you break these
+        You can stop using Kadar and delete your account in its settings at any time. We may suspend or end your access if you break these
         terms. If we ever shut Kadar's online service down, we'll give you at least 30 days' notice to save your clips.
       </p>
 

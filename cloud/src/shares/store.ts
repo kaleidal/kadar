@@ -103,6 +103,11 @@ export function remove(id: string, userId: string) {
   return env.DB.prepare("DELETE FROM share WHERE id = ? AND userId = ? RETURNING *").bind(id, userId).first<Share>();
 }
 
+export async function all(userId: string) {
+  const { results } = await env.DB.prepare("SELECT * FROM share WHERE userId = ?").bind(userId).all<Share>();
+  return results;
+}
+
 /** Free shares set to last as long as the free plan allows, which upgrading makes permanent. */
 export async function expiring(userId: string) {
   const { results } = await env.DB.prepare(

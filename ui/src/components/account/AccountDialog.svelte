@@ -10,9 +10,17 @@
   import SignIn from "./SignIn.svelte";
 
   let creating = $state(false);
+  let deleting = $state(false);
 
   const account = $derived(cloud.account);
-  const title = $derived(account ? "Account" : creating ? "Create your account" : "Sign in to Kadar");
+  const title = $derived(
+    account ? (deleting ? "Delete your account?" : "Account") : creating ? "Create your account" : "Sign in to Kadar",
+  );
+
+  async function remove() {
+    await cloud.deleteAccount();
+    if (!cloud.account) dialogs.close();
+  }
 
   onMount(() => {
     void cloud.load();
@@ -23,7 +31,15 @@
 </script>
 
 <Modal {title} width={account ? 460 : 400} footer={account || (cloud.loaded && !cloud.reachable) ? actions : undefined} onclose={() => dialogs.close()}>
-  {#if account}
+  {#if account && deleting}
+    <div class="flex flex-col gap-2 text-[14px] leading-relaxed">
+      <p>
+        Every clip you shared is deleted, and its link stops working.{#if account.plan === "paid"}
+          Kadar Plus is cancelled right away.{/if}
+      </p>
+      <p class="text-muted">Clips on this PC stay where they are.</p>
+    </div>
+  {:else if account}
     <div class="flex items-center gap-3.5">
       <Avatar {account} class="size-12 text-[17px]" />
       <div class="min-w-0">
@@ -61,9 +77,13 @@
 </Modal>
 
 {#snippet actions()}
-  {#if account}
-    <div class="mr-auto">
+  {#if account && deleting}
+    <Button disabled={cloud.busy} onclick={() => (deleting = false)}>Cancel</Button>
+    <Button variant="danger" disabled={cloud.busy} onclick={remove}>Delete account</Button>
+  {:else if account}
+    <div class="mr-auto flex gap-1">
       <Button variant="danger" disabled={cloud.busy} onclick={() => cloud.signOut()}>Sign out</Button>
+      <Button variant="ghost" disabled={cloud.busy} onclick={() => (deleting = true)}>Delete account…</Button>
     </div>
     <Button onclick={() => dialogs.close()}>Done</Button>
   {:else if cloud.loaded && !cloud.reachable}

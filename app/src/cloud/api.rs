@@ -125,6 +125,15 @@ pub fn sign_out(token: &str) -> Result<(), Failure> {
     done(signed(AGENT.post(url("/api/auth/sign-out")), token).send_json(json!({})))
 }
 
+pub fn delete_account(token: &str) -> Result<(), Failure> {
+    done(
+        AGENT
+            .delete(url("/api/account"))
+            .header("authorization", format!("Bearer {token}"))
+            .call(),
+    )
+}
+
 pub fn checkout(token: &str) -> Result<String, Failure> {
     post::<Link>("/api/account/upgrade", Some(token), json!({})).map(|link| link.url)
 }

@@ -78,9 +78,10 @@ export function Privacy() {
 
       <h2>Your choices</h2>
       <p>
-        You can rename or delete any share in Kadar at any time. To get a copy of your data, correct it, or delete your account and
-        everything in it, email <Mail />. We'll do it within 30 days. Depending on where you live, you may have more rights over your
-        data. Ask us and we'll honor them.
+        You can rename or delete any share in Kadar at any time. Deleting your account from its account settings removes it and every
+        clip you shared right away, and cancels Plus if you have it. To get a copy of your data or correct it, email <Mail />, and
+        we'll do it within 30 days. Depending on where you live, you may have more rights over your data. Ask us and we'll honor
+        them.
       </p>
 
       <h2>Children</h2>

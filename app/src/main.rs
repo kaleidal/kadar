@@ -54,6 +54,7 @@ fn main() {
                 .bridge_typed_async("cloud.signUp", cloud::sign_up)
                 .bridge_typed_async("cloud.discord", cloud::discord)
                 .bridge_typed_async("cloud.signOut", cloud::sign_out)
+                .bridge_typed_async("cloud.deleteAccount", cloud::delete_account)
                 .bridge_typed_async("cloud.upgrade", cloud::upgrade)
                 .bridge_typed_async("cloud.share", cloud::share)
                 .bridge_typed_async("cloud.clips", cloud::clips)

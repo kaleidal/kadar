@@ -159,6 +159,12 @@ pub async fn sign_out(_: Request) -> Result<(), BridgeError> {
     session::forget().await
 }
 
+pub async fn delete_account(_: Request) -> Result<(), BridgeError> {
+    let token = session::required().await?;
+    blocking(move || api::delete_account(&token)).await?;
+    session::forget().await
+}
+
 pub async fn upgrade(_: Request) -> Result<Link, BridgeError> {
     let token = session::required().await?;
     let url = blocking(move || api::checkout(&token)).await?;

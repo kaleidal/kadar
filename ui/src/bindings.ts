@@ -15,6 +15,7 @@ export const commands = {
 	clipperStopRecording: (options?: CallOptions) => invoke<ClipperState>("clipper.stopRecording", {}, options),
 	cloudAccount: (options?: CallOptions) => invoke<Account | null>("cloud.account", {}, options),
 	cloudClips: (options?: CallOptions) => invoke<Clip[]>("cloud.clips", {}, options),
+	cloudDeleteAccount: (options?: CallOptions) => invoke<null>("cloud.deleteAccount", {}, options),
 	cloudDiscord: (options?: CallOptions) => invoke<Link>("cloud.discord", {}, options),
 	cloudKeep: (params: {
 		id: string,
