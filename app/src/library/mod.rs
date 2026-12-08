@@ -28,9 +28,8 @@ pub const PRUNED: BridgeEvent<Vec<String>> = BridgeEvent::new("library.pruned");
 pub struct Span {
     start: f64,
     end: f64,
-    /// Where the span starts in the edited clip; edits from before spans could sit apart follow one another.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    at: Option<f64>,
+    /// Where the span starts in the edited clip.
+    at: f64,
 }
 
 #[derive(Clone, Serialize, Deserialize, Type)]

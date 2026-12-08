@@ -64,7 +64,7 @@
     if (!rulerCanvas || !stripCanvas || width === 0) return;
     drawRuler(prepare(rulerCanvas, width, RULER), scale, 0, width, RULER, { tick: appearance.color("edge"), label: appearance.color("muted") });
     const strip = prepare(stripCanvas, width, STRIP);
-    const view = { segments: [{ start: 0, end: editor.duration }], starts: [0], scale, scroll: 0, width: width + 2, radius: appearance.square ? 0 : 8 };
+    const view = { segments: [{ start: 0, end: editor.duration, at: 0 }], scale, scroll: 0, width: width + 2, radius: appearance.square ? 0 : 8 };
     if (preview.filmstrip) drawFilmstrip(strip, view, STRIP, preview.filmstrip, appearance.color("chip"));
     else {
       strip.fillStyle = appearance.color("chip");

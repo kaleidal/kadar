@@ -4,9 +4,7 @@ import { library } from "../library/library.svelte";
 export const SHORTEST = 0.25;
 const HISTORY = 100;
 
-export type Piece = { start: number; end: number; at: number };
-
-type Snapshot = { segments: Piece[]; volumes: number[] };
+type Snapshot = { segments: Span[]; volumes: number[] };
 
 export type Mix = { segments: Span[]; tracks: TrackMix[] };
 
@@ -29,27 +27,18 @@ function savedVolume(defaults: number[], volumes: number[] | undefined, index: n
   return defaults[index] === 0 ? 0 : (volumes?.[index] ?? defaults[index]);
 }
 
-export function placed(spans: Span[]): Piece[] {
-  let next = 0;
-  return spans.map((span) => {
-    const at = Math.max(next, span.at ?? next);
-    next = at + span.end - span.start;
-    return { start: span.start, end: span.end, at };
-  });
-}
-
 export function editedLength(clip: Clip): number {
   if (!clip.edit?.segments.length) return clip.duration;
-  const last = placed(clip.edit.segments).at(-1)!;
+  const last = clip.edit.segments.at(-1)!;
   return last.at + last.end - last.start;
 }
 
-const span = (piece: Piece) => piece.end - piece.start;
+const span = (piece: Span) => piece.end - piece.start;
 
 export class Editor {
   private clip: Clip;
   duration = $state(0);
-  segments = $state<Piece[]>([]);
+  segments = $state<Span[]>([]);
   volumes = $state<number[]>([]);
   selected = $state<number | null>(null);
   past = $state<Snapshot[]>([]);
@@ -78,7 +67,7 @@ export class Editor {
     this.duration = duration;
     this.defaults = defaultVolumes(clip);
     const saved = clip.edit;
-    this.segments = saved?.segments.length ? placed(saved.segments) : [{ start: 0, end: duration, at: 0 }];
+    this.segments = saved?.segments.length ? saved.segments.map((segment) => ({ ...segment })) : [{ start: 0, end: duration, at: 0 }];
     this.volumes = this.defaults.map((_, index) => savedVolume(this.defaults, saved?.volumes, index));
     this.saved = this.snapshot();
   }
@@ -178,7 +167,7 @@ export class Editor {
 
   trimTo(start: number, end: number) {
     const before = (this.grabbed ?? this.snapshot()).segments;
-    const pieces: Piece[] = [];
+    const pieces: Span[] = [];
     before.forEach((segment, index) => {
       const from = Math.max(index === 0 ? Math.min(segment.start, start) : segment.start, start);
       const to = Math.min(index === before.length - 1 ? Math.max(segment.end, end) : segment.end, end);
@@ -273,7 +262,7 @@ export class Editor {
 }
 
 export function savedMix(clip: Clip): Mix {
-  const segments = clip.edit?.segments.length ? placed(clip.edit.segments) : [{ start: 0, end: clip.duration, at: 0 }];
+  const segments = clip.edit?.segments.length ? clip.edit.segments : [{ start: 0, end: clip.duration, at: 0 }];
   return {
     segments,
     tracks: defaultVolumes(clip).flatMap((_, index, defaults) => {

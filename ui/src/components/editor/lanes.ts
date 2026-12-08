@@ -3,7 +3,6 @@ import type { Preview } from "../../lib/player/preview.svelte";
 
 export type View = {
   segments: Span[];
-  starts: number[];
   scale: number;
   scroll: number;
   width: number;
@@ -22,9 +21,8 @@ export function prepare(canvas: HTMLCanvasElement, width: number, height: number
   return context;
 }
 
-function visible(view: View, index: number): { left: number; right: number } | null {
-  const segment = view.segments[index];
-  const left = view.starts[index] * view.scale - view.scroll;
+function visible(view: View, segment: Span): { left: number; right: number } | null {
+  const left = segment.at * view.scale - view.scroll;
   const right = left + (segment.end - segment.start) * view.scale - GAP;
   if (right < 0 || left > view.width) return null;
   return { left, right };
@@ -38,8 +36,8 @@ export function drawFilmstrip(
   background: string,
 ) {
   const tile = (filmstrip.frameWidth / filmstrip.frameHeight) * height;
-  view.segments.forEach((segment, index) => {
-    const bounds = visible(view, index);
+  view.segments.forEach((segment) => {
+    const bounds = visible(view, segment);
     if (!bounds) return;
     context.save();
     context.beginPath();
@@ -75,8 +73,8 @@ export function drawWaveform(
   perSecond: number,
   colors: { background: string; wave: string },
 ) {
-  view.segments.forEach((segment, index) => {
-    const bounds = visible(view, index);
+  view.segments.forEach((segment) => {
+    const bounds = visible(view, segment);
     if (!bounds) return;
     context.save();
     context.beginPath();

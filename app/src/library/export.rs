@@ -157,15 +157,12 @@ fn segments(spans: &[Span]) -> Result<Vec<Segment>, BridgeError> {
     let segments = spans
         .iter()
         .map(|span| {
-            let (Ok(start), Ok(end)) = (
+            let (Ok(start), Ok(end), Ok(at)) = (
                 Duration::try_from_secs_f64(span.start),
                 Duration::try_from_secs_f64(span.end),
+                Duration::try_from_secs_f64(span.at),
             ) else {
                 return Err(unusable());
-            };
-            let at = match span.at {
-                Some(at) => Duration::try_from_secs_f64(at).map_err(|_| unusable())?,
-                None => next,
             };
             if end <= start || at < next {
                 return Err(unusable());

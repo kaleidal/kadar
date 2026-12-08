@@ -48,7 +48,6 @@
   const fit = $derived(width / Math.max(editor.duration, 0.1));
   const scale = $derived(fit * zoom);
   const content = $derived(Math.max(width, editor.length * scale + 160));
-  const starts = $derived(editor.segments.map((segment) => segment.at));
   const lanes = $derived(VIDEO + audio.length * (AUDIO + GAP));
 
   $effect(() => {
@@ -64,7 +63,7 @@
 
   $effect(() => {
     if (!rulerCanvas || !videoCanvas || width === 0) return;
-    const view: View = { segments: editor.segments, starts, scale, scroll, width, radius: appearance.square ? 0 : 6 };
+    const view: View = { segments: editor.segments, scale, scroll, width, radius: appearance.square ? 0 : 6 };
     drawRuler(prepare(rulerCanvas, width, RULER), scale, scroll, width, RULER, { tick: palette.edge, label: palette.muted });
     const video = prepare(videoCanvas, width, VIDEO);
     if (preview.filmstrip) drawFilmstrip(video, view, VIDEO, preview.filmstrip, palette.chip);

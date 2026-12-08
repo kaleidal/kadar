@@ -315,8 +315,8 @@ export type Share = {
 export type Span = {
 	start: number,
 	end: number,
-	/**  Where the span starts in the edited clip; edits from before spans could sit apart follow one another. */
-	at?: number,
+	/**  Where the span starts in the edited clip. */
+	at: number,
 };
 
 /**
