@@ -98,9 +98,10 @@ impl Writer {
 fn video_stream(writer: &IMFSinkWriter, format: &VideoFormat, quality: Quality) -> Result<u32> {
     let (numerator, denominator) = format.framerate;
     let framerate = f64::from(numerator) / f64::from(denominator);
-    let bitrate = quality.bitrate(format.width, format.height, framerate);
+    let (width, height) = format.size();
+    let bitrate = quality.bitrate(width, height, framerate);
     unsafe {
-        let output = video_type(format, MFVideoFormat_H264)?;
+        let output = video_type(format.size(), format.framerate, MFVideoFormat_H264)?;
         output.SetUINT32(&MF_MT_AVG_BITRATE, bitrate)?;
         output.SetUINT32(&MF_MT_MPEG2_PROFILE, eAVEncH264VProfile_High.0 as u32)?;
         let stream = writer.AddStream(&output)?;
@@ -116,18 +117,29 @@ fn video_stream(writer: &IMFSinkWriter, format: &VideoFormat, quality: Quality) 
             &CODECAPI_AVEncMPVGOPSize,
             (framerate * KEYFRAME_SECONDS).round() as u32,
         )?;
-        writer.SetInputMediaType(stream, &video_type(format, MFVideoFormat_NV12)?, &encoding)?;
+        let input = video_type(format.frame, format.framerate, MFVideoFormat_NV12)?;
+        input.SetBlob(
+            &MF_MT_MINIMUM_DISPLAY_APERTURE,
+            std::slice::from_raw_parts(
+                (&raw const format.visible).cast::<u8>(),
+                size_of::<MFVideoArea>(),
+            ),
+        )?;
+        writer.SetInputMediaType(stream, &input, &encoding)?;
         Ok(stream)
     }
 }
 
-fn video_type(format: &VideoFormat, subtype: GUID) -> Result<IMFMediaType> {
-    let (numerator, denominator) = format.framerate;
+fn video_type(
+    (width, height): (u32, u32),
+    (numerator, denominator): (u32, u32),
+    subtype: GUID,
+) -> Result<IMFMediaType> {
     unsafe {
         let kind = MFCreateMediaType()?;
         kind.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)?;
         kind.SetGUID(&MF_MT_SUBTYPE, &subtype)?;
-        kind.SetUINT64(&MF_MT_FRAME_SIZE, pack(format.width, format.height))?;
+        kind.SetUINT64(&MF_MT_FRAME_SIZE, pack(width, height))?;
         kind.SetUINT64(&MF_MT_FRAME_RATE, pack(numerator, denominator))?;
         kind.SetUINT64(&MF_MT_PIXEL_ASPECT_RATIO, pack(1, 1))?;
         kind.SetUINT32(&MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive.0 as u32)?;

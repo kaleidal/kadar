@@ -2,7 +2,9 @@ use std::{collections::HashMap, path::Path};
 
 use anyhow::{Context, Result, bail, ensure};
 use windows::{
-    Win32::{Media::MediaFoundation::*, System::Com::StructuredStorage::PROPVARIANT},
+    Win32::{
+        Foundation::SIZE, Media::MediaFoundation::*, System::Com::StructuredStorage::PROPVARIANT,
+    },
     core::{GUID, HSTRING},
 };
 
@@ -10,10 +12,18 @@ use super::{attributes, device::Device};
 use crate::preview::windows::streams;
 use crate::{AUDIO_RATE, Track};
 
+/// The decoder hands over frames padded past the picture, so `frame` is what
+/// a sample holds and `visible` the part of it that's the clip.
 pub struct VideoFormat {
-    pub width: u32,
-    pub height: u32,
+    pub frame: (u32, u32),
+    pub visible: MFVideoArea,
     pub framerate: (u32, u32),
+}
+
+impl VideoFormat {
+    pub fn size(&self) -> (u32, u32) {
+        (self.visible.Area.cx as u32, self.visible.Area.cy as u32)
+    }
 }
 
 pub enum Read {
@@ -73,12 +83,23 @@ impl Reader {
 
     pub fn video_format(&self) -> Result<VideoFormat> {
         let native = unsafe { self.reader.GetNativeMediaType(self.video, 0) }?;
-        let (width, height) = split(unsafe { native.GetUINT64(&MF_MT_FRAME_SIZE) }?);
-        let framerate = split(unsafe { native.GetUINT64(&MF_MT_FRAME_RATE) }?);
+        let decoded = unsafe { self.reader.GetCurrentMediaType(self.video) }?;
+        let frame = split(unsafe { decoded.GetUINT64(&MF_MT_FRAME_SIZE) }?);
+        let mut visible = aperture(&decoded)
+            .or_else(|| aperture(&native))
+            .unwrap_or(MFVideoArea {
+                Area: SIZE {
+                    cx: frame.0 as i32,
+                    cy: frame.1 as i32,
+                },
+                ..Default::default()
+            });
+        visible.Area.cx &= !1;
+        visible.Area.cy &= !1;
         Ok(VideoFormat {
-            width,
-            height,
-            framerate,
+            frame,
+            visible,
+            framerate: split(unsafe { native.GetUINT64(&MF_MT_FRAME_RATE) }?),
         })
     }
 
@@ -164,6 +185,15 @@ fn select(reader: &IMFSourceReader, stream: u32, major: GUID, subtype: GUID) -> 
         reader.SetStreamSelection(stream, true)?;
     }
     Ok(())
+}
+
+fn aperture(kind: &IMFMediaType) -> Option<MFVideoArea> {
+    let mut area = MFVideoArea::default();
+    let bytes = unsafe {
+        std::slice::from_raw_parts_mut((&raw mut area).cast::<u8>(), size_of::<MFVideoArea>())
+    };
+    unsafe { kind.GetBlob(&MF_MT_MINIMUM_DISPLAY_APERTURE, bytes, None) }.ok()?;
+    (area.Area.cx > 0 && area.Area.cy > 0).then_some(area)
 }
 
 fn channels(reader: &IMFSourceReader, stream: u32) -> Result<usize> {
