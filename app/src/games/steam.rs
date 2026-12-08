@@ -20,6 +20,30 @@ pub fn game(app: u32) -> Option<Game> {
 }
 
 #[cfg(target_os = "windows")]
+pub fn games() -> Vec<Game> {
+    libraries()
+        .into_iter()
+        .filter_map(|library| fs::read_dir(library.join("steamapps")).ok())
+        .flatten()
+        .filter_map(|entry| {
+            let entry = entry.ok()?;
+            let app: u32 = entry
+                .file_name()
+                .to_str()?
+                .strip_prefix("appmanifest_")?
+                .strip_suffix(".acf")?
+                .parse()
+                .ok()?;
+            let manifest = fs::read_to_string(entry.path()).ok()?;
+            Some(Game {
+                id: format!("{PREFIX}{app}"),
+                name: values(&manifest, "name").next()?,
+            })
+        })
+        .collect()
+}
+
+#[cfg(target_os = "windows")]
 pub fn install_folder(app: u32) -> Option<PathBuf> {
     let manifest = format!("appmanifest_{app}.acf");
     libraries().into_iter().find_map(|library| {

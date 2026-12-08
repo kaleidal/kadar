@@ -106,7 +106,7 @@
     <span class="grid size-9 shrink-0 place-items-center rounded-[10px] {action ? 'bg-fg/8 text-fg' : 'bg-fg/4 text-muted'}"><Icon class="size-[17px]" /></span>
     <div class="min-w-0 flex-1">
       <p class="text-[14px] font-medium {action ? '' : 'text-muted'}">{title}</p>
-      {#if note}<p class="text-[12.5px] {uploading || upload ? 'text-muted' : 'text-live'}">{note}</p>{/if}
+      {#if note}<p class="text-[12.5px] {uploading || upload ? 'text-muted' : 'text-danger'}">{note}</p>{/if}
     </div>
     {#if action}
       <button

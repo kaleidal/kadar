@@ -23,7 +23,7 @@
         cy="22"
         r={RADIUS}
         fill="none"
-        class="transition-[stroke-dasharray] duration-500 ease-snap {share > 0.9 ? 'stroke-live' : 'stroke-accent'}"
+        class="transition-[stroke-dasharray] duration-500 ease-snap {share > 0.9 ? 'stroke-danger' : 'stroke-accent'}"
         stroke-width="2.5"
         stroke-linecap="round"
         stroke-dasharray="{share * CIRCUMFERENCE} {CIRCUMFERENCE}"

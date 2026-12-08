@@ -21,4 +21,4 @@
   </div>
 {/if}
 
-<SettingsLink label="Storage limit and settings" section="storage" {close} />
+<SettingsLink label="Recording settings" section="recording" {close} />

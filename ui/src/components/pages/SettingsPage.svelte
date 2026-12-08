@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { CLIP_LENGTHS } from "../../lib/recording/lengths";
   import { shell } from "@lantharos/sabine";
   import Folder from "~icons/solar/folder-bold";
   import Keyboard from "~icons/solar/keyboard-bold";
@@ -78,12 +79,7 @@
           <Segmented
             label="Clip length"
             value={settings.replaySeconds}
-            options={[
-              { value: 30, label: "30s" },
-              { value: 60, label: "1 min" },
-              { value: 120, label: "2 min" },
-              { value: 300, label: "5 min" },
-            ]}
+            options={CLIP_LENGTHS}
             onchange={(replaySeconds) => clipper.configure({ replaySeconds })}
           />
         </Row>

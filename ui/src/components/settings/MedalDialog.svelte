@@ -39,8 +39,8 @@
 </script>
 
 {#snippet line(Icon: typeof Monitor, heading: string, detail: string, tone = "text-muted")}
-  <div class="flex items-start gap-3.5 px-4 py-3.5">
-    <span class="mt-0.5 grid size-9 shrink-0 place-items-center rounded-[10px] bg-chip {tone}">
+  <div class="flex items-center gap-3.5">
+    <span class="grid size-9 shrink-0 place-items-center rounded-[10px] bg-chip {tone}">
       <Icon class="size-[18px]" />
     </span>
     <div class="min-w-0">
@@ -67,7 +67,7 @@
         {plan.already > 0 ? `All ${clips(plan.already)} from Medal are already in Kadar.` : "Medal has no clips to bring over."}
       </p>
     {:else}
-      <div class="divide-y divide-edge/60 overflow-hidden rounded-[14px] border border-edge/60 bg-panel">
+      <div class="flex flex-col gap-4">
         {#if plan.copy > 0}
           {@render line(Monitor, `Copy ${clips(plan.copy)}`, "Already on this computer")}
         {/if}
@@ -100,7 +100,7 @@
     </div>
   {:else if medal.phase === "done" && result}
     {@const brought = result.imported + result.downloaded}
-    <div class="divide-y divide-edge/60 overflow-hidden rounded-[14px] border border-edge/60 bg-panel">
+    <div class="flex flex-col gap-4">
       {@render line(
         Done,
         brought > 0 ? `Brought over ${clips(brought)}` : "No new clips",
@@ -113,7 +113,7 @@
         {@render line(
           Problem,
           `${clips(result.refused + result.failed)} couldn't be brought over`,
-          result.failed > 0 ? "medal.tv didn't answer for some. Import again to retry them." : "medal.tv wouldn't hand them over. They may have been deleted there.",
+          result.failed > 0 ? "Import again to retry them." : "medal.tv wouldn't hand them over. They may have been deleted there.",
         )}
       {/if}
     </div>

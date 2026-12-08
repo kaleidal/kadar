@@ -42,7 +42,7 @@
     type="button"
     aria-label="Close"
     tabindex="-1"
-    class="absolute inset-0 cursor-default bg-black/65"
+    class="absolute inset-0 cursor-default bg-scrim/65"
     transition:fade={{ duration: 160 }}
     onclick={onclose}
   ></button>
@@ -74,7 +74,7 @@
       {@render children()}
     </div>
     {#if footer}
-      <footer class="flex items-center justify-end gap-2 border-t border-edge/60 bg-panel/40 px-6 py-3.5">
+      <footer class="flex items-center justify-end gap-2 px-6 pt-2 pb-5">
         {@render footer()}
       </footer>
     {/if}

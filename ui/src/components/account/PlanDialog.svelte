@@ -46,19 +46,19 @@
     </div>
 
     {#if paid}
-      <div class="mt-5 rounded-[14px] border border-edge/60 bg-panel px-4 py-3.5">
+      <div class="mt-5 rounded-[12px] bg-panel px-4 py-3.5">
         <CloudUsage {account} />
       </div>
-      <dl class="mt-3 divide-y divide-edge/50 rounded-[14px] border border-edge/60 bg-panel text-[13px]">
+      <dl class="mt-1 rounded-[12px] bg-panel py-1.5 text-[13px]">
         {#each rows.slice(1) as row (row.label)}
-          <div class="flex items-center justify-between px-4 py-3">
+          <div class="flex items-center justify-between px-4 py-2">
             <dt class="text-muted">{row.label}</dt>
             <dd class="font-medium tabular-nums">{row.value(account.limits)}</dd>
           </div>
         {/each}
       </dl>
     {:else}
-      <div class="mt-5 grid grid-cols-[minmax(0,1fr)_88px_104px] overflow-hidden rounded-[14px] border border-edge/60 bg-panel text-[13px]">
+      <div class="mt-5 grid grid-cols-[minmax(0,1fr)_88px_104px] overflow-hidden rounded-[12px] bg-panel text-[13px]">
         <span></span>
         <span class="px-3 pt-3.5 pb-2 text-[12px] font-medium text-muted">Free</span>
         <span class="flex items-center gap-1.5 bg-fg/[0.06] px-3 pt-3.5 pb-2 text-[12px] font-semibold">
@@ -66,9 +66,9 @@
         </span>
         {#each rows as row, index (row.label)}
           {@const last = index === rows.length - 1}
-          <span class="border-t border-edge/50 px-4 py-3 text-muted">{row.label}</span>
-          <span class="border-t border-edge/50 px-3 py-3 text-muted tabular-nums">{row.value(account.limits)}</span>
-          <span class="border-t border-edge/50 bg-fg/[0.06] px-3 py-3 font-semibold tabular-nums {last ? 'pb-3.5' : ''}">
+          <span class="px-4 py-2.5 text-muted">{row.label}</span>
+          <span class="px-3 py-2.5 text-muted tabular-nums">{row.value(account.limits)}</span>
+          <span class="bg-fg/[0.06] px-3 py-2.5 font-semibold tabular-nums {last ? 'pb-3.5' : ''}">
             {account.plus ? row.value(account.plus) : "More"}
           </span>
         {/each}

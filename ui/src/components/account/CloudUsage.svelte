@@ -12,5 +12,5 @@
   <span class="text-muted tabular-nums">{size(account.used)} of {size(account.limits.storage)}</span>
 </div>
 <div class="mt-2.5 h-1.5 overflow-hidden rounded-full bg-chip">
-  <div class="h-full rounded-full transition-[width] duration-500 ease-snap {share > 0.9 ? 'bg-live' : 'bg-fg'}" style:width="{share * 100}%"></div>
+  <div class="h-full rounded-full transition-[width] duration-500 ease-snap {share > 0.9 ? 'bg-danger' : 'bg-fg'}" style:width="{share * 100}%"></div>
 </div>

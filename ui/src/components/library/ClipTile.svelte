@@ -4,14 +4,12 @@
   import CloudCheck from "~icons/solar/cloud-check-bold";
   import CloudUpload from "~icons/solar/cloud-upload-linear";
   import Copy from "~icons/solar/copy-linear";
-  import Globe from "~icons/solar/global-bold";
   import Link from "~icons/solar/link-linear";
-  import Monitor from "~icons/solar/monitor-bold";
   import Scissors from "~icons/solar/scissors-bold";
   import { scale } from "svelte/transition";
   import { commands, type Clip } from "../../bindings";
   import { editedLength, savedMix } from "../../lib/player/edit.svelte";
-  import { duration, size, when } from "../../lib/format";
+  import { duration, when } from "../../lib/format";
   import { navigation } from "../../lib/navigation.svelte";
   import { cloud } from "../../lib/cloud.svelte";
   import { selection } from "../../lib/library/selection.svelte";
@@ -82,18 +80,8 @@
           <img src={fileUrl(clip.game.cover)} alt={clip.game.name} title={clip.game.name} class="size-4 shrink-0 rounded-[4px] object-cover" draggable="false" />
           <span aria-hidden="true">•</span>
         {/if}
-        {#if upload}
-          <span class="flex shrink-0 items-center gap-1 text-fg"><Globe class="size-3.5" />Uploaded</span>
-        {:else}
-          <span class="flex shrink-0 items-center gap-1"><Monitor class="size-3.5" />On device</span>
-        {/if}
-        <span aria-hidden="true">•</span>
-        <span class="shrink-0">{size(clip.size)}</span>
-        <span aria-hidden="true">•</span>
-        <span class="flex min-w-0 items-center gap-1 truncate">
-          {#if clip.edit}<Scissors class="size-3.5 shrink-0" />{/if}
-          {when(clip.recordedAt)}
-        </span>
+        <span class="min-w-0 truncate">{when(clip.recordedAt)}</span>
+        {#if clip.edit}<Scissors class="size-3.5 shrink-0" aria-label="Edited" />{/if}
       </p>
     </div>
   </button>

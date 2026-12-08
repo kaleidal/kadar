@@ -84,6 +84,7 @@ pub fn installed() -> Vec<Game> {
     installed::games()
         .into_iter()
         .map(|(_, game)| game)
+        .chain(steam::games())
         .collect()
 }
 

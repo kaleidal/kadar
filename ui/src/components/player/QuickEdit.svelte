@@ -11,14 +11,13 @@
   import Loud from "~icons/solar/volume-loud-bold";
   import { appearance } from "../../lib/appearance.svelte";
   import { SHORTEST, type AudioLane, type Editor } from "../../lib/player/edit.svelte";
-  import { outside } from "../../lib/actions/outside";
-  import { portal } from "../../lib/actions/portal";
   import type { Preview } from "../../lib/player/preview.svelte";
   import { drawFilmstrip, prepare } from "../editor/lanes";
   import { drawRuler } from "../editor/ruler";
   import { END, STEP } from "../../lib/player/transport.svelte";
   import Button from "../chrome/Button.svelte";
   import Discord from "../chrome/Discord.svelte";
+  import Popover from "../chrome/Popover.svelte";
   import VolumeSlider from "../editor/VolumeSlider.svelte";
 
   const RULER = 22;
@@ -124,18 +123,6 @@
   let mixing = $state(false);
   let adjusting = false;
   let mixButton = $state<HTMLElement>();
-  let mixAt = $state({ right: 0, bottom: 0 });
-
-  function toggleMix() {
-    if (mixing) return void (mixing = false);
-    const box = mixButton!.getBoundingClientRect();
-    mixAt = { right: window.innerWidth - box.right, bottom: window.innerHeight - box.top + 8 };
-    mixing = true;
-  }
-
-  function leaveMix(event: Event) {
-    if (!mixButton!.contains(event.target as Node)) mixing = false;
-  }
 
   function icon(name: string) {
     if (/discord/i.test(name)) return Discord;
@@ -194,7 +181,7 @@
         aria-label="Audio"
         aria-expanded={mixing}
         class="ml-auto grid size-9 place-items-center rounded-lg transition-colors hover:bg-chip {mixing ? 'bg-chip text-fg' : 'text-fg/85'}"
-        onclick={toggleMix}
+        onclick={() => (mixing = !mixing)}
       >
         <Loud class="size-[19px]" />
       </button>
@@ -250,16 +237,8 @@
   </div>
 </div>
 
-{#if mixing}
-  <div
-    use:portal
-    use:outside={leaveMix}
-    class="fixed z-40 w-[320px] rounded-[14px] border border-edge/70 bg-raised p-4 shadow-2xl shadow-black/50"
-    style:right="{mixAt.right}px"
-    style:bottom="{mixAt.bottom}px"
-    role="dialog"
-    aria-label="Audio"
-  >
+<Popover bind:open={mixing} anchor={mixButton} width={320} side="above" align="end" label="Audio">
+  <div class="p-4">
     <div class="mb-3 flex items-center">
       <p class="text-[14.5px] font-semibold">Audio</p>
       <button
@@ -306,4 +285,4 @@
       {/each}
     </div>
   </div>
-{/if}
+</Popover>

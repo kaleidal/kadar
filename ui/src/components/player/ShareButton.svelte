@@ -4,14 +4,14 @@
   import Link from "~icons/solar/link-round-bold";
   import { clipboard, shell } from "@lantharos/sabine";
   import { onDestroy } from "svelte";
-  import { fade, fly } from "svelte/transition";
+  import { fade } from "svelte/transition";
   import type { Clip } from "../../bindings";
-  import { outside } from "../../lib/actions/outside";
   import { cloud } from "../../lib/cloud.svelte";
   import { dialogs } from "../../lib/dialogs.svelte";
   import type { Mix } from "../../lib/player/edit.svelte";
   import { lifetimes, liveUpload, sharing, type LifetimeChoice } from "../../lib/player/sharing.svelte";
   import Button from "../chrome/Button.svelte";
+  import Popover from "../chrome/Popover.svelte";
 
   let { clip, mix }: { clip: Clip; mix: Mix } = $props();
 
@@ -22,6 +22,7 @@
   let recent = $state<string | null>(null);
   const copied = $derived(current && "url" in current ? current.url : recent);
   let choosing = $state(false);
+  let anchor = $state<HTMLElement>();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   onDestroy(() => {
@@ -72,37 +73,32 @@
     Copy link
   </Button>
 {:else}
-  <div class="relative" use:outside={choosing ? () => (choosing = false) : null}>
-    {#if choosing}
-      <div
-        class="absolute right-0 bottom-full z-30 mb-2 w-52 overflow-hidden rounded-[14px] border border-edge/70 bg-frame p-1.5 shadow-[0_18px_48px_rgb(0_0_0/0.5)]"
-        role="menu"
-        aria-label="How long the link lasts"
-        transition:fly={{ y: 6, duration: 140 }}
-      >
-        <p class="px-2.5 pt-1.5 pb-2 text-[13px] text-muted">Link lasts</p>
-        {#each choices as choice (choice.value)}
-          <button
-            type="button"
-            role="menuitem"
-            class="flex h-9 w-full items-center gap-2 rounded-[10px] px-2.5 text-left text-[13.5px] transition-colors hover:bg-fg/8 {choice.plus
-              ? 'text-muted'
-              : 'text-fg'}"
-            onclick={() => pick(choice)}
-          >
-            {choice.label}
-            {#if choice.plus}
-              <Crown class="ml-auto size-[15px]" />
-            {:else if choice.value === picked}
-              <Check class="ml-auto size-[15px] text-accent" />
-            {/if}
-          </button>
-        {/each}
-      </div>
-    {/if}
+  <span class="flex" bind:this={anchor}>
     <Button variant="primary" onclick={() => (choosing = !choosing)}>
       <Link class="size-[16px]" />
       Share…
     </Button>
-  </div>
+  </span>
+  <Popover bind:open={choosing} {anchor} width={208} side="above" align="end" role="menu" label="How long the link lasts">
+    <div class="p-1.5">
+      <p class="px-2.5 pt-1.5 pb-2 text-[13px] text-muted">Link lasts</p>
+      {#each choices as choice (choice.value)}
+        <button
+          type="button"
+          role="menuitem"
+          class="flex h-9 w-full items-center gap-2 rounded-[10px] px-2.5 text-left text-[13.5px] transition-colors hover:bg-fg/8 {choice.plus
+            ? 'text-muted'
+            : 'text-fg'}"
+          onclick={() => pick(choice)}
+        >
+          {choice.label}
+          {#if choice.plus}
+            <Crown class="ml-auto size-[15px]" />
+          {:else if choice.value === picked}
+            <Check class="ml-auto size-[15px] text-accent" />
+          {/if}
+        </button>
+      {/each}
+    </div>
+  </Popover>
 {/if}

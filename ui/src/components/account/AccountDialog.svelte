@@ -32,8 +32,8 @@
       </div>
     </div>
 
-    <div class="mt-5 overflow-hidden rounded-[14px] border border-edge/60 bg-panel">
-      <div class="flex items-center gap-3 px-4 py-3.5">
+    <div class="mt-5 flex flex-col gap-1">
+      <div class="flex items-center gap-3 rounded-[12px] bg-panel px-4 py-3.5">
         <span class="grid size-9 place-items-center rounded-[10px] {account.plan === 'paid' ? 'bg-accent text-on-accent' : 'bg-chip text-muted'}">
           <Crown class="size-[18px]" />
         </span>
@@ -47,7 +47,7 @@
           <Button variant="primary" onclick={() => dialogs.show("plan")}>Upgrade…</Button>
         {/if}
       </div>
-      <div class="border-t border-edge/60 px-4 py-3.5">
+      <div class="rounded-[12px] bg-panel px-4 py-3.5">
         <CloudUsage {account} />
       </div>
     </div>

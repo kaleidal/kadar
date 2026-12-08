@@ -163,10 +163,14 @@ fn run() -> Result<Imported, BridgeError> {
         };
         progress.tell(0.0);
         match origin {
-            Origin::File(video) => {
-                copy(&row, &video, &destination)?;
-                result.imported += 1;
-            }
+            Origin::File(video) => match copy(&row, &video, &destination) {
+                Ok(()) => result.imported += 1,
+                Err(error) => {
+                    eprintln!("Couldn't copy a Medal clip: {}", error.message);
+                    result.failed += 1;
+                    continue;
+                }
+            },
             Origin::Online => match download(&row, &destination, &progress) {
                 Ok(Download::Done) => result.downloaded += 1,
                 Ok(Download::Refused) => {

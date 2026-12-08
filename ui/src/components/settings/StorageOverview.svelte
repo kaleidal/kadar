@@ -43,7 +43,7 @@
   );
 </script>
 
-<div class="grid grid-cols-2 divide-x divide-edge/50">
+<div class="grid grid-cols-2">
   <section class="flex min-w-0 flex-col p-5" aria-label="Storage on this PC">
     {@render head(Monitor, "This PC", null)}
     {#if local}
@@ -86,7 +86,7 @@
   <div class="mt-3.5 flex h-2 gap-[2px] overflow-hidden rounded-full bg-sunken">
     {#each parts.filter((part) => part.bytes > 0) as part (part.label)}
       <div
-        class="h-full min-w-[3px] transition-[width] duration-500 ease-snap {warn && part.tone === 'bg-fg' ? 'bg-live' : part.tone}"
+        class="h-full min-w-[3px] transition-[width] duration-500 ease-snap {warn && part.tone === 'bg-fg' ? 'bg-danger' : part.tone}"
         style:width="{total > 0 ? Math.min(100, (part.bytes / total) * 100) : 0}%"
       ></div>
     {/each}

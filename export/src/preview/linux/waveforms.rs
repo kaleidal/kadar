@@ -102,12 +102,22 @@ fn attach(pipeline: &gst::Pipeline, pad: &gst::Pad, per_second: u32) -> Result<A
                 .build(),
         )
         .build();
-    let elements = [
-        element("queue").build()?,
-        element("opusdec").build()?,
-        sink.upcast(),
-    ];
-    chain(pipeline, &elements)?;
-    pad.link(&elements[0].static_pad("sink").expect("queues have a sink"))?;
+    let queue = element("queue").build()?;
+    let decode = element("decodebin").build()?;
+    let convert = element("audioconvert").build()?;
+    chain(pipeline, &[queue.clone(), decode.clone()])?;
+    chain(
+        pipeline,
+        &[
+            convert.clone(),
+            element("audioresample").build()?,
+            sink.upcast(),
+        ],
+    )?;
+    let decoded = convert.static_pad("sink").expect("converters have a sink");
+    decode.connect_pad_added(move |_, pad| {
+        let _ = pad.link(&decoded);
+    });
+    pad.link(&queue.static_pad("sink").expect("queues have a sink"))?;
     Ok(peaks)
 }

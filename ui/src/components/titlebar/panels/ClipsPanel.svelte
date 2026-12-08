@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { CLIP_LENGTHS } from "../../../lib/recording/lengths";
   import { clipper } from "../../../lib/recording/clipper.svelte";
   import HotkeyField from "../../settings/HotkeyField.svelte";
   import Segmented from "../../settings/Segmented.svelte";
@@ -18,12 +19,7 @@
     <Segmented
       label="Clip length"
       value={settings.replaySeconds}
-      options={[
-        { value: 30, label: "30s" },
-        { value: 60, label: "1m" },
-        { value: 120, label: "2m" },
-        { value: 300, label: "5m" },
-      ]}
+      options={CLIP_LENGTHS}
       onchange={(replaySeconds) => clipper.configure({ replaySeconds })}
     />
   </div>
