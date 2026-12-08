@@ -8,6 +8,7 @@
   import BackupDialog from "./components/settings/BackupDialog.svelte";
   import MedalDialog from "./components/settings/MedalDialog.svelte";
   import UnsavedDialog from "./components/player/UnsavedDialog.svelte";
+  import UpdateDialog from "./components/updates/UpdateDialog.svelte";
   import Toast from "./components/chrome/Toast.svelte";
   import ClipsPage from "./components/pages/ClipsPage.svelte";
   import GamePage from "./components/pages/GamePage.svelte";
@@ -21,6 +22,7 @@
   import { backups } from "./lib/library/backup.svelte";
   import { library } from "./lib/library/library.svelte";
   import { navigation } from "./lib/navigation.svelte";
+  import { updates } from "./lib/updates.svelte";
   import type { Clip } from "./bindings";
 
   let root = $state<HTMLElement>();
@@ -39,6 +41,7 @@
   appWindow.revealWhen(Promise.all([library.load(), clipper.load(), appearance.ready]));
   void cloud.load();
   backups.watch();
+  void updates.watch();
 </script>
 
 <div bind:this={root} class="relative grid h-full grid-cols-[72px_minmax(0,1fr)] grid-rows-[60px_minmax(0,1fr)] overflow-hidden bg-frame">
@@ -69,6 +72,7 @@
   {#if dialogs.open === "plan"}<PlanDialog />{/if}
   {#if dialogs.open === "medal"}<MedalDialog />{/if}
   {#if dialogs.open === "backup"}<BackupDialog />{/if}
+  {#if dialogs.open === "update"}<UpdateDialog />{/if}
   {#if navigation.pending}<UnsavedDialog />{/if}
   <Toast />
 </div>

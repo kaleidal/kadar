@@ -1,5 +1,5 @@
 use std::sync::{
-    OnceLock,
+    Mutex, OnceLock,
     atomic::{AtomicBool, Ordering},
 };
 
@@ -20,6 +20,7 @@ pub const BACKGROUND: &str = "--background";
 const SAVE_CLIP: &str = "save-clip";
 const RECORD: &str = "record";
 const MARK: &str = "mark";
+const UPDATE: &str = "update";
 
 pub const SHORTCUT: BridgeEvent<SaveShortcut> = BridgeEvent::new("desktop.shortcut");
 
@@ -36,28 +37,58 @@ pub fn launch(tray: Option<TrayHandle>, events: BridgeEventEmitter) {
     let _ = EVENTS.set(events);
 }
 
+#[derive(Clone, Copy)]
+struct TrayState {
+    paused: bool,
+    recording: bool,
+    update_ready: bool,
+}
+
+static TRAY_STATE: Mutex<TrayState> = Mutex::new(TrayState {
+    paused: false,
+    recording: false,
+    update_ready: false,
+});
+
 pub fn update_tray(paused: bool, recording: bool) {
+    change_tray(|state| {
+        state.paused = paused;
+        state.recording = recording;
+    });
+}
+
+pub fn offer_update(ready: bool) {
+    change_tray(|state| state.update_ready = ready);
+}
+
+fn change_tray(edit: impl FnOnce(&mut TrayState)) {
+    let mut state = TRAY_STATE.lock().expect("tray lock is poisoned");
+    edit(&mut state);
     if let Some(tray) = TRAY.get() {
-        tray.set_menu(menu(paused, recording));
+        tray.set_menu(menu(*state));
     }
 }
 
-fn menu(paused: bool, recording: bool) -> Vec<TrayMenuItem> {
-    vec![
+fn menu(state: TrayState) -> Vec<TrayMenuItem> {
+    let mut items = vec![
         TrayMenuItem::new("open", "Open Kadar"),
         TrayMenuItem::new(SAVE_CLIP, "Save clip"),
         TrayMenuItem::new(
             RECORD,
-            if recording {
+            if state.recording {
                 "Stop recording"
             } else {
                 "Start recording"
             },
         ),
-        TrayMenuItem::checkbox("pause", "Pause clipping", paused),
+        TrayMenuItem::checkbox("pause", "Pause clipping", state.paused),
         TrayMenuItem::separator(),
-        TrayMenuItem::new("quit", "Quit"),
-    ]
+    ];
+    if state.update_ready && !state.recording {
+        items.push(TrayMenuItem::new(UPDATE, "Restart to update"));
+    }
+    items.push(TrayMenuItem::new("quit", "Quit"));
+    items
 }
 
 static REGISTERED: OnceLock<Hotkey> = OnceLock::new();
@@ -134,7 +165,8 @@ pub fn integrate(window: SabineWindow) -> SabineResult<SabineWindow> {
     let executable = std::env::current_exe().map_err(|error| SabineError::CreationFailed {
         message: error.to_string(),
     })?;
-    let mut tray = TrayIcon::new("kadar", "Kadar").menu(menu(false, false));
+    let mut tray = TrayIcon::new("kadar", "Kadar")
+        .menu(menu(*TRAY_STATE.lock().expect("tray lock is poisoned")));
     if let Some(icon) = resource_path("tray-icon") {
         tray = tray.icon(icon);
     }
@@ -198,6 +230,11 @@ pub fn integrate(window: SabineWindow) -> SabineResult<SabineWindow> {
                 SAVE_CLIP => clipper::save_in_background(),
                 RECORD => clipper::record_in_background(),
                 "pause" => clipper::pause_in_background(checked.unwrap_or(false)),
+                UPDATE => {
+                    if let Err(error) = app.install_update() {
+                        eprintln!("Couldn't install the update: {error}");
+                    }
+                }
                 "quit" => {
                     app.quit();
                 }

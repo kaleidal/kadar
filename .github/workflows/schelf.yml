@@ -43,9 +43,9 @@ jobs:
   build:
     needs: version
     if: needs.version.outputs.changed == 'true'
-    uses: Lantharos/Sabine/.github/workflows/release-app.yml@v0.118
+    uses: Lantharos/Sabine/.github/workflows/release-app.yml@v0.119
     with:
-      sabine_version: v0.118
+      sabine_version: v0.119
       platforms: linux-x86_64 windows-x86_64
       linux_packages: libpipewire-0.3-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
       accept_wix_eula: true
@@ -61,7 +61,17 @@ jobs:
           pattern: release-*
           path: dist
           merge-multiple: true
+      - id: notes
+        if: (inputs.channel || 'stable') == 'stable'
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Sabine.toml)
+          {
+            echo 'text<<NOTES'
+            awk -v heading="# Kadar $version" '$0 == heading { inside = 1; next } /^# / { inside = 0 } inside' CHANGELOG.md
+            echo NOTES
+          } >> "$GITHUB_OUTPUT"
       - uses: Lantharos/Store/publish@v1
         with:
           files: dist/**
           channel: ${{ inputs.channel || 'stable' }}
+          notes: ${{ steps.notes.outputs.text }}

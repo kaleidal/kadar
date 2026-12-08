@@ -24,6 +24,7 @@
   import Segmented from "../settings/Segmented.svelte";
   import Switch from "../settings/Switch.svelte";
   import StorageOverview from "../settings/StorageOverview.svelte";
+  import UpdateRow from "../updates/UpdateRow.svelte";
 
   const settings = $derived(clipper.settings);
   const account = $derived(cloud.account);
@@ -163,6 +164,7 @@
         <Row label="Start with your computer">
           <Switch label="Start with your computer" checked={settings.startAtLogin} onchange={(startAtLogin) => clipper.configure({ startAtLogin })} />
         </Row>
+        <UpdateRow />
       </Section>
 
       <Section id="account" title="Account" icon={User}>

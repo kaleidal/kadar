@@ -9,7 +9,7 @@ repository = "kaleidal/kadar"
 platforms = ["linux-x86_64", "windows-x86_64"]
 
 [requires]
-sabine = "0.118"
+sabine = "0.119"
 
 [privacy]
 telemetry = "none"

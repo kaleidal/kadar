@@ -6,7 +6,7 @@ use std::{
 
 use sabine::{
     BridgeEventEmitter, SabineOverlay, SabineOverlayAnchor, SabineProcessHandle,
-    WindowBackgroundEffect, WindowId, WindowRegion, prelude::*,
+    WindowBackgroundEffect, WindowId, prelude::*,
 };
 
 use crate::desktop;
@@ -84,7 +84,6 @@ pub fn show(notice: Notice, game: &str) {
                     .overlay(SabineOverlay::new(SabineOverlayAnchor::TopLeft, 0))
                     .frameless()
                     .background_effect(WindowBackgroundEffect::None)
-                    .input_region(notice_shape())
                     .content_suffix(page),
             )
         });
@@ -100,15 +99,4 @@ pub fn show(notice: Notice, game: &str) {
             events.close_window(window);
         }
     });
-}
-
-/// Shapes the window to just the notice, which also leaves out the border,
-/// shadow and rounded corners Windows draws around a window.
-fn notice_shape() -> WindowRegion {
-    WindowRegion::rect(
-        0,
-        NOTICE_TOP as i32,
-        NOTICE_WIDTH as i32,
-        NOTICE_HEIGHT as i32,
-    )
 }

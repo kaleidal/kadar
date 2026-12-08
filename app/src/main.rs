@@ -8,6 +8,7 @@ mod games;
 mod library;
 mod overlay;
 mod settings;
+mod updates;
 
 use sabine::prelude::*;
 
@@ -18,6 +19,7 @@ fn main() {
             let window = desktop::integrate(window.app().background())?
                 .title("Kadar")
                 .size(1600, 1000)
+                .screen_share(0.82, 0.86)
                 .min_size(1100, 700)
                 .transparent(true)
                 .app_chrome(AppChrome {
@@ -48,6 +50,7 @@ fn main() {
                 .bridge_typed_async("clipper.stopRecording", clipper::stop_recording)
                 .bridge_typed_async("clipper.mark", clipper::mark)
                 .bridge_typed("settings.get", clipper::settings)
+                .bridge_typed("app.version", updates::version)
                 .bridge_typed_async("settings.set", clipper::configure)
                 .bridge_typed_async("cloud.account", cloud::account)
                 .bridge_typed_async("cloud.signIn", cloud::sign_in)
@@ -79,6 +82,7 @@ fn main() {
             appearance::launch(process.bridge_event_emitter());
             overlay::launch(process.handle(), process.bridge_event_emitter());
             desktop::launch(process.tray(), process.bridge_event_emitter());
+            updates::launch(&process.handle());
             library::export::launch(process.bridge_event_emitter());
             library::medal::launch(process.bridge_event_emitter());
             clipper::launch(process.bridge_event_emitter());

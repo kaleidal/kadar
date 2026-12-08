@@ -3,6 +3,7 @@
   import Games from "~icons/solar/gamepad-bold";
   import Settings from "~icons/solar/settings-bold";
   import { navigation, type Page } from "../../lib/navigation.svelte";
+  import UpdateButton from "../updates/UpdateButton.svelte";
   import AccountButton from "./AccountButton.svelte";
   import RailButton from "./RailButton.svelte";
 
@@ -18,6 +19,7 @@
     <Games class="size-[22px]" />
   </RailButton>
   <div class="mt-auto flex flex-col items-center gap-2">
+    <UpdateButton />
     <AccountButton />
     <RailButton label="Settings" active={current === "settings"} onclick={() => go({ name: "settings" })}>
       <Settings class="size-[22px]" />

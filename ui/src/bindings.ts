@@ -3,6 +3,7 @@
 import { invoke, listen, type CallOptions } from "@lantharos/sabine";
 
 export const commands = {
+	appVersion: (options?: CallOptions) => invoke<string>("app.version", {}, options),
 	appearanceLuft: (options?: CallOptions) => invoke<Luft | null>("appearance.luft", {}, options),
 	clipperMark: (options?: CallOptions) => invoke<ClipperState>("clipper.mark", {}, options),
 	clipperRetry: (options?: CallOptions) => invoke<ClipperState>("clipper.retry", {}, options),
