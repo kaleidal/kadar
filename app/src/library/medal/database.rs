@@ -9,6 +9,9 @@ use sabine::prelude::*;
 const CLIPS: &str = "SELECT local_content_id, created_at, video_path, thumbnail_path, metadata \
      FROM contents WHERE local_content_id NOT IN (SELECT local_content_id FROM deleted_contents)";
 
+const STRING: u8 = 7;
+const NUMBERS: [u8; 2] = [3, 5];
+
 pub(super) struct Row {
     pub(super) id: String,
     pub(super) created: i64,
@@ -61,25 +64,35 @@ fn database() -> Option<PathBuf> {
         })
 }
 
-/// Reads a string Medal stored under `key`. Strings carry a header byte with 7
-/// in the low nibble and the length in the high one; 12 there means the length
-/// follows in a byte and 13 in two little-endian bytes.
+/// Reads a string Medal stored under `key`.
 pub(super) fn text(metadata: &[u8], key: &str) -> Option<String> {
-    let length = u8::try_from(key.len()).ok()?;
-    let mut needle = if length < 12 {
-        vec![length << 4 | 7]
-    } else {
-        vec![0xc7, length]
-    };
+    let (kind, value) = value(metadata, key)?;
+    (kind == STRING)
+        .then(|| String::from_utf8(value.to_vec()).ok())
+        .flatten()
+}
+
+/// Reads a number Medal stored under `key`, which it keeps as text.
+pub(super) fn number(metadata: &[u8], key: &str) -> Option<f64> {
+    let (kind, value) = value(metadata, key)?;
+    NUMBERS
+        .contains(&kind)
+        .then(|| std::str::from_utf8(value).ok()?.parse().ok())
+        .flatten()
+}
+
+/// The value stored under `key`, with its kind. Keys and values each start
+/// with a header byte holding the kind in its low nibble and the length in
+/// its high one, where a length of 12 means the length follows in a byte and
+/// 13 in two little-endian bytes.
+fn value<'a>(metadata: &'a [u8], key: &str) -> Option<(u8, &'a [u8])> {
+    let mut needle = header(STRING, key.len())?;
     needle.extend_from_slice(key.as_bytes());
     let start = metadata
         .windows(needle.len())
         .position(|window| window == needle.as_slice())?
         + needle.len();
     let header = *metadata.get(start)?;
-    if header & 0x0f != 7 {
-        return None;
-    }
     let (length, from) = match header >> 4 {
         short @ 0..12 => (usize::from(short), start + 1),
         12 => (usize::from(*metadata.get(start + 1)?), start + 2),
@@ -92,36 +105,16 @@ pub(super) fn text(metadata: &[u8], key: &str) -> Option<String> {
         ),
         _ => return None,
     };
-    String::from_utf8(metadata.get(from..from + length)?.to_vec()).ok()
+    Some((header & 0x0f, metadata.get(from..from + length)?))
 }
 
-/// Reads a number Medal stored under `key`, which it keeps as text: a header
-/// byte with 3 or 5 in the low nibble and the length laid out as for strings.
-pub(super) fn number(metadata: &[u8], key: &str) -> Option<f64> {
-    let length = u8::try_from(key.len()).ok()?;
-    let mut needle = if length < 12 {
-        vec![length << 4 | 7]
+fn header(kind: u8, length: usize) -> Option<Vec<u8>> {
+    let length = u8::try_from(length).ok()?;
+    Some(if length < 12 {
+        vec![length << 4 | kind]
     } else {
-        vec![0xc7, length]
-    };
-    needle.extend_from_slice(key.as_bytes());
-    let start = metadata
-        .windows(needle.len())
-        .position(|window| window == needle.as_slice())?
-        + needle.len();
-    let header = *metadata.get(start)?;
-    if !matches!(header & 0x0f, 3 | 5) {
-        return None;
-    }
-    let (length, from) = match header >> 4 {
-        short @ 0..12 => (usize::from(short), start + 1),
-        12 => (usize::from(*metadata.get(start + 1)?), start + 2),
-        _ => return None,
-    };
-    std::str::from_utf8(metadata.get(from..from + length)?)
-        .ok()?
-        .parse()
-        .ok()
+        vec![0xc0 | kind, length]
+    })
 }
 
 #[cfg(test)]

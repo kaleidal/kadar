@@ -14,7 +14,6 @@
     type?: "button" | "submit";
     disabled?: boolean;
     wide?: boolean;
-    /** Takes you out of Kadar, to the browser or a folder. Only these get the hand cursor. */
     external?: boolean;
     onclick?: () => void;
     children: Snippet;

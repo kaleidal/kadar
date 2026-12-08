@@ -163,8 +163,7 @@ enum Source {
 
 impl Source {
     fn open(input: Input, output: &Arc<Mutex<Output>>, clock: Clock) -> Result<Self> {
-        let (encoder, format) =
-            Encoder::new(input.name(), true, input.channels(), input.bitrate())?;
+        let (encoder, format) = Encoder::new(input.name(), input.channels(), input.bitrate())?;
         let client = match input {
             Input::Desktop {
                 game: None,
@@ -332,7 +331,7 @@ impl Stream {
 /// `data` must be null or point at `count` samples that stay valid until the
 /// buffer is released.
 unsafe fn samples<'a>(data: *const u8, count: usize) -> &'a [f32] {
-    if data.is_null() || count == 0 {
+    if data.is_null() {
         &[]
     } else {
         unsafe { std::slice::from_raw_parts(data.cast(), count) }

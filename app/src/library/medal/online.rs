@@ -15,17 +15,18 @@ use sabine::prelude::*;
 use ureq::Agent;
 
 use super::{
-    CANCEL, Progress,
     database::{Row, number, text},
-    failed, name, settle, thumbnail_path, unique,
+    import::{CANCEL, Destination, PARTIAL, Progress, name, settle, thumbnail_path, unique},
 };
-use crate::library::preview;
+use crate::library::{failed, preview};
 
 /// How long to wait for medal.tv to answer before giving up on a clip.
 const PATIENCE: Duration = Duration::from_secs(30);
 
 /// How long before a link runs out it's renewed rather than trusted.
 const MARGIN: Duration = Duration::from_secs(10 * 60);
+
+const PROGRESS_PACE: Duration = Duration::from_millis(120);
 
 pub(super) enum Download {
     Done,
@@ -49,11 +50,9 @@ fn fresh_link(row: &Row) -> Option<String> {
     let now = SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)
         .ok()?;
-    if ((now + MARGIN).as_millis() as f64) < expires {
-        online_link(row)
-    } else {
-        None
-    }
+    (((now + MARGIN).as_millis() as f64) < expires)
+        .then(|| online_link(row))
+        .flatten()
 }
 
 pub(super) fn online_link(row: &Row) -> Option<String> {
@@ -99,15 +98,16 @@ fn content_url(html: &str) -> Option<String> {
 
 pub(super) fn download(
     row: &Row,
-    into: &Path,
+    destination: &Destination,
     progress: &Progress,
 ) -> Result<Download, BridgeError> {
-    let mut links = fresh_link(row).into_iter().collect::<Vec<_>>();
-    if links.is_empty() {
-        links.extend(renewed_link(row)?);
-        // An expiry Medal recorded wrong costs only a refused request.
-        links.extend(online_link(row));
-    }
+    let links = match fresh_link(row) {
+        Some(link) => vec![link],
+        None => renewed_link(row)?
+            .into_iter()
+            .chain(online_link(row))
+            .collect(),
+    };
     let Some(response) = links.iter().find_map(|link| {
         let response = AGENT.get(link).call().ok()?;
         (response.status() == 200).then_some(response)
@@ -118,13 +118,12 @@ pub(super) fn download(
         .headers()
         .get("content-length")
         .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.parse::<u64>().ok());
-    let to = unique(into, &name(row));
-    // Written under another extension until it's whole, so the library never
-    // lists half a clip.
-    let partial = to.with_extension("part");
+        .and_then(|value| value.parse::<u64>().ok())
+        .filter(|size| *size > 0);
+    let to = unique(&destination.folder, &name(row));
+    let partial = to.with_extension(PARTIAL);
     let finished = fetch(response.into_body().into_reader(), &partial, |received| {
-        if let Some(size) = size.filter(|size| *size > 0) {
+        if let Some(size) = size {
             progress.tell((received as f64 / size as f64).min(1.0));
         }
     })
@@ -135,10 +134,9 @@ pub(super) fn download(
     }
     fs::rename(&partial, &to).map_err(|error| failed("Couldn't save a Medal clip", error))?;
     if !fetch_thumbnail(row, &to) {
-        // Without Medal's, one from the clip itself beats an empty tile.
         let _ = preview::make_thumbnail(&to);
     }
-    settle(row, &to, None).map(|()| Download::Done)
+    settle(row, &to, None, destination).map(|()| Download::Done)
 }
 
 /// Medal's thumbnail for the clip, kept only if it arrives whole.
@@ -155,7 +153,7 @@ fn fetch_thumbnail(row: &Row, clip: &Path) -> bool {
         return false;
     }
     let thumbnail = thumbnail_path(clip);
-    let partial = thumbnail.with_extension("jpg.part");
+    let partial = thumbnail.with_extension(format!("jpg.{PARTIAL}"));
     let whole = fetch(response.into_body().into_reader(), &partial, |_| {}).unwrap_or(false)
         && fs::metadata(&partial).is_ok_and(|metadata| metadata.len() > 0)
         && fs::rename(&partial, &thumbnail).is_ok();
@@ -182,7 +180,7 @@ fn fetch(mut from: impl Read, to: &Path, mut received: impl FnMut(u64)) -> io::R
         }
         file.write_all(&buffer[..read])?;
         total += read as u64;
-        if told.elapsed() > Duration::from_millis(120) {
+        if told.elapsed() > PROGRESS_PACE {
             received(total);
             told = Instant::now();
         }

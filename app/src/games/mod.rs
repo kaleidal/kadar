@@ -79,13 +79,21 @@ pub fn info(game: &Game) -> GameInfo {
     }
 }
 
-/// The installed game with this name, for clips that only know a game by name.
 #[cfg(target_os = "windows")]
-pub fn named(name: &str) -> Game {
+pub fn installed() -> Vec<Game> {
     installed::games()
         .into_iter()
         .map(|(_, game)| game)
+        .collect()
+}
+
+/// The game among `installed` with this name, for clips that only know a game by name.
+#[cfg(target_os = "windows")]
+pub fn named(installed: &[Game], name: &str) -> Game {
+    installed
+        .iter()
         .find(|game| game.name.eq_ignore_ascii_case(name))
+        .cloned()
         .unwrap_or_else(|| Game {
             id: format!("named:{}", name.to_lowercase()),
             name: name.to_string(),

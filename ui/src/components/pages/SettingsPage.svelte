@@ -36,7 +36,7 @@
   const medalHint = $derived(
     medal.phase === "running"
       ? `Importing · ${Math.round(medal.share * 100)}%`
-      : "Copies the clips Medal keeps here and downloads the ones only on medal.tv",
+      : "Bring over your clips from Medal",
   );
 
   function importMedal() {
@@ -58,7 +58,6 @@
     return what + kept;
   });
 
-  // Measured again whenever clips come or go.
   $effect(() => {
     void library.clips;
     commands
@@ -74,119 +73,119 @@
 <div class="scrollbar-thin h-full overflow-y-auto px-8 pt-7 pb-16">
   {#if settings}
     <div class="mx-auto flex max-w-[760px] flex-col gap-8">
-        <Section id="recording" title="Recording" icon={Camera}>
-          <Row label="Clip length">
-            <Segmented
-              label="Clip length"
-              value={settings.replaySeconds}
-              options={[
-                { value: 30, label: "30s" },
-                { value: 60, label: "1 min" },
-                { value: 120, label: "2 min" },
-                { value: 300, label: "5 min" },
-              ]}
-              onchange={(replaySeconds) => clipper.configure({ replaySeconds })}
-            />
-          </Row>
-          <Row label="Frame rate">
-            <Segmented
-              label="Frame rate"
-              value={settings.framerate}
-              options={[
-                { value: 30, label: "30 fps" },
-                { value: 60, label: "60 fps" },
-                { value: 120, label: "120 fps" },
-              ]}
-              onchange={(framerate) => clipper.configure({ framerate })}
-            />
-          </Row>
-          <Row label="Quality">
-            <Segmented
-              label="Quality"
-              value={settings.quality}
-              options={[
-                { value: "compact", label: "Smaller" },
-                { value: "balanced", label: "Balanced" },
-                { value: "best", label: "Sharper" },
-              ]}
-              onchange={(quality) => clipper.configure({ quality })}
-            />
-          </Row>
-          <Row label="Microphone">
-            <Switch label="Microphone" checked={settings.microphone} onchange={(microphone) => clipper.configure({ microphone })} />
-          </Row>
-        </Section>
+      <Section id="recording" title="Recording" icon={Camera}>
+        <Row label="Clip length">
+          <Segmented
+            label="Clip length"
+            value={settings.replaySeconds}
+            options={[
+              { value: 30, label: "30s" },
+              { value: 60, label: "1 min" },
+              { value: 120, label: "2 min" },
+              { value: 300, label: "5 min" },
+            ]}
+            onchange={(replaySeconds) => clipper.configure({ replaySeconds })}
+          />
+        </Row>
+        <Row label="Frame rate">
+          <Segmented
+            label="Frame rate"
+            value={settings.framerate}
+            options={[
+              { value: 30, label: "30 fps" },
+              { value: 60, label: "60 fps" },
+              { value: 120, label: "120 fps" },
+            ]}
+            onchange={(framerate) => clipper.configure({ framerate })}
+          />
+        </Row>
+        <Row label="Quality">
+          <Segmented
+            label="Quality"
+            value={settings.quality}
+            options={[
+              { value: "compact", label: "Smaller" },
+              { value: "balanced", label: "Balanced" },
+              { value: "best", label: "Sharper" },
+            ]}
+            onchange={(quality) => clipper.configure({ quality })}
+          />
+        </Row>
+        <Row label="Microphone">
+          <Switch label="Microphone" checked={settings.microphone} onchange={(microphone) => clipper.configure({ microphone })} />
+        </Row>
+      </Section>
 
-        <Section id="hotkeys" title="Hotkeys" icon={Keyboard}>
-          <Row label="Save clip" hint={shortcutHint}>
-            <HotkeyField label="Save clip" value={settings.saveShortcut} onchange={(saveShortcut) => clipper.configure({ saveShortcut })} />
-          </Row>
-          <Row label="Start or stop recording" hint={recordHint}>
-            <HotkeyField label="Start or stop recording" value={settings.recordShortcut} onchange={(recordShortcut) => clipper.configure({ recordShortcut })} />
-          </Row>
-        </Section>
+      <Section id="hotkeys" title="Hotkeys" icon={Keyboard}>
+        <Row label="Save clip" hint={shortcutHint}>
+          <HotkeyField label="Save clip" value={settings.saveShortcut} onchange={(saveShortcut) => clipper.configure({ saveShortcut })} />
+        </Row>
+        <Row label="Start or stop recording" hint={recordHint}>
+          <HotkeyField label="Start or stop recording" value={settings.recordShortcut} onchange={(recordShortcut) => clipper.configure({ recordShortcut })} />
+        </Row>
+      </Section>
 
-        <Section id="storage" title="Storage" icon={Folder}>
-          <StorageOverview {storage} {account} limit={settings.storageLimit ? settings.storageLimit * GIGABYTE : null} />
-          <Row label="Back up to the cloud" hint={backupHint}>
-            <Segmented
-              label="Back up to the cloud"
-              value={account ? settings.backup : "off"}
-              disabled={!account}
-              options={[
-                { value: "off", label: "Off" },
-                { value: "named", label: "Named clips" },
-                { value: "every", label: "Every clip" },
-              ]}
-              onchange={(backup) => clipper.configure({ backup })}
-            />
-          </Row>
-          <Row label="Clips folder" hint={library.folder}>
-            <Button external onclick={() => shell.showFolder(library.folder)}>Open folder</Button>
-          </Row>
-          <Row label="Storage limit" hint="Oldest untouched clips go to the trash">
-            <Segmented
-              label="Storage limit"
-              value={settings.storageLimit ?? 0}
-              options={[
-                { value: 0, label: "Off" },
-                { value: 10, label: "10 GB" },
-                { value: 25, label: "25 GB" },
-                { value: 50, label: "50 GB" },
-                { value: 100, label: "100 GB" },
-              ]}
-              onchange={(limit) => clipper.configure({ storageLimit: limit || null })}
-            />
-          </Row>
-          <Row label="Import from Medal" hint={medalHint}>
-            <Button onclick={importMedal}>{medal.phase === "running" ? "Show progress" : "Import…"}</Button>
-          </Row>
-        </Section>
+      <Section id="storage" title="Storage" icon={Folder}>
+        <StorageOverview {storage} {account} limit={settings.storageLimit ? settings.storageLimit * GIGABYTE : null} />
+        <Row label="Back up to the cloud" hint={backupHint}>
+          <Segmented
+            label="Back up to the cloud"
+            value={account ? settings.backup : "off"}
+            disabled={!account}
+            options={[
+              { value: "off", label: "Off" },
+              { value: "named", label: "Named clips" },
+              { value: "every", label: "Every clip" },
+            ]}
+            onchange={(backup) => clipper.configure({ backup })}
+          />
+        </Row>
+        <Row label="Clips folder" hint={library.folder}>
+          <Button external onclick={() => shell.showFolder(library.folder)}>Open folder</Button>
+        </Row>
+        <Row label="Storage limit" hint="Oldest untouched clips go to the trash">
+          <Segmented
+            label="Storage limit"
+            value={settings.storageLimit ?? 0}
+            options={[
+              { value: 0, label: "Off" },
+              { value: 10, label: "10 GB" },
+              { value: 25, label: "25 GB" },
+              { value: 50, label: "50 GB" },
+              { value: 100, label: "100 GB" },
+            ]}
+            onchange={(limit) => clipper.configure({ storageLimit: limit || null })}
+          />
+        </Row>
+        <Row label="Import from Medal" hint={medalHint}>
+          <Button onclick={importMedal}>{medal.phase === "running" ? "Show progress" : "Import…"}</Button>
+        </Row>
+      </Section>
 
-        <Section id="general" title="General" icon={General}>
-          <Row label="Start with your computer">
-            <Switch label="Start with your computer" checked={settings.startAtLogin} onchange={(startAtLogin) => clipper.configure({ startAtLogin })} />
-          </Row>
-        </Section>
+      <Section id="general" title="General" icon={General}>
+        <Row label="Start with your computer">
+          <Switch label="Start with your computer" checked={settings.startAtLogin} onchange={(startAtLogin) => clipper.configure({ startAtLogin })} />
+        </Row>
+      </Section>
 
-        <Section id="account" title="Account" icon={User}>
-          {#if account}
-            <div class="flex items-center gap-3.5 px-5 py-3.5">
-              <Avatar {account} class="size-10 text-[14px]" />
-              <div class="min-w-0 flex-1">
-                <p class="truncate text-[14px]">{account.name}</p>
-                <p class="truncate text-[12.5px] text-muted">
-                  {account.plan === "paid" ? "Kadar Plus" : "Free plan"} · {size(account.used)} of {size(account.limits.storage)} used
-                </p>
-              </div>
-              <Button onclick={() => dialogs.show("account")}>Manage</Button>
+      <Section id="account" title="Account" icon={User}>
+        {#if account}
+          <div class="flex items-center gap-3.5 px-5 py-3.5">
+            <Avatar {account} class="size-10 text-[14px]" />
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-[14px]">{account.name}</p>
+              <p class="truncate text-[12.5px] text-muted">
+                {account.plan === "paid" ? "Kadar Plus" : "Free plan"} · {size(account.used)} of {size(account.limits.storage)} used
+              </p>
             </div>
-          {:else}
-            <Row label="Not signed in">
-              <Button variant="primary" onclick={() => dialogs.show("account")}>Sign in…</Button>
-            </Row>
-          {/if}
-        </Section>
-      </div>
-    {/if}
-  </div>
+            <Button onclick={() => dialogs.show("account")}>Manage</Button>
+          </div>
+        {:else}
+          <Row label="Not signed in">
+            <Button variant="primary" onclick={() => dialogs.show("account")}>Sign in…</Button>
+          </Row>
+        {/if}
+      </Section>
+    </div>
+  {/if}
+</div>

@@ -33,7 +33,6 @@
 
   --color-frame: #161616;
   --color-panel: #050505;
-  /* Darker than the frame, for panels that sit beside content, like the viewer's. */
   --color-sunken: #0e0e0e;
   --color-raised: #1f1f1f;
   --color-chip: #262626;
@@ -154,7 +153,6 @@ body {
   scrollbar-color: var(--color-edge) transparent;
 }
 
-/* For lists that draw their own scrollbar, like the library's timeline. */
 .scrollbar-none {
   scrollbar-width: none;
 }

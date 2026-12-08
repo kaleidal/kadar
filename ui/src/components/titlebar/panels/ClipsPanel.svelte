@@ -12,7 +12,7 @@
 <PanelHead title="Clips" section="hotkeys" {close} />
 
 {#if settings}
-  <p class="px-4 pb-3 text-[13px] text-muted">Kadar keeps the last moments of your game ready. Nothing is saved until you clip.</p>
+  <p class="px-4 pb-3 text-[13px] text-muted">Nothing is saved until you clip</p>
   <div class="flex items-center justify-between gap-3 px-4 pb-4">
     <HotkeyField label="Save clip" value={settings.saveShortcut} onchange={(saveShortcut) => clipper.configure({ saveShortcut })} />
     <Segmented

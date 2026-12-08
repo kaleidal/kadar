@@ -31,7 +31,6 @@
     return `about ${hours} hr${rest ? ` ${rest} min` : ""} of video`;
   }
 
-  // The one line of explanation, under the title, only while there's something to decide.
   const detail = $derived(
     medal.phase === "ready" && wanted > 0 ? "Keeps names, games and dates. Stop anytime and pick up later." : undefined,
   );

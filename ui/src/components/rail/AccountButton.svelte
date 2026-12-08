@@ -4,6 +4,7 @@
   import { dialogs } from "../../lib/dialogs.svelte";
   import { size } from "../../lib/format";
   import Avatar from "../account/Avatar.svelte";
+  import RailButton from "./RailButton.svelte";
 
   const RADIUS = 20;
   const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -13,14 +14,7 @@
   const label = $derived(account ? `${account.name} · ${size(account.used)} of ${size(account.limits.storage)}` : "Sign in…");
 </script>
 
-<button
-  type="button"
-  aria-label={account ? "Account" : "Sign in"}
-  class="group relative grid size-[46px] place-items-center rounded-xl transition-colors duration-200 {dialogs.open === 'account'
-    ? 'bg-chip text-fg'
-    : 'text-muted hover:bg-raised hover:text-fg'}"
-  onclick={() => dialogs.show("account")}
->
+<RailButton {label} active={dialogs.open === "account"} onclick={() => dialogs.show("account")}>
   {#if account}
     <svg viewBox="0 0 44 44" class="absolute inset-0 -rotate-90" aria-hidden="true">
       <circle cx="22" cy="22" r={RADIUS} fill="none" class="stroke-chip" stroke-width="2.5" />
@@ -39,9 +33,4 @@
   {:else}
     <User class="size-[22px]" />
   {/if}
-  <span
-    class="pointer-events-none absolute left-[calc(100%+10px)] z-20 -translate-x-1 rounded-lg bg-edge px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap text-fg opacity-0 shadow-xl shadow-black/40 transition-all duration-200 ease-snap group-hover:translate-x-0 group-hover:opacity-100"
-  >
-    {label}
-  </span>
-</button>
+</RailButton>

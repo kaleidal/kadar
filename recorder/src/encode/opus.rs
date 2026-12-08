@@ -20,12 +20,7 @@ pub struct Encoder {
 }
 
 impl Encoder {
-    pub fn new(
-        name: &'static str,
-        enabled: bool,
-        channels: u16,
-        bitrate: i32,
-    ) -> Result<(Self, Audio)> {
+    pub fn new(name: &'static str, channels: u16, bitrate: i32) -> Result<(Self, Audio)> {
         let layout = if channels == 1 {
             Channels::Mono
         } else {
@@ -45,7 +40,6 @@ impl Encoder {
             },
             Audio {
                 name,
-                enabled,
                 channels: channels as u16,
                 pre_skip,
             },

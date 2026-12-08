@@ -7,11 +7,6 @@ function message(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
-/**
- * Bringing clips over from Medal: what it would do, then how far it has got.
- * The import runs on its own in Kadar and reports back through events, so it
- * carries on, and the page picks it up again, if the page reloads meanwhile.
- */
 class MedalImport {
   phase = $state<Phase>("checking");
   plan = $state<MedalPlan>();
@@ -28,7 +23,6 @@ class MedalImport {
     events.libraryMedalFinished((finished) => void this.finish(finished));
   }
 
-  /** How far through the whole import it is, from 0 to 1. */
   readonly share = $derived(
     this.progress && this.progress.total > 0 ? Math.min(1, (this.progress.done + this.progress.part) / this.progress.total) : 0,
   );

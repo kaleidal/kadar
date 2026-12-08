@@ -25,7 +25,7 @@
   $effect(() => {
     const previous = document.activeElement as HTMLElement | null;
     card?.querySelector<HTMLElement>("input, button:not([data-close])")?.focus();
-    return () => previous?.focus?.();
+    return () => previous?.focus();
   });
 
   function key(event: KeyboardEvent) {
@@ -37,7 +37,6 @@
 
 <svelte:window onkeydown={key} />
 
-<!-- Outside the app's root, so it shows over a playing video too. -->
 <div use:portal class="no-drag fixed inset-0 z-50 grid place-items-center p-6">
   <button
     type="button"

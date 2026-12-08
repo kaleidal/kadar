@@ -10,13 +10,11 @@ const EXPORT_SHARE = 0.35;
 
 export type ShareState = { progress: number; upload: string | null } | { url: string };
 
-/** How long a link lasts: days, or null for forever. */
 export type Lifetime = number | null;
 export type LifetimeChoice = { value: Lifetime; label: string; plus: boolean };
 
 const REMEMBERED = "kadar.linkLifetime";
 
-/** What links can last. Free plans top out at their limit; forever comes with Plus. */
 export function lifetimes(account: Account): LifetimeChoice[] {
   const most = account.limits.days;
   const days = most === null ? [1, 7, 30] : [1, 7, most];
@@ -26,7 +24,6 @@ export function lifetimes(account: Account): LifetimeChoice[] {
   ];
 }
 
-/** A link's life in words, from when it runs out. */
 export function expiresIn(expiresAt: number | null, now = Date.now()) {
   if (expiresAt === null) return "Never expires";
   const days = Math.ceil((expiresAt - now) / 86_400_000);
@@ -34,7 +31,6 @@ export function expiresIn(expiresAt: number | null, now = Date.now()) {
   return days === 1 ? "Expires tomorrow" : `Expires in ${days} days`;
 }
 
-/** The live link of a clip that was shared, if it hasn't run out. */
 export function liveUpload(clip: Clip) {
   const upload = clip.upload;
   return upload && (upload.expiresAt === null || upload.expiresAt > Date.now()) ? upload : null;
@@ -49,10 +45,8 @@ function remembered(): Lifetime {
 
 class Sharing {
   states = $state<Record<string, ShareState>>({});
-  /** The lifetime picked last, which new links get unless told otherwise. */
   lifetime = $state<Lifetime>(remembered());
 
-  /** The remembered lifetime, cut down to what the account's plan allows. */
   lifetimeFor(account: Account): Lifetime {
     const choices = lifetimes(account).filter((choice) => !choice.plus);
     return choices.some((choice) => choice.value === this.lifetime) ? this.lifetime : choices.at(-1)!.value;
@@ -77,11 +71,6 @@ class Sharing {
     });
   }
 
-  /**
-   * Uploads the clip as `mix` describes it. A `quiet` upload is a backup: it
-   * skips clips while signed out instead of asking, and copies no link. Links
-   * last `days`, or the remembered lifetime; backups last as long as the plan lets.
-   */
   async share(clip: Clip, mix: Mix, { quiet = false, days }: { quiet?: boolean; days?: Lifetime } = {}): Promise<boolean> {
     if (!cloud.loaded) await cloud.load();
     if (!cloud.account) {

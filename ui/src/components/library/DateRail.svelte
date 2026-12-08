@@ -1,16 +1,10 @@
 <script lang="ts">
   import { fade } from "svelte/transition";
 
-  /**
-   * A timeline down the side of a scrolling list of dated sections, in place of
-   * its scrollbar, like Google Photos: years and months where they fall, the
-   * month under the pointer, and click or drag to jump there.
-   */
   let { scroller, version }: { scroller: HTMLElement | undefined; version: unknown } = $props();
 
   type Mark = { top: number; at: number; label: string };
 
-  /** Space above the first mark and below the last, so labels don't touch the edges. */
   const PAD = 18;
   const MONTH = new Intl.DateTimeFormat(undefined, { month: "short", year: "numeric" });
 
@@ -55,24 +49,20 @@
     target.addEventListener("scroll", scrolled, { passive: true });
     requestAnimationFrame(measure);
     return () => {
+      clearTimeout(idle);
       sized.disconnect();
       target.removeEventListener("scroll", scrolled);
     };
   });
 
-  /** Where on the rail a scroll position sits. */
   const place = (top: number) => PAD + (range > 0 ? Math.min(1, Math.max(0, top / range)) : 0) * span;
-  /** The scroll position a point on the rail stands for. */
   const scrollFor = (y: number) => Math.min(1, Math.max(0, (y - PAD) / span)) * range;
-  /** The section showing at a scroll position. */
   function markAt(top: number) {
     let found = marks[0];
     for (const mark of marks) if (mark.top <= top + 48) found = mark;
     return found;
   }
 
-  // A label for the first section of each year, and a dot for every other
-  // section, leaving out any that would crowd one already placed.
   const ticks = $derived.by(() => {
     const years: { y: number; year: number }[] = [];
     const dots: number[] = [];
@@ -92,7 +82,6 @@
   });
 
   const current = $derived(marks.length ? markAt(scrollTop) : undefined);
-  // The rail grows while the pointer is on it, so it's easier to aim along.
   const open = $derived(hover !== null || dragging);
   const hovered = $derived(hover !== null && marks.length ? markAt(scrollFor(hover)) : undefined);
 
@@ -148,7 +137,6 @@
       ></span>
     {/each}
 
-    <!-- Where the list is now: a sliver always, and the month while it moves. -->
     <span
       class="absolute right-0 h-5 w-[3px] -translate-y-1/2 rounded-l-full bg-accent transition-opacity duration-200 {scrolling || dragging
         ? 'opacity-0'

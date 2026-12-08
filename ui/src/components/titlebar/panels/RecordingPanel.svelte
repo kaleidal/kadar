@@ -13,15 +13,8 @@
 <PanelHead title="Recording" section="hotkeys" {close} />
 
 {#if settings}
-  <p class="flex items-center gap-2 px-4 pb-3 text-[13px] text-muted">
-    <svg viewBox="0 0 16 16" class="size-4 shrink-0" fill="currentColor"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm.75 9.75h-1.5V7h1.5v4.25ZM8 5.9a.9.9 0 1 1 0-1.8.9.9 0 0 1 0 1.8Z" /></svg>
-    {#if recording}
-      Recording now. Press the hotkey again to stop.
-    {:else if clipper.state.game}
-      Begin and end a recording of any length.
-    {:else}
-      Open a game, then begin and end a recording of any length.
-    {/if}
+  <p class="px-4 pb-3 text-[13px] text-muted">
+    {recording ? "Press again to stop" : clipper.state.game ? "Record for as long as you like" : "Open a game to record for as long as you like"}
   </p>
   <div class="mx-4 mb-4 flex h-12 items-center justify-center rounded-[10px] bg-panel">
     <HotkeyField label="Start or stop recording" value={settings.recordShortcut} onchange={(recordShortcut) => clipper.configure({ recordShortcut })} />

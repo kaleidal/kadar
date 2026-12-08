@@ -6,7 +6,7 @@
 </script>
 
 <div class="flex h-12 items-center justify-between px-4">
-  <span class="text-[12px] font-semibold tracking-[0.06em] text-muted uppercase">{title}</span>
+  <span class="text-[14.5px] font-semibold">{title}</span>
   {#if children}
     {@render children()}
   {:else if section}

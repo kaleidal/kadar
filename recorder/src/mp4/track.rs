@@ -23,7 +23,6 @@ enum Media {
 pub struct Track {
     media: Media,
     name: &'static str,
-    enabled: bool,
     pub timescale: u32,
     entry: Vec<u8>,
     delay: Duration,
@@ -39,7 +38,6 @@ impl Track {
                 height: settings.height,
             },
             name: "Video",
-            enabled: true,
             timescale: VIDEO_TIMESCALE,
             entry: video::sample_entry(settings, keyframe)?,
             delay: Duration::ZERO,
@@ -59,7 +57,6 @@ impl Track {
         Self {
             media: Media::Audio,
             name: audio.name,
-            enabled: audio.enabled,
             timescale: SAMPLE_RATE,
             entry: opus::sample_entry(audio),
             delay,
@@ -126,8 +123,7 @@ impl Track {
             Media::Video { width, height, .. } => (0, 0, width, height),
             Media::Audio => (1, 0x0100, 0, 0),
         };
-        let flags = if self.enabled { 0x3 } else { 0x2 };
-        full(b"tkhd", 0, flags, |bytes| {
+        full(b"tkhd", 0, 0x3, |bytes| {
             bytes.zeros(8);
             bytes.u32(id);
             bytes.u32(0);

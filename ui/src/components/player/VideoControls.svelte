@@ -34,8 +34,6 @@
     onfullscreen: () => void;
   } = $props();
 
-  // The video shows through a hole in the app, so the controls live outside
-  // it and follow the stage's place on screen.
   let box = $state({ left: 0, top: 0, width: 0, height: 0 });
   onMount(() => {
     const measure = () => {
@@ -125,7 +123,10 @@
           type="button"
           aria-label={silent ? "Unmute" : "Mute"}
           class="grid size-9 place-items-center rounded-lg transition-colors hover:bg-white/10"
-          onclick={() => (playback.muted = !playback.muted)}
+          onclick={() => {
+            playback.muted = !playback.muted;
+            playback.save();
+          }}
         >
           {#if silent}<Off class="size-[19px]" />{:else if playback.volume < 0.5}<Quiet class="size-[19px]" />{:else}<Loud class="size-[19px]" />{/if}
         </button>

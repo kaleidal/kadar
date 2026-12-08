@@ -84,15 +84,7 @@ pub fn show(notice: Notice, game: &str) {
                     .overlay(SabineOverlay::new(SabineOverlayAnchor::TopLeft, 0))
                     .frameless()
                     .background_effect(WindowBackgroundEffect::None)
-                    // Windows draws a border and shadow around a window and
-                    // rounds its corners. Shaping the window to the notice
-                    // leaves none of that, and nothing around the notice.
-                    .input_region(WindowRegion::rect(
-                        0,
-                        NOTICE_TOP as i32,
-                        NOTICE_WIDTH as i32,
-                        NOTICE_HEIGHT as i32,
-                    ))
+                    .input_region(notice_shape())
                     .content_suffix(page),
             )
         });
@@ -108,4 +100,15 @@ pub fn show(notice: Notice, game: &str) {
             events.close_window(window);
         }
     });
+}
+
+/// Shapes the window to just the notice, which also leaves out the border,
+/// shadow and rounded corners Windows draws around a window.
+fn notice_shape() -> WindowRegion {
+    WindowRegion::rect(
+        0,
+        NOTICE_TOP as i32,
+        NOTICE_WIDTH as i32,
+        NOTICE_HEIGHT as i32,
+    )
 }

@@ -38,8 +38,8 @@ pub fn faststart(path: &Path) -> Result<()> {
     let mut index = vec![0; usize::try_from(moov.size)?];
     file.seek(SeekFrom::Start(moov.start))?;
     file.read_exact(&mut index)?;
-    if !shift(&mut index[8..], moov.size)? {
-        // An offset past what the index can hold: playable as it is, so it stays.
+    let offsets_fit = shift(&mut index[8..], moov.size)?;
+    if !offsets_fit {
         return Ok(());
     }
 
@@ -177,7 +177,6 @@ mod tests {
         assert_eq!(&out[ftyp.len() + 4..ftyp.len() + 8], b"moov");
         let after = ftyp.len() + moov.len();
         assert_eq!(&out[after + 4..after + 8], b"mdat");
-        // The two offsets close the index; each should still find its frame.
         let read = |at: usize| u32::from_be_bytes(out[at..at + 4].try_into().unwrap()) as usize;
         let (one, two) = (read(after - 8), read(after - 4));
         assert_eq!(&out[one..one + 8], b"FRAMEONE");

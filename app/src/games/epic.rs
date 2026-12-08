@@ -1,8 +1,8 @@
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeSet, HashMap, HashSet},
     env, fs,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Arc, Mutex},
     thread,
     time::{Duration, SystemTime},
 };
@@ -19,7 +19,7 @@ const MANIFESTS: &str = r"Epic\EpicGamesLauncher\Data\Manifests";
 const LAUNCHER_KEY: &str = r"Software\Epic Games\EpicGamesLauncher";
 const LAUNCHER_DATA: &str = "com.epicgames.eglv2";
 const INSTALLATIONS: &str = "installations.jsonl";
-const CATALOG: &str = r"cache\prod\catalog-cache.json";
+const CATALOG_FILE: &str = r"cache\prod\catalog-cache.json";
 const ENGINE_NAMESPACE: &str = "ue";
 const COVER: &str = "DieselGameBoxTall";
 const HERO: &str = "DieselGameBox";
@@ -131,9 +131,8 @@ fn installations() -> Vec<(PathBuf, Game)> {
             let item = installation
                 .item_id
                 .as_ref()
-                .and_then(|id| catalog.items.get(id))
-                .map(|entry| &entry.item);
-            if item.is_some_and(|item| item.main_game_item.is_some()) {
+                .and_then(|id| catalog.items.get(id));
+            if item.is_some_and(|item| item.addon) {
                 return None;
             }
             let name = item
@@ -167,7 +166,7 @@ fn launcher_data() -> Option<PathBuf> {
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
-struct Catalog {
+struct CatalogFile {
     items: HashMap<String, CatalogEntry>,
 }
 
@@ -198,70 +197,101 @@ struct Release {
     app_id: String,
 }
 
-fn catalog(folder: &Path) -> Catalog {
-    fs::read(folder.join(CATALOG))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default()
+/// What Kadar keeps from the launcher's catalog cache.
+#[derive(Default)]
+struct Catalog {
+    items: HashMap<String, CatalogItem>,
+    art: HashMap<String, Images>,
+}
+
+struct CatalogItem {
+    title: String,
+    addon: bool,
+}
+
+#[derive(Clone)]
+struct Images {
+    cover: Option<String>,
+    hero: Option<String>,
 }
 
 struct Loaded {
     modified: SystemTime,
-    art: HashMap<String, (Option<String>, Option<String>)>,
+    catalog: Arc<Catalog>,
 }
 
-static CATALOG_ART: Mutex<Option<Loaded>> = Mutex::new(None);
-static FETCHING: Mutex<Option<HashSet<PathBuf>>> = Mutex::new(None);
+static CATALOG: Mutex<Option<Loaded>> = Mutex::new(None);
+static FETCHING: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
+
+/// The launcher's catalog cache, read again only once it changes.
+fn catalog(folder: &Path) -> Arc<Catalog> {
+    let path = folder.join(CATALOG_FILE);
+    let Ok(modified) = fs::metadata(&path).and_then(|metadata| metadata.modified()) else {
+        return Arc::default();
+    };
+    let mut loaded = CATALOG.lock().expect("Epic catalog lock is poisoned");
+    if let Some(loaded) = loaded.as_ref().filter(|loaded| loaded.modified == modified) {
+        return loaded.catalog.clone();
+    }
+    let file: CatalogFile = fs::read(path)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_default();
+    let catalog = Arc::new(summarize(file));
+    *loaded = Some(Loaded {
+        modified,
+        catalog: catalog.clone(),
+    });
+    catalog
+}
+
+fn summarize(file: CatalogFile) -> Catalog {
+    let mut catalog = Catalog::default();
+    for (id, CatalogEntry { item }) in file.items {
+        let addon = item.main_game_item.is_some();
+        if !addon {
+            let image = |kind: &str| {
+                item.key_images
+                    .iter()
+                    .find(|image| image.kind == kind)
+                    .map(|image| image.url.clone())
+            };
+            let images = Images {
+                cover: image(COVER),
+                hero: image(HERO),
+            };
+            for release in item.release_info {
+                catalog.art.insert(release.app_id, images.clone());
+            }
+        }
+        catalog.items.insert(
+            id,
+            CatalogItem {
+                title: item.title,
+                addon,
+            },
+        );
+    }
+    catalog
+}
 
 /// Cover and hero art for an Epic game from the launcher's catalog cache. The
 /// images are downloaded once in the background, so the first ask for a new
 /// game comes back empty and later ones find the saved copies.
 pub fn art(app: &str) -> Art {
-    let Some((cover, hero)) = catalog_art(app) else {
+    let Some(images) = launcher_data().and_then(|folder| catalog(&folder).art.get(app).cloned())
+    else {
         return Art::default();
     };
     Art {
-        cover: cover.and_then(|url| saved(&format!("{url}{COVER_SIZE}"))),
-        hero: hero.and_then(|url| saved(&format!("{url}{HERO_SIZE}"))),
+        cover: images
+            .cover
+            .and_then(|url| saved(&format!("{url}{COVER_SIZE}"))),
+        hero: images
+            .hero
+            .and_then(|url| saved(&format!("{url}{HERO_SIZE}"))),
         logo: None,
     }
-}
-
-fn catalog_art(app: &str) -> Option<(Option<String>, Option<String>)> {
-    let folder = launcher_data()?;
-    let modified = fs::metadata(folder.join(CATALOG))
-        .and_then(|meta| meta.modified())
-        .ok()?;
-    let mut loaded = CATALOG_ART.lock().expect("Epic catalog lock is poisoned");
-    if loaded
-        .as_ref()
-        .is_none_or(|loaded| loaded.modified != modified)
-    {
-        let catalog = catalog(&folder);
-        let art = catalog
-            .items
-            .into_values()
-            .filter(|entry| entry.item.main_game_item.is_none())
-            .flat_map(|entry| {
-                let image = |kind: &str| {
-                    entry
-                        .item
-                        .key_images
-                        .iter()
-                        .find(|image| image.kind == kind)
-                        .map(|image| image.url.clone())
-                };
-                let images = (image(COVER), image(HERO));
-                entry
-                    .item
-                    .release_info
-                    .into_iter()
-                    .map(move |release| (release.app_id, images.clone()))
-            })
-            .collect();
-        *loaded = Some(Loaded { modified, art });
-    }
-    loaded.as_ref()?.art.get(app).cloned()
 }
 
 fn saved(url: &str) -> Option<String> {
@@ -280,14 +310,14 @@ fn saved(url: &str) -> Option<String> {
 }
 
 fn fetch(url: String, copy: PathBuf) {
-    let mut fetching = FETCHING.lock().expect("Epic art lock is poisoned");
-    if !fetching
-        .get_or_insert_with(HashSet::new)
+    if !FETCHING
+        .lock()
+        .expect("Epic art lock is poisoned")
         .insert(copy.clone())
     {
         return;
     }
-    let _ = thread::Builder::new()
+    thread::Builder::new()
         .name("kadar-epic-art".into())
         .spawn(move || {
             let agent = ureq::Agent::config_builder()
@@ -307,5 +337,6 @@ fn fetch(url: String, copy: PathBuf) {
             if fs::create_dir_all(folder).is_ok() && fs::write(&partial, bytes).is_ok() {
                 let _ = fs::rename(&partial, &copy);
             }
-        });
+        })
+        .expect("the Epic art thread starts");
 }

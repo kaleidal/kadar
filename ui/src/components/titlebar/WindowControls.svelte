@@ -1,7 +1,6 @@
 <script lang="ts">
   import { appWindow, type ControlsOverlay } from "@lantharos/sabine";
-
-  let { art }: { art: boolean } = $props();
+  import { onMount } from "svelte";
 
   let system = $state(false);
 
@@ -9,17 +8,17 @@
     system = left > 0 || right > 0;
   }
 
-  appWindow.controlsOverlay().then(place);
-  appWindow.onControlsOverlayChanged(place);
+  onMount(() => {
+    appWindow.controlsOverlay().then(place);
+    return appWindow.onControlsOverlayChanged(place);
+  });
 </script>
 
 {#snippet control(kind: "minimize" | "maximize" | "close")}
   <span
-    class="grid w-[46px] place-items-center transition-colors duration-100 {art ? 'text-white' : 'text-fg'} {kind === 'close'
-      ? 'hover:bg-[#c42b1c] hover:text-white'
-      : art
-        ? 'hover:bg-white/10'
-        : 'hover:bg-fg/8'}"
+    class="grid w-[46px] place-items-center text-fg transition-colors duration-100 {kind === 'close'
+      ? 'hover:bg-danger hover:text-on-danger'
+      : 'hover:bg-fg/8'}"
   >
     <svg viewBox="0 0 10 10" class="size-2.5" fill="none" stroke="currentColor" stroke-width="1" shape-rendering="crispEdges">
       {#if kind === "minimize"}

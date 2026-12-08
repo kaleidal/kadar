@@ -1,6 +1,7 @@
 <script lang="ts">
   import { cloud } from "../../lib/cloud.svelte";
   import Button from "../chrome/Button.svelte";
+  import Discord from "../chrome/Discord.svelte";
   import TextField from "./TextField.svelte";
 
   let { creating = $bindable(false) }: { creating?: boolean } = $props();
@@ -21,11 +22,7 @@
 
 <form class="flex flex-col gap-2.5" onsubmit={submit}>
   <Button wide external disabled={cloud.awaitingDiscord} onclick={() => cloud.discord()}>
-    <svg viewBox="0 0 24 24" class="size-[18px]" fill="currentColor" aria-hidden="true">
-      <path
-        d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.5C.6 9.1-.3 13.6.2 18.1a19.7 19.7 0 0 0 6 3l1.3-2.1c-.7-.3-1.4-.6-2-1l.5-.4a14 14 0 0 0 12 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.6 19.6 0 0 0 6-3c.5-5.2-.9-9.7-3.5-13.7ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"
-      />
-    </svg>
+    <Discord class="size-[18px]" />
     {cloud.awaitingDiscord ? "Waiting for Discord…" : "Continue with Discord"}
   </Button>
 

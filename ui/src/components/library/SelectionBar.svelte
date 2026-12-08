@@ -10,7 +10,6 @@
   import Button from "../chrome/Button.svelte";
   import DeleteButton from "../player/DeleteButton.svelte";
 
-  /** The clips on screen, which "Select all" selects. */
   let { clips }: { clips: Clip[] } = $props();
 
   const count = $derived(selection.clips.length);

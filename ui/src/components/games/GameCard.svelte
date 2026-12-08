@@ -8,7 +8,6 @@
 </script>
 
 <button type="button" class="group block w-full text-left" onclick={() => navigation.go({ name: "game", id: entry.game.id })}>
-  <!-- Outlined on hover like a clip tile, rather than zooming the art. -->
   <div
     class="relative aspect-[2/3] overflow-hidden rounded-[12px] bg-raised ring-2 ring-transparent transition-shadow duration-150 group-hover:ring-fg/45"
   >

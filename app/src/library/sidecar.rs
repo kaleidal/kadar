@@ -22,9 +22,7 @@ pub struct Notes {
 }
 
 pub fn thumbnail(clip: &Path) -> Option<PathBuf> {
-    // An empty one is a download that never arrived, as good as none.
-    Some(path(clip, "jpg"))
-        .filter(|path| fs::metadata(path).is_ok_and(|metadata| metadata.len() > 0))
+    Some(path(clip, "jpg")).filter(|path| path.exists())
 }
 
 pub fn notes(clip: &Path) -> Notes {

@@ -2,7 +2,6 @@
   import Trash2 from "~icons/solar/trash-bin-minimalistic-bold";
   import { outside } from "../../lib/actions/outside";
 
-  /** `labelled` says "Delete" before it's armed too, for when it sits among other labelled actions. */
   let { ondelete, labelled = false }: { ondelete: () => void; labelled?: boolean } = $props();
 
   let armed = $state(false);

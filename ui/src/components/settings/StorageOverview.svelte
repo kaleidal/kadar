@@ -11,8 +11,6 @@
 
   let { storage, limit, account }: { storage: Storage | null; limit: number | null; account: Account | null } = $props();
 
-  // Against the limit when there is one, otherwise against the whole drive,
-  // the rest of which other things fill.
   const local = $derived.by<Meter | null>(() => {
     if (!storage) return null;
     const used = storage.clips + storage.exports + storage.other;
@@ -64,7 +62,7 @@
       </div>
     {:else}
       <p class="mt-4 text-[17px] leading-tight font-semibold tracking-[-0.01em]">Share clips with a link</p>
-      <p class="mt-1.5 text-[12.5px] text-muted">Sign in to upload clips and see your cloud space.</p>
+      <p class="mt-1.5 text-[12.5px] text-muted">Sign in to upload clips</p>
       <div class="pt-4">
         <Button onclick={() => dialogs.show("account")}>Sign in…</Button>
       </div>
@@ -76,7 +74,7 @@
   <div class="flex items-center gap-2.5">
     <span class="grid size-7 place-items-center rounded-[8px] bg-chip text-muted"><Icon class="size-[15px]" /></span>
     <span class="text-[13.5px] font-medium">{title}</span>
-    {#if tag}<span class="ml-auto rounded-full bg-chip px-2 py-0.5 text-[11.5px] font-medium text-muted">{tag}</span>{/if}
+    {#if tag}<span class="ml-auto text-[12.5px] text-muted">{tag}</span>{/if}
   </div>
 {/snippet}
 
@@ -94,14 +92,14 @@
     {/each}
   </div>
   {#if parts.length > 1}
-  <div class="mt-3 flex flex-wrap gap-x-3.5 gap-y-1 text-[12.5px]">
-    {#each parts as part (part.label)}
-      <span class="flex items-center gap-1.5">
-        <span class="size-2 rounded-full {part.tone}"></span>
-        <span class="text-muted">{part.label}</span>
-        <span class="tabular-nums">{size(part.bytes)}</span>
-      </span>
-    {/each}
-  </div>
+    <div class="mt-3 flex flex-wrap gap-x-3.5 gap-y-1 text-[12.5px]">
+      {#each parts as part (part.label)}
+        <span class="flex items-center gap-1.5">
+          <span class="size-2 rounded-full {part.tone}"></span>
+          <span class="text-muted">{part.label}</span>
+          <span class="tabular-nums">{size(part.bytes)}</span>
+        </span>
+      {/each}
+    </div>
   {/if}
 {/snippet}

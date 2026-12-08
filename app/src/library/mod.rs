@@ -1,77 +1,11 @@
 pub mod export;
-#[cfg(target_os = "windows")]
 pub mod medal;
 pub mod preview;
-#[cfg(not(target_os = "windows"))]
-pub mod medal {
-    use sabine::{BridgeEvent, BridgeEventEmitter, prelude::*};
-    use serde::{Deserialize, Serialize};
-    use specta::Type;
-
-    pub const PROGRESS: BridgeEvent<MedalProgress> = BridgeEvent::new("library.medalProgress");
-    pub const FINISHED: BridgeEvent<MedalFinished> = BridgeEvent::new("library.medalFinished");
-
-    #[derive(Deserialize, Type)]
-    pub struct Request {}
-
-    #[derive(Deserialize, Type)]
-    pub struct Cancel {}
-
-    #[derive(Serialize, Type)]
-    #[serde(rename_all = "camelCase")]
-    pub struct MedalPlan {
-        copy: u32,
-        download: u32,
-        download_seconds: f64,
-        already: u32,
-        running: bool,
-        progress: Option<MedalProgress>,
-    }
-
-    #[derive(Clone, Serialize, Type)]
-    #[serde(rename_all = "camelCase")]
-    pub struct Imported {
-        imported: u32,
-        downloaded: u32,
-        already: u32,
-        refused: u32,
-        failed: u32,
-        cancelled: bool,
-    }
-
-    #[derive(Clone, Serialize, Type)]
-    pub struct MedalProgress {
-        done: u32,
-        total: u32,
-        name: String,
-        part: f64,
-    }
-
-    #[derive(Clone, Serialize, Type)]
-    pub struct MedalFinished {
-        imported: Option<Imported>,
-        error: Option<String>,
-    }
-
-    pub fn launch(_: BridgeEventEmitter) {}
-
-    pub async fn preflight(_: Request) -> Result<MedalPlan, BridgeError> {
-        Err(BridgeError::new("Importing from Medal works on Windows"))
-    }
-
-    pub fn import(_: Request) -> Result<(), BridgeError> {
-        Err(BridgeError::new("Importing from Medal works on Windows"))
-    }
-
-    pub fn cancel(_: Cancel) -> Result<(), BridgeError> {
-        Ok(())
-    }
-}
 mod probe;
 mod sidecar;
 mod storage;
 
-pub use probe::{AudioTrack, read as measure};
+pub use probe::read as measure;
 
 use std::{
     fs,
@@ -83,6 +17,7 @@ use sabine::{BridgeEvent, prelude::*};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use self::probe::AudioTrack;
 use crate::games::{self, Game, GameInfo};
 
 const EXTENSION: &str = "mp4";
@@ -93,8 +28,7 @@ pub const PRUNED: BridgeEvent<Vec<String>> = BridgeEvent::new("library.pruned");
 pub struct Span {
     start: f64,
     end: f64,
-    /// Where the span starts in the edited clip. Edits saved before spans
-    /// could sit apart leave it out, and their spans follow one another.
+    /// Where the span starts in the edited clip; edits from before spans could sit apart follow one another.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     at: Option<f64>,
 }
@@ -371,9 +305,7 @@ fn failed(what: &str, error: std::io::Error) -> BridgeError {
 
 /// Forgets a share that was deleted, so its clip stops showing as uploaded.
 pub fn forget_upload(id: &str) {
-    let Ok(entries) = folder().and_then(|folder| {
-        fs::read_dir(folder).map_err(|error| failed("Couldn't read the clips folder", error))
-    }) else {
+    let Some(entries) = folder().ok().and_then(|folder| fs::read_dir(folder).ok()) else {
         return;
     };
     for path in entries.flatten().map(|entry| entry.path()) {

@@ -1,5 +1,5 @@
 import { shell } from "@lantharos/sabine";
-import { commands, events, type Account, type UploadProgress } from "../bindings";
+import { commands, events, type Account } from "../bindings";
 import { problem, report } from "./report.svelte";
 
 class Cloud {
@@ -8,10 +8,8 @@ class Cloud {
   reachable = $state(true);
   busy = $state(false);
   awaitingDiscord = $state(false);
-  uploads = $state<Record<string, UploadProgress>>({});
 
   constructor() {
-    events.cloudUpload((progress) => (this.uploads[progress.path] = progress));
     events.cloudDiscord((result) => {
       this.awaitingDiscord = false;
       if (result.outcome === "signedIn") this.account = result.account;
@@ -56,10 +54,8 @@ class Cloud {
     await this.run(async () => shell.openLink((await commands.cloudUpgrade()).url));
   }
 
-  /** Uploads `path` as a share of `clip`, its link lasting `days`, or as long as the plan allows. */
   async share(path: string, clip?: string, days: number | null = null) {
     const share = await report(() => commands.cloudShare({ path, clip, days }));
-    delete this.uploads[path];
     if (share) await this.load();
     return share;
   }

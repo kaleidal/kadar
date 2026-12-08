@@ -41,14 +41,12 @@
   let videoCanvas = $state<HTMLCanvasElement>();
   let audioCanvases = $state<HTMLCanvasElement[]>([]);
   let dragging = $state<{ index: number; edge: "start" | "end"; source: number; x: number } | null>(null);
-  /** A piece held by its middle: it slides along the edit once the pointer moves far enough. */
   let sliding = $state<{ index: number; at: number; x: number; moved: boolean } | null>(null);
   let scrubbing = false;
   let adjusting = false;
 
   const fit = $derived(width / Math.max(editor.duration, 0.1));
   const scale = $derived(fit * zoom);
-  // Room past the end, so the last piece can slide or grow later into the edit.
   const content = $derived(Math.max(width, editor.length * scale + 160));
   const starts = $derived(editor.segments.map((segment) => segment.at));
   const lanes = $derived(VIDEO + audio.length * (AUDIO + GAP));

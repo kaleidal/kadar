@@ -21,7 +21,6 @@
   let { clip }: { clip: Clip } = $props();
 
   let copied = $state(false);
-  // One Kadar makes from the clip itself, for a clip that came without a thumbnail.
   let made = $state<string>();
   const thumbnail = $derived(clip.thumbnail ?? made);
 
@@ -35,19 +34,16 @@
   const upload = $derived(liveUpload(clip));
   const share = $derived(sharing.states[clip.path]);
   const progress = $derived(share && "progress" in share ? share.progress : null);
-  const edited = $derived(
-    clip.edit !== null &&
-      (clip.edit.segments.length !== 1 ||
-        clip.edit.segments[0].start > 0.05 ||
-        clip.edit.segments[0].end < clip.duration - 0.05 ||
-        clip.edit.volumes.some((volume) => volume !== 1)),
-  );
+  $effect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => (copied = false), 1400);
+    return () => clearTimeout(timer);
+  });
 
   async function link() {
     if (upload) {
       await clipboard.write({ "text/plain": upload.url });
       copied = true;
-      setTimeout(() => (copied = false), 1400);
       return;
     }
     if (progress === null && !clip.recording) await sharing.share(clip, savedMix(clip));
@@ -95,7 +91,7 @@
         <span class="shrink-0">{size(clip.size)}</span>
         <span aria-hidden="true">•</span>
         <span class="flex min-w-0 items-center gap-1 truncate">
-          {#if edited}<Scissors class="size-3.5 shrink-0" />{/if}
+          {#if clip.edit}<Scissors class="size-3.5 shrink-0" />{/if}
           {when(clip.recordedAt)}
         </span>
       </p>

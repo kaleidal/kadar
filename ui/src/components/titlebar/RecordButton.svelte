@@ -5,8 +5,6 @@
   import RecordingPanel from "./panels/RecordingPanel.svelte";
   import Key from "./Key.svelte";
 
-  let { art }: { art: boolean } = $props();
-
   let now = $state(Date.now());
 
   const started = $derived(clipper.state.recording);
@@ -20,10 +18,10 @@
   });
 </script>
 
-<Menu {art} label="Recording">
+<Menu label="Recording">
   {#snippet chip()}
     <span class="flex items-center gap-2.5 transition-opacity {started === null && !ready ? 'opacity-50' : ''}">
-      {#if clipper.recordBound}<Key {art} keys={clipper.recordKey} />{/if}
+      {#if clipper.recordBound}<Key keys={clipper.recordKey} />{/if}
       {#if started === null}
         Record
       {:else}

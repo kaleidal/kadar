@@ -4,18 +4,15 @@
   import Chip from "./Chip.svelte";
 
   let {
-    art,
     label,
     width = 400,
     chip,
     trigger,
     children,
   }: {
-    art: boolean;
     label: string;
     width?: number;
     chip?: Snippet;
-    /** Draws the whole button instead of a chip, given whether the menu is open. */
     trigger?: Snippet<[boolean]>;
     children: Snippet<[() => void]>;
   } = $props();
@@ -55,7 +52,7 @@
   {#if trigger}
     <button type="button" aria-label={label} class="no-drag block" onclick={toggle}>{@render trigger(open)}</button>
   {:else if chip}
-    <Chip {art} {label} active={open} onclick={toggle}>
+    <Chip {label} active={open} onclick={toggle}>
       {@render chip()}
     </Chip>
   {/if}

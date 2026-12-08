@@ -113,8 +113,8 @@ export type Account = {
 	plan: Plan,
 	used: number,
 	limits: Limits,
-	/**  What Kadar Plus allows, for comparing plans. Older servers leave it out. */
-	plus: Limits | null,
+	/**  What Kadar Plus allows, for comparing plans. */
+	plus: Limits,
 };
 
 export type AudioTrack = {
@@ -314,10 +314,7 @@ export type Share = {
 export type Span = {
 	start: number,
 	end: number,
-	/**
-	 *  Where the span starts in the edited clip. Edits saved before spans
-	 *  could sit apart leave it out, and their spans follow one another.
-	 */
+	/**  Where the span starts in the edited clip; edits from before spans could sit apart follow one another. */
 	at?: number,
 };
 

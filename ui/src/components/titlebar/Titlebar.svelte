@@ -24,8 +24,8 @@
       </button>
     {/each}
     <div class="ml-3 min-w-0 flex-1">
-      <Status art={false} />
+      <Status />
     </div>
   </div>
-  <WindowControls art={false} />
+  <WindowControls />
 </header>

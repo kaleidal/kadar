@@ -102,10 +102,10 @@ pub fn drive(path: &Path) -> Option<Drive> {
         return None;
     }
     let stats = unsafe { stats.assume_init() };
-    let block = stats.f_frsize as u64;
+    let block = stats.f_frsize;
     Some(Drive {
-        free: stats.f_bavail as u64 * block,
-        total: stats.f_blocks as u64 * block,
+        free: stats.f_bavail * block,
+        total: stats.f_blocks * block,
     })
 }
 

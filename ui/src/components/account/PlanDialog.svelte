@@ -6,10 +6,10 @@
   import { size } from "../../lib/format";
   import Button from "../chrome/Button.svelte";
   import Modal from "../chrome/Modal.svelte";
+  import CloudUsage from "./CloudUsage.svelte";
 
   const account = $derived(cloud.account);
   const paid = $derived(account?.plan === "paid");
-  const share = $derived(account ? Math.min(1, account.used / account.limits.storage) : 0);
 
   function length(seconds: number) {
     return seconds >= 3600 ? `${seconds / 3600} hr` : `${Math.round(seconds / 60)} min`;
@@ -47,13 +47,7 @@
 
     {#if paid}
       <div class="mt-5 rounded-[14px] border border-edge/60 bg-panel px-4 py-3.5">
-        <div class="flex items-baseline justify-between text-[13px]">
-          <span class="font-medium">Cloud storage</span>
-          <span class="text-muted tabular-nums">{size(account.used)} of {size(account.limits.storage)}</span>
-        </div>
-        <div class="mt-2.5 h-1.5 overflow-hidden rounded-full bg-chip">
-          <div class="h-full rounded-full bg-fg transition-[width] duration-500 ease-snap" style:width="{share * 100}%"></div>
-        </div>
+        <CloudUsage {account} />
       </div>
       <dl class="mt-3 divide-y divide-edge/50 rounded-[14px] border border-edge/60 bg-panel text-[13px]">
         {#each rows.slice(1) as row (row.label)}

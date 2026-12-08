@@ -81,7 +81,6 @@
     {/each}
   </div>
 {:else}
-  <!-- Asks for a quality first, so it trails off like any button that needs more from you. -->
   <Button variant="subtle" onclick={() => (choosing = true)}>
     <Download class="size-[16px]" />
     Export…

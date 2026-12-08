@@ -82,9 +82,6 @@ impl Settings {
 #[derive(Clone, Copy)]
 pub struct Audio {
     pub name: &'static str,
-    /// Whether players should play the track without being asked. Tracks
-    /// that repeat sound another track already holds start switched off.
-    pub enabled: bool,
     pub channels: u16,
     pub pre_skip: u16,
 }

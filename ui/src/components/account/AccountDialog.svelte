@@ -3,18 +3,16 @@
   import Crown from "~icons/solar/crown-minimalistic-bold";
   import { cloud } from "../../lib/cloud.svelte";
   import { dialogs } from "../../lib/dialogs.svelte";
-  import { size } from "../../lib/format";
   import Button from "../chrome/Button.svelte";
   import Modal from "../chrome/Modal.svelte";
   import Avatar from "./Avatar.svelte";
+  import CloudUsage from "./CloudUsage.svelte";
   import SignIn from "./SignIn.svelte";
 
   let creating = $state(false);
 
   const account = $derived(cloud.account);
-  const share = $derived(account ? Math.min(1, account.used / account.limits.storage) : 0);
   const title = $derived(account ? "Account" : creating ? "Create your account" : "Sign in to Kadar");
-
 
   onMount(() => {
     void cloud.load();
@@ -50,16 +48,7 @@
         {/if}
       </div>
       <div class="border-t border-edge/60 px-4 py-3.5">
-        <div class="flex items-baseline justify-between text-[13px]">
-          <span class="font-medium">Cloud storage</span>
-          <span class="text-muted tabular-nums">{size(account.used)} of {size(account.limits.storage)}</span>
-        </div>
-        <div class="mt-2.5 h-1.5 overflow-hidden rounded-full bg-chip">
-          <div
-            class="h-full rounded-full transition-[width] duration-500 ease-snap {share > 0.9 ? 'bg-live' : 'bg-fg'}"
-            style:width="{share * 100}%"
-          ></div>
-        </div>
+        <CloudUsage {account} />
       </div>
     </div>
   {:else if cloud.loaded && !cloud.reachable}

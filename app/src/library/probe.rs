@@ -7,6 +7,9 @@ use std::{
 use serde::Serialize;
 use specta::Type;
 
+/// The handler name muxers give an audio track that has no name of its own.
+const DEFAULT_HANDLER_NAME: &str = "SoundHandler";
+
 pub struct Probe {
     pub duration: f64,
     pub width: u32,
@@ -170,12 +173,7 @@ fn track<'a>(body: &'a [u8], probe: &mut Probe, heard: &mut Vec<Heard<'a>>) {
                     .and_then(|minf| find(minf, b"stbl"))
                     .and_then(|stbl| find(stbl, b"stsz"));
             }
-            b"udta" => {
-                title = boxes(child)
-                    .find(|(kind, _)| *kind == b"name")
-                    .map(|(_, name)| text(name))
-                    .filter(|name| !name.is_empty())
-            }
+            b"udta" => title = find(child, b"name").map(text),
             _ => {}
         }
     }
@@ -185,8 +183,10 @@ fn track<'a>(body: &'a [u8], probe: &mut Probe, heard: &mut Vec<Heard<'a>>) {
     match &handler[8..12] {
         b"vide" => (probe.width, probe.height) = size.unwrap_or_default(),
         b"soun" => {
-            let name = title.unwrap_or_else(|| text(&handler[24..]));
-            let name = if name == "SoundHandler" {
+            let name = title
+                .filter(|title| !title.is_empty())
+                .unwrap_or_else(|| text(&handler[24..]));
+            let name = if name == DEFAULT_HANDLER_NAME {
                 String::new()
             } else {
                 name

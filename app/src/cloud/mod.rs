@@ -172,10 +172,12 @@ pub async fn rename(request: Rename) -> Result<Share, BridgeError> {
 
 pub async fn remove(request: Remove) -> Result<(), BridgeError> {
     let token = session::required().await?;
-    let id = request.id.clone();
-    blocking(move || api::remove(&token, &request.id)).await?;
-    library::forget_upload(&id);
-    Ok(())
+    Ok(blocking(move || {
+        api::remove(&token, &request.id)?;
+        library::forget_upload(&request.id);
+        Ok(())
+    })
+    .await?)
 }
 
 pub async fn share(request: ShareClip) -> Result<Share, BridgeError> {

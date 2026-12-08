@@ -20,7 +20,6 @@
   const choices = $derived(cloud.account ? lifetimes(cloud.account) : []);
   const picked = $derived(cloud.account ? sharing.lifetimeFor(cloud.account) : null);
   let recent = $state<string | null>(null);
-  /** The link just made or just copied, which the button offers to open. */
   const copied = $derived(current && "url" in current ? current.url : recent);
   let choosing = $state(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -68,7 +67,6 @@
     </Button>
   </span>
 {:else if upload}
-  <!-- Already in the cloud: hand out the same link instead of uploading again. -->
   <Button variant="primary" onclick={copy}>
     <Link class="size-[16px]" />
     Copy link
@@ -82,7 +80,7 @@
         aria-label="How long the link lasts"
         transition:fly={{ y: 6, duration: 140 }}
       >
-        <p class="px-2.5 pt-1.5 pb-2 text-[11.5px] font-medium tracking-wide text-muted uppercase">Link lasts</p>
+        <p class="px-2.5 pt-1.5 pb-2 text-[13px] text-muted">Link lasts</p>
         {#each choices as choice (choice.value)}
           <button
             type="button"
@@ -94,9 +92,7 @@
           >
             {choice.label}
             {#if choice.plus}
-              <span class="ml-auto flex items-center gap-1 rounded-full bg-fg/8 px-2 py-0.5 text-[11px] font-medium text-fg">
-                <Crown class="size-3" />Plus
-              </span>
+              <Crown class="ml-auto size-[15px]" />
             {:else if choice.value === picked}
               <Check class="ml-auto size-[15px] text-accent" />
             {/if}
@@ -104,7 +100,6 @@
         {/each}
       </div>
     {/if}
-    <!-- Asks how long the link should last first, the way Export… asks for a quality. -->
     <Button variant="primary" onclick={() => (choosing = !choosing)}>
       <Link class="size-[16px]" />
       Share…

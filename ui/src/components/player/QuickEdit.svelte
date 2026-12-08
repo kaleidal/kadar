@@ -16,12 +16,13 @@
   import type { Preview } from "../../lib/player/preview.svelte";
   import { drawFilmstrip, prepare } from "../editor/lanes";
   import { drawRuler } from "../editor/ruler";
+  import { END, STEP } from "../../lib/player/transport.svelte";
+  import Button from "../chrome/Button.svelte";
+  import Discord from "../chrome/Discord.svelte";
   import VolumeSlider from "../editor/VolumeSlider.svelte";
 
   const RULER = 22;
   const STRIP = 52;
-  const STEP = 5;
-  const END = 0.03;
 
   let {
     editor,
@@ -54,7 +55,6 @@
   const first = $derived(editor.segments[0]);
   const last = $derived(editor.segments[editor.segments.length - 1]);
   const playhead = $derived(editor.toSource(time));
-  /** The parts of the source the edit leaves out, dimmed on the filmstrip. */
   const cut = $derived(
     [{ start: 0, end: first.start }, ...editor.segments.slice(1).map((segment, index) => ({ start: editor.segments[index].end, end: segment.start })), { start: last.end, end: editor.duration }].filter(
       (gap) => gap.end - gap.start > 0.001,
@@ -80,7 +80,6 @@
     return Math.min(editor.duration, Math.max(0, (event.clientX - box.left) / scale));
   }
 
-  /** Where `source` lands in the edited clip, or the next part the edit keeps. */
   function editedAt(source: number) {
     const inside = editor.toEdited(source);
     if (inside !== null) return inside;
@@ -125,22 +124,21 @@
   let mixing = $state(false);
   let adjusting = false;
   let mixButton = $state<HTMLElement>();
-  let mixClosed = 0;
   let mixAt = $state({ right: 0, bottom: 0 });
 
-  function openMix() {
-    if (performance.now() - mixClosed < 250) return;
+  function toggleMix() {
+    if (mixing) return void (mixing = false);
     const box = mixButton!.getBoundingClientRect();
     mixAt = { right: window.innerWidth - box.right, bottom: window.innerHeight - box.top + 8 };
     mixing = true;
   }
 
-  function closeMix() {
-    mixing = false;
-    mixClosed = performance.now();
+  function leaveMix(event: Event) {
+    if (!mixButton!.contains(event.target as Node)) mixing = false;
   }
 
   function icon(name: string) {
+    if (/discord/i.test(name)) return Discord;
     if (/game|shipping|client|\.exe$/i.test(name)) return Gamepad;
     if (/mic/i.test(name)) return Microphone;
     if (/desktop|system|all/i.test(name)) return Monitor;
@@ -153,29 +151,13 @@
 <div class="flex flex-col gap-1 px-5 pt-2.5 pb-4 select-none">
   <div class="relative flex h-11 items-center gap-2">
     {#if editor.dirty}
-      <button
-        type="button"
-        class="h-9 rounded-[10px] border border-edge px-3.5 text-[13.5px] font-medium transition-colors hover:bg-chip"
-        onclick={() => editor.discard()}
-      >
-        Cancel
-      </button>
-      <button
-        type="button"
-        class="h-9 rounded-[10px] bg-fg px-3.5 text-[13.5px] font-medium text-panel transition-opacity hover:opacity-85"
-        onclick={() => editor.keep()}
-      >
-        Save edits
-      </button>
+      <Button onclick={() => editor.discard()}>Cancel</Button>
+      <Button variant="primary" onclick={() => editor.keep()}>Save edits</Button>
     {:else}
-      <button
-        type="button"
-        class="flex h-9 items-center gap-2 rounded-[10px] border border-edge px-3.5 text-[13.5px] font-medium transition-colors hover:bg-chip"
-        onclick={onopen}
-      >
+      <Button onclick={onopen}>
         <Scissors class="size-4" />
         Open in editor
-      </button>
+      </Button>
     {/if}
 
     <div class="absolute left-1/2 flex -translate-x-1/2 items-center gap-1.5">
@@ -212,7 +194,7 @@
         aria-label="Audio"
         aria-expanded={mixing}
         class="ml-auto grid size-9 place-items-center rounded-lg transition-colors hover:bg-chip {mixing ? 'bg-chip text-fg' : 'text-fg/85'}"
-        onclick={() => (mixing ? closeMix() : openMix())}
+        onclick={toggleMix}
       >
         <Loud class="size-[19px]" />
       </button>
@@ -271,7 +253,7 @@
 {#if mixing}
   <div
     use:portal
-    use:outside={closeMix}
+    use:outside={leaveMix}
     class="fixed z-40 w-[320px] rounded-[14px] border border-edge/70 bg-raised p-4 shadow-2xl shadow-black/50"
     style:right="{mixAt.right}px"
     style:bottom="{mixAt.bottom}px"
@@ -299,15 +281,7 @@
       {#each audio as { track, name } (track)}
         {@const Icon = icon(name)}
         <div class="flex items-center gap-3">
-          {#if /discord/i.test(name)}
-            <svg viewBox="0 0 24 24" class="size-[18px] shrink-0 text-muted" fill="currentColor" aria-hidden="true">
-              <path
-                d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.5C.6 9.1-.3 13.6.2 18.1a19.7 19.7 0 0 0 6 3l1.3-2.1c-.7-.3-1.4-.6-2-1l.5-.4a14 14 0 0 0 12 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.6 19.6 0 0 0 6-3c.5-5.2-.9-9.7-3.5-13.7ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"
-              />
-            </svg>
-          {:else}
-            <Icon class="size-[18px] shrink-0 text-muted" />
-          {/if}
+          <Icon class="size-[18px] shrink-0 text-muted" />
           <div class="min-w-0 flex-1">
             <div class="flex items-baseline text-[13px]">
               <span class="truncate font-medium">{name}</span>

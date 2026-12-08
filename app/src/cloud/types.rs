@@ -24,9 +24,8 @@ pub struct Account {
     plan: Plan,
     used: f64,
     limits: Limits,
-    /// What Kadar Plus allows, for comparing plans. Older servers leave it out.
-    #[serde(default)]
-    plus: Option<Limits>,
+    /// What Kadar Plus allows, for comparing plans.
+    plus: Limits,
 }
 
 #[derive(Clone, Serialize, Deserialize, Type)]

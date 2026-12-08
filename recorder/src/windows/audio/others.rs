@@ -57,10 +57,14 @@ impl Drop for App {
 pub struct Others {
     excluded: Vec<u32>,
     apps: HashMap<u32, App>,
+    /// The quit event, then each app's ready event in the order of `pids`.
+    handles: Vec<HANDLE>,
+    pids: Vec<u32>,
     scanned: Option<Instant>,
-    /// Interleaved stereo samples, the first at frame \`start\`.
+    /// Interleaved stereo samples, the first at frame `start`.
     timeline: VecDeque<f32>,
     start: u64,
+    mixed: Vec<f32>,
     encoder: Encoder,
     track: usize,
     output: Arc<Mutex<Output>>,
@@ -79,9 +83,12 @@ impl Others {
         Self {
             excluded,
             apps: HashMap::new(),
+            handles: Vec::new(),
+            pids: Vec::new(),
             scanned: None,
             timeline: VecDeque::new(),
             start,
+            mixed: Vec::new(),
             encoder,
             track,
             output: output.clone(),
@@ -94,29 +101,49 @@ impl Others {
             if self.scanned.is_none_or(|scanned| scanned.elapsed() >= SCAN) {
                 self.scan();
                 self.scanned = Some(Instant::now());
+                self.watch(quit);
             }
-            let mut handles = vec![quit];
-            let pids: Vec<u32> = self.apps.keys().copied().collect();
-            handles.extend(pids.iter().map(|pid| self.apps[pid].ready));
-            let woken = unsafe { WaitForMultipleObjects(&handles, false, 10) };
+            let woken = unsafe { WaitForMultipleObjects(&self.handles, false, 10) };
             if woken == WAIT_OBJECT_0 {
                 return Ok(());
             }
-            for pid in pids {
+            let mut lost = false;
+            for index in 0..self.pids.len() {
+                let pid = self.pids[index];
                 if let Err(error) = self.read(pid) {
                     eprintln!("Stopped recording the sound of process {pid}: {error:#}");
                     self.apps.remove(&pid);
+                    lost = true;
                 }
+            }
+            if lost {
+                self.watch(quit);
             }
             self.mix()?;
         }
     }
 
+    fn watch(&mut self, quit: HANDLE) {
+        self.pids.clear();
+        self.pids.extend(self.apps.keys());
+        self.handles.clear();
+        self.handles.push(quit);
+        self.handles
+            .extend(self.pids.iter().map(|pid| self.apps[pid].ready));
+    }
+
     /// Opens captures for apps that started playing and drops the ones that
     /// went away.
     fn scan(&mut self) {
+        let playing = match sessions() {
+            Ok(playing) => playing,
+            Err(error) => {
+                eprintln!("Couldn't list the apps playing sound: {error:#}");
+                return;
+            }
+        };
         let processes = processes::running();
-        let wanted = wanted(&processes, &sessions(), &self.excluded);
+        let wanted = wanted(&processes, &playing, &self.excluded);
         self.apps.retain(|pid, _| wanted.contains(pid));
         for pid in wanted {
             if self.apps.len() >= MOST_APPS {
@@ -183,15 +210,16 @@ impl Others {
         if self.timeline.len() < length {
             self.timeline.resize(length, 0.0);
         }
-        let samples: Vec<f32> = self
-            .timeline
-            .drain(..length)
-            .map(|sample| sample.clamp(-1.0, 1.0))
-            .collect();
+        self.mixed.clear();
+        self.mixed.extend(
+            self.timeline
+                .drain(..length)
+                .map(|sample| sample.clamp(-1.0, 1.0)),
+        );
         let captured = duration(self.start);
         self.start = until;
         let (output, track) = (&self.output, self.track);
-        self.encoder.push(&samples, captured, |packet| {
+        self.encoder.push(&self.mixed, captured, |packet| {
             output
                 .lock()
                 .expect("the output is poisoned")
@@ -265,44 +293,38 @@ fn wanted(
 }
 
 /// The processes with sound open on any speaker or headset.
-fn sessions() -> HashSet<u32> {
+fn sessions() -> Result<HashSet<u32>> {
     let mut pids = HashSet::new();
-    let _ = (|| -> Result<()> {
-        let devices: IMMDeviceEnumerator =
-            unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) }?;
-        let endpoints = unsafe { devices.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE) }?;
-        for index in 0..unsafe { endpoints.GetCount() }? {
-            let Ok(device) = (unsafe { endpoints.Item(index) }) else {
-                continue;
-            };
-            let Ok(manager) =
-                (unsafe { device.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None) })
+    let devices: IMMDeviceEnumerator =
+        unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) }?;
+    let endpoints = unsafe { devices.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE) }?;
+    for index in 0..unsafe { endpoints.GetCount() }? {
+        let Ok(device) = (unsafe { endpoints.Item(index) }) else {
+            continue;
+        };
+        let Ok(manager) = (unsafe { device.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None) })
+        else {
+            continue;
+        };
+        let Ok(list) = (unsafe { manager.GetSessionEnumerator() }) else {
+            continue;
+        };
+        for session in 0..unsafe { list.GetCount() }.unwrap_or(0) {
+            let Some(control) = (unsafe { list.GetSession(session) })
+                .ok()
+                .and_then(|control| control.cast::<IAudioSessionControl2>().ok())
             else {
                 continue;
             };
-            let Ok(list) = (unsafe { manager.GetSessionEnumerator() }) else {
+            if unsafe { control.GetState() }.is_ok_and(|state| state == AudioSessionStateExpired) {
                 continue;
-            };
-            for session in 0..unsafe { list.GetCount() }.unwrap_or(0) {
-                let Some(control) = (unsafe { list.GetSession(session) })
-                    .ok()
-                    .and_then(|control| control.cast::<IAudioSessionControl2>().ok())
-                else {
-                    continue;
-                };
-                if unsafe { control.GetState() }
-                    .is_ok_and(|state| state == AudioSessionStateExpired)
-                {
-                    continue;
-                }
-                if let Ok(pid) = unsafe { control.GetProcessId() } {
-                    pids.insert(pid);
-                }
+            }
+            if let Ok(pid) = unsafe { control.GetProcessId() } {
+                pids.insert(pid);
             }
         }
-        Ok(())
-    })();
-    pids
+    }
+    Ok(pids)
 }
 
 fn capture(pid: u32) -> Result<App> {
@@ -359,81 +381,5 @@ mod tests {
         add(&mut timeline, 100, 101, &[0.5, 0.5, 0.5, 0.5]);
         add(&mut timeline, 100, 98, &[1.0, 1.0, 1.0, 1.0, 1.0, 1.0]);
         assert_eq!(timeline, [1.25, 1.25, 0.75, 0.75, 0.5, 0.5]);
-    }
-}
-
-#[cfg(test)]
-mod live {
-    use super::*;
-
-    /// Run by hand with sound playing: \`cargo test -p kadar-recorder live -- --ignored --nocapture\`.
-    #[test]
-    #[ignore]
-    fn hears_apps_playing() {
-        let _ = unsafe {
-            windows::Win32::System::Com::CoInitializeEx(
-                None,
-                windows::Win32::System::Com::COINIT_MULTITHREADED,
-            )
-        };
-        let processes = processes::running();
-        let playing = sessions();
-        let discord = processes::discord();
-        let excluded: Vec<u32> = [Some(std::process::id()), discord]
-            .into_iter()
-            .flatten()
-            .collect();
-        let wanted = wanted(&processes, &playing, &excluded);
-        let name = |pid: &u32| {
-            processes
-                .get(pid)
-                .map_or("?", |(name, _)| name.as_str())
-                .to_string()
-        };
-        println!(
-            "playing: {:?}",
-            playing
-                .iter()
-                .map(|pid| (pid, name(pid)))
-                .collect::<Vec<_>>()
-        );
-        println!(
-            "discord: {discord:?}, capturing: {:?}",
-            wanted
-                .iter()
-                .map(|pid| (pid, name(pid)))
-                .collect::<Vec<_>>()
-        );
-        let mut apps: Vec<(u32, App)> = wanted
-            .iter()
-            .filter_map(|&pid| capture(pid).ok().map(|app| (pid, app)))
-            .collect();
-        let started = Instant::now();
-        let mut heard: HashMap<u32, (usize, f32)> = HashMap::new();
-        while started.elapsed() < Duration::from_secs(3) {
-            std::thread::sleep(Duration::from_millis(10));
-            for (pid, app) in &mut apps {
-                while unsafe { app.capture.GetNextPacketSize() }.unwrap_or(0) > 0 {
-                    let (mut data, mut frames, mut flags) = (std::ptr::null_mut(), 0, 0);
-                    unsafe {
-                        app.capture
-                            .GetBuffer(&mut data, &mut frames, &mut flags, None, None)
-                    }
-                    .unwrap();
-                    let entry = heard.entry(*pid).or_default();
-                    entry.0 += frames as usize;
-                    if flags & AUDCLNT_BUFFERFLAGS_SILENT.0 as u32 == 0 {
-                        let samples = unsafe { super::super::samples(data, frames as usize * 2) };
-                        entry.1 = samples
-                            .iter()
-                            .fold(entry.1, |peak, sample| peak.max(sample.abs()));
-                    }
-                    unsafe { app.capture.ReleaseBuffer(frames) }.unwrap();
-                }
-            }
-        }
-        for (pid, (frames, peak)) in heard {
-            println!("{pid} {}: {frames} frames, peak {peak:.3}", name(&pid));
-        }
     }
 }

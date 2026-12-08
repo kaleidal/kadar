@@ -4,22 +4,14 @@ import { sharing } from "../player/sharing.svelte";
 import { clipper } from "../recording/clipper.svelte";
 import { library } from "./library.svelte";
 
-/** How recent a clip that shows up has to be to count as just saved, not imported. */
 const FRESH = 10 * 60_000;
 const DATED = /^\d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}( \(\d+\))?$/;
 
-/** A clip with a name of its own, not the date Kadar gave it. */
-export function named(clip: Clip) {
+function named(clip: Clip) {
   return !DATED.test(clip.name);
 }
 
-/**
- * Uploads clips on their own, as the backup setting asks: every clip once
- * it's saved, or each clip once it gets a name. Only clips saved or named
- * while Kadar runs go up, so turning it on doesn't send the whole library.
- */
 class Backups {
-  /** What each clip looked like last time, by something renaming keeps. */
   private seen = new Map<string, { name: string; recording: boolean }>();
   private ready = false;
   private queue: Clip[] = [];
@@ -57,7 +49,6 @@ class Backups {
     this.sending = true;
     while (this.queue.length > 0) {
       const waiting = this.queue.shift()!;
-      // Renaming moves the file, so upload the clip as it is now.
       const clip = library.clips.find((other) => other.recordedAt === waiting.recordedAt && other.size === waiting.size) ?? waiting;
       if (clip.upload || clip.recording) continue;
       await sharing.share(clip, savedMix(clip), { quiet: true });

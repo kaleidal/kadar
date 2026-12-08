@@ -13,7 +13,9 @@
     const byPeriod = new Map<string, Clip[]>();
     for (const clip of clips) {
       const label = period(clip.recordedAt);
-      byPeriod.set(label, [...(byPeriod.get(label) ?? []), clip]);
+      const group = byPeriod.get(label);
+      if (group) group.push(clip);
+      else byPeriod.set(label, [clip]);
     }
     return [...byPeriod];
   });
@@ -24,7 +26,7 @@
     if (navigation.clip || !selection.active) return;
     if (event.key === "Escape") selection.clear();
     else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
-      if ((event.target as HTMLElement).closest?.("input, [contenteditable]")) return;
+      if ((event.target as HTMLElement).closest("input, [contenteditable]")) return;
       for (const clip of clips) selection.paths.add(clip.path);
     } else return;
     event.preventDefault();
@@ -35,7 +37,6 @@
 
 <div class="flex flex-col gap-8">
   {#each groups as [label, group] (label)}
-    <!-- Dated for the timeline down the side, which finds the sections by these. -->
     <section data-at={group[0].recordedAt} data-label={label}>
       <h3 class="mb-3.5 text-[19px] font-semibold tracking-[-0.01em]">{label}</h3>
       <div class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
