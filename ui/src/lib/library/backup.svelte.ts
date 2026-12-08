@@ -5,13 +5,13 @@ import { savedMix } from "../player/edit.svelte";
 import { liveUpload, sharing } from "../player/sharing.svelte";
 import { clipper } from "../recording/clipper.svelte";
 import { library } from "./library.svelte";
+import { untitled } from "./names";
 
 const FRESH = 10 * 60_000;
-const DATED = /^\d{4}-\d{2}-\d{2} \d{2}-\d{2}-\d{2}( \(\d+\))?$/;
 const LAST = "kadar.lastBackup";
 
 function wanted(clip: Clip, mode: Backup) {
-  return mode === "every" || (mode === "named" && !DATED.test(clip.name));
+  return mode === "every" || (mode === "named" && !untitled(clip));
 }
 
 class Backups {

@@ -4,6 +4,7 @@
   import { clock, day } from "../../lib/format";
   import { backups } from "../../lib/library/backup.svelte";
   import { library } from "../../lib/library/library.svelte";
+  import { title } from "../../lib/library/names";
   import { liveUpload } from "../../lib/player/sharing.svelte";
   import { clipper } from "../../lib/recording/clipper.svelte";
   import CloudUsage from "../account/CloudUsage.svelte";
@@ -51,7 +52,7 @@
           <div class="mt-2.5 h-1.5 overflow-hidden rounded-full bg-chip">
             <div class="h-full rounded-full bg-accent transition-[width] duration-200" style:width="{overall * 100}%"></div>
           </div>
-          <p class="mt-2.5 truncate text-[12.5px] text-muted">{backups.current?.name}</p>
+          <p class="mt-2.5 truncate text-[12.5px] text-muted">{backups.current && title(backups.current)}</p>
         {:else}
           <dl class="grid grid-cols-2 gap-4">
             <div>

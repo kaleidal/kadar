@@ -6,6 +6,7 @@
   import type { Clip } from "../../bindings";
   import { clock, day, duration, size } from "../../lib/format";
   import { library } from "../../lib/library/library.svelte";
+  import { untitled } from "../../lib/library/names";
   import { navigation } from "../../lib/navigation.svelte";
   import { audioLanes } from "../../lib/player/edit.svelte";
   import { expiresIn, liveUpload, sharing } from "../../lib/player/sharing.svelte";
@@ -15,15 +16,17 @@
   let draft = $state("");
   let focused = $state(false);
 
+  const shown = $derived(untitled(clip) ? "" : clip.name);
+
   $effect(() => {
-    if (!focused) draft = clip.name;
+    if (!focused) draft = shown;
   });
 
   function commit() {
     focused = false;
     const next = draft.trim();
     if (next && next !== clip.name) library.rename(clip, next);
-    else draft = clip.name;
+    else draft = shown;
   }
 
   const lanes = $derived(audioLanes(clip).length);
@@ -45,7 +48,7 @@
     <input
       bind:value={draft}
       aria-label="Title"
-      placeholder="Untitled clip"
+      placeholder="Untitled"
       spellcheck="false"
       class="h-11 min-w-0 flex-1 rounded-[10px] border border-edge/70 bg-panel px-3.5 text-[14.5px] font-medium transition-colors outline-none select-text focus:border-fg/35"
       onfocus={() => (focused = true)}
@@ -54,7 +57,7 @@
         event.stopPropagation();
         if (event.key === "Enter") event.currentTarget.blur();
         if (event.key === "Escape") {
-          draft = clip.name;
+          draft = shown;
           event.currentTarget.blur();
         }
       }}

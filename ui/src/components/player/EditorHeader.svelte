@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { title, untitled } from "../../lib/library/names";
   import type { Clip } from "../../bindings";
   import { navigation } from "../../lib/navigation.svelte";
   import type { Editor } from "../../lib/player/edit.svelte";
@@ -16,7 +17,7 @@
       Back
     </Button>
   </div>
-  <span class="min-w-0 truncate text-[15px] font-semibold">{clip.name}</span>
+  <span class="min-w-0 truncate text-[15px] font-semibold {untitled(clip) ? 'text-muted' : ''}">{title(clip)}</span>
   <div class="no-drag ml-auto flex items-center gap-2 pr-2">
     <ExportButton {clip} mix={editor.mix} />
     <Button variant="primary" disabled={!editor.dirty} onclick={() => editor.keep()}>

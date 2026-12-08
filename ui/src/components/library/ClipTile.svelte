@@ -12,6 +12,7 @@
   import { duration, when } from "../../lib/format";
   import { navigation } from "../../lib/navigation.svelte";
   import { cloud } from "../../lib/cloud.svelte";
+  import { title, untitled } from "../../lib/library/names";
   import { selection } from "../../lib/library/selection.svelte";
   import { liveUpload, sharing } from "../../lib/player/sharing.svelte";
   import Mark from "../chrome/Mark.svelte";
@@ -74,10 +75,13 @@
       </span>
     </div>
     <div class="px-3.5 pt-3 pb-2.5">
-      <p class="truncate text-[15px] font-semibold">{clip.name}</p>
+      <p class="truncate text-[15px] font-semibold {untitled(clip) ? 'text-muted' : ''}">{title(clip)}</p>
       <p class="mt-1 flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted">
         {#if clip.game?.cover}
-          <img src={fileUrl(clip.game.cover)} alt={clip.game.name} title={clip.game.name} class="size-4 shrink-0 rounded-[4px] object-cover" draggable="false" />
+          <img src={fileUrl(clip.game.cover)} alt="" class="size-4 shrink-0 rounded-[4px] object-cover" draggable="false" />
+        {/if}
+        {#if clip.game}
+          <span class="min-w-0 truncate text-fg/80">{clip.game.name}</span>
           <span aria-hidden="true">•</span>
         {/if}
         <span class="min-w-0 truncate">{when(clip.recordedAt)}</span>
