@@ -14,5 +14,9 @@ file = "screenshots/library.png"
 caption = "Press F8 in any game to save the last minute"
 
 [[screenshots]]
+file = "screenshots/editor.png"
+caption = "Cut clips on a timeline with every audio track"
+
+[[screenshots]]
 file = "screenshots/settings.png"
 caption = "Choose clip length, frame rate and quality"

@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { Document, Header, STORE } from "../layout";
 import { Download } from "../icons";
 import { Hero } from "./hero";
@@ -17,6 +18,10 @@ export function Landing() {
           <meta name="description" content={SUMMARY} />
           <meta property="og:title" content="Kadar" />
           <meta property="og:description" content={SUMMARY} />
+          <meta property="og:image" content={`${env.BETTER_AUTH_URL}/og.png`} />
+          <meta property="og:image:width" content="2400" />
+          <meta property="og:image:height" content="1260" />
+          <meta name="twitter:card" content="summary_large_image" />
           <style dangerouslySetInnerHTML={{ __html: landing }} />
         </>
       }
