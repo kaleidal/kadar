@@ -1,4 +1,4 @@
-use std::{ffi::c_void, os::fd::RawFd};
+use std::{ffi::c_void, os::fd::RawFd, path::Path};
 
 use anyhow::{Context, Result, bail};
 use glow::HasContext;
@@ -56,8 +56,8 @@ pub struct Egl {
 }
 
 impl Egl {
-    pub fn open() -> Result<Self> {
-        let gbm = Gbm::open()?;
+    pub fn open(node: &Path) -> Result<Self> {
+        let gbm = Gbm::open(node)?;
         let instance = unsafe { Instance::load_required() }.context("couldn't load EGL")?;
         let display = unsafe {
             instance.get_platform_display(PLATFORM_GBM, gbm.device, &[egl::ATTRIB_NONE])

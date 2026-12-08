@@ -28,7 +28,7 @@ impl Blit {
     pub fn new(gl: &glow::Context, width: u32, height: u32) -> Result<Self> {
         let (width, height) = (width as i32, height as i32);
         unsafe {
-            let program = program(gl)?;
+            let program = program(gl, FRAGMENT)?;
             let target = gl.create_texture().map_err(anyhow::Error::msg)?;
             gl.bind_texture(glow::TEXTURE_2D, Some(target));
             let levels = width.max(height).ilog2() as i32 + 1;
@@ -88,12 +88,13 @@ impl Blit {
     }
 }
 
-unsafe fn program(gl: &glow::Context) -> Result<glow::Program> {
+/// Links a fragment shader with a vertex shader that covers the whole target.
+pub unsafe fn program(gl: &glow::Context, fragment: &str) -> Result<glow::Program> {
     unsafe {
         let program = gl.create_program().map_err(anyhow::Error::msg)?;
         let shaders = [
             (glow::VERTEX_SHADER, VERTEX),
-            (glow::FRAGMENT_SHADER, FRAGMENT),
+            (glow::FRAGMENT_SHADER, fragment),
         ]
         .map(|(kind, source)| {
             let shader = gl.create_shader(kind).expect("OpenGL can create shaders");

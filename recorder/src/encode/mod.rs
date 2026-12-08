@@ -2,6 +2,8 @@
 pub mod mediafoundation;
 pub mod nvenc;
 pub mod opus;
+#[cfg(target_os = "linux")]
+pub mod vaapi;
 
 use std::{sync::Arc, time::Duration};
 

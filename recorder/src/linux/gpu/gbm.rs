@@ -5,9 +5,10 @@ use std::{
         fd::{AsRawFd, FromRawFd, OwnedFd},
         unix::fs::MetadataExt,
     },
+    path::{Path, PathBuf},
 };
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 use libloading::Library;
 
 const NVIDIA: &str = "0x10de";
@@ -54,11 +55,8 @@ pub struct Bo {
 }
 
 impl Gbm {
-    pub fn open() -> Result<Self> {
-        let node = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .open(render_node()?)?;
+    pub fn open(node: &Path) -> Result<Self> {
+        let node = OpenOptions::new().read(true).write(true).open(node)?;
         let library = unsafe { Library::new("libgbm.so.1") }?;
         let functions = Functions::load(&library)?;
         let device = unsafe { (functions.gbm_create_device)(node.as_raw_fd()) };
@@ -116,7 +114,9 @@ impl Drop for Gbm {
     }
 }
 
-fn render_node() -> Result<String> {
+/// The GPU render nodes, NVIDIA's first so NVENC is preferred.
+pub fn render_nodes() -> Result<Vec<PathBuf>> {
+    let mut nodes = Vec::new();
     for entry in std::fs::read_dir("/sys/class/drm")? {
         let name = entry?
             .file_name()
@@ -126,9 +126,14 @@ fn render_node() -> Result<String> {
             continue;
         }
         let vendor = std::fs::read_to_string(format!("/sys/class/drm/{name}/device/vendor"))?;
-        if vendor.trim() == NVIDIA {
-            return Ok(format!("/dev/dri/{name}"));
-        }
+        nodes.push((
+            vendor.trim() != NVIDIA,
+            PathBuf::from(format!("/dev/dri/{name}")),
+        ));
     }
-    None.context("there's no NVIDIA GPU")
+    if nodes.is_empty() {
+        bail!("there's no GPU");
+    }
+    nodes.sort();
+    Ok(nodes.into_iter().map(|(_, node)| node).collect())
 }

@@ -1,7 +1,7 @@
 mod atom;
 mod fragmented;
-mod h264;
-mod hevc;
+pub(crate) mod h264;
+pub(crate) mod hevc;
 pub(crate) mod nal;
 mod opus;
 mod progressive;

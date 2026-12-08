@@ -1,22 +1,21 @@
 use std::{
-    collections::HashMap,
+    collections::{HashMap, hash_map::Entry},
     os::fd::RawFd,
     sync::{Arc, Mutex},
     time::Instant,
 };
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 
-use super::gpu::{self, Blit, Buffer, Cuda, Dmabuf, Egl, Gbm, Image, Texture};
+use super::{
+    backend::Backend,
+    gpu::{self, Blit, Dmabuf, Egl, Gbm, Image},
+};
 use crate::{
-    encode::{
-        Quality,
-        nvenc::{self, Device, Encoder, SLOTS, Surface},
-    },
+    encode::Quality,
     output::{Output, Thumbnail},
 };
 
-const BYTES_PER_PIXEL: usize = 4;
 const THUMBNAIL_WIDTH: i32 = 640;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -35,22 +34,19 @@ pub struct Plane {
 
 struct Target {
     format: Format,
-    size: (u32, u32),
     blit: Blit,
-    texture: Texture,
-    buffers: Vec<Buffer>,
-    encoder: Encoder,
 }
 
 pub struct Pipeline {
     egl: Egl,
-    cuda: Cuda,
+    backend: Backend,
     framerate: u32,
     minimum: (u32, u32),
     output: Arc<Mutex<Output>>,
     quality: Quality,
     target: Option<Target>,
     images: HashMap<usize, Image>,
+    last: Option<usize>,
     epoch: Instant,
 }
 
@@ -61,18 +57,17 @@ impl Pipeline {
         quality: Quality,
         epoch: Instant,
     ) -> Result<Self> {
-        let egl = Egl::open()?;
-        let cuda = Cuda::for_current_gl_context()?;
-        let minimum = nvenc::minimum_size(Device::cuda(cuda.context))?;
+        let (egl, backend, minimum) = open()?;
         Ok(Self {
             egl,
-            cuda,
+            backend,
             framerate,
             minimum,
             output,
             quality,
             target: None,
             images: HashMap::new(),
+            last: None,
             epoch,
         })
     }
@@ -99,22 +94,10 @@ impl Pipeline {
             return Ok(());
         }
         let blit = Blit::new(&self.egl.gl, size.0, size.1)?;
-        let texture = self.cuda.register(blit.target)?;
-        let row = size.0 as usize * BYTES_PER_PIXEL;
-        let buffers = (0..SLOTS)
-            .map(|_| self.cuda.allocate(row, size.1 as usize))
-            .collect::<Result<Vec<_>>>()?;
-        let surfaces: Vec<_> = buffers
-            .iter()
-            .map(|buffer| Surface {
-                pointer: buffer.pointer,
-                pitch: buffer.pitch as u32,
-            })
-            .collect();
         let output = self.output.clone();
-        let encoder = Encoder::new(
-            Device::cuda(self.cuda.context),
-            &surfaces,
+        let settings = self.backend.start(
+            &self.egl,
+            &blit,
             size,
             self.framerate,
             self.quality,
@@ -128,15 +111,8 @@ impl Pipeline {
         self.output
             .lock()
             .expect("the output is poisoned")
-            .restart(encoder.settings());
-        self.target = Some(Target {
-            format,
-            size,
-            blit,
-            texture,
-            buffers,
-            encoder,
-        });
+            .restart(settings);
+        self.target = Some(Target { format, blit });
         Ok(())
     }
 
@@ -144,57 +120,60 @@ impl Pipeline {
         if let Some(image) = self.images.remove(&buffer) {
             self.egl.release(image);
         }
+        if self.last == Some(buffer) {
+            self.last = None;
+        }
     }
 
     pub fn frame(&mut self, buffer: usize, plane: Plane) -> Result<()> {
-        let Some(target) = self.target.as_mut() else {
+        let Some(target) = self.target.as_ref() else {
             return Ok(());
         };
-        let Some(slot) = target.encoder.acquire()? else {
+        let Some(slot) = self.backend.acquire()? else {
             return Ok(());
         };
         let image = match self.images.entry(buffer) {
-            std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
-            std::collections::hash_map::Entry::Vacant(entry) => {
-                entry.insert(self.egl.import(&Dmabuf {
-                    fd: plane.fd,
-                    offset: plane.offset,
-                    stride: plane.stride,
-                    width: target.format.width,
-                    height: target.format.height,
-                    fourcc: target.format.fourcc,
-                    modifier: target.format.modifier,
-                })?)
-            }
+            Entry::Occupied(entry) => entry.into_mut(),
+            Entry::Vacant(entry) => entry.insert(self.egl.import(&Dmabuf {
+                fd: plane.fd,
+                offset: plane.offset,
+                stride: plane.stride,
+                width: target.format.width,
+                height: target.format.height,
+                fourcc: target.format.fourcc,
+                modifier: target.format.modifier,
+            })?),
         };
-        target.blit.draw(&self.egl.gl, image.texture);
-        let row = target.size.0 as usize * BYTES_PER_PIXEL;
-        self.cuda.copy(
-            &mut target.texture,
-            &target.buffers[slot],
-            row,
-            target.size.1 as usize,
-        )?;
-        target.encoder.encode(slot, self.epoch.elapsed())
+        self.last = Some(buffer);
+        self.backend.encode(
+            &self.egl,
+            &target.blit,
+            image.texture,
+            slot,
+            self.epoch.elapsed(),
+        )
     }
 
     pub fn thumbnail(&self) -> Result<Option<Thumbnail>> {
-        self.target
-            .as_ref()
-            .map(|target| gpu::thumbnail(&self.egl.gl, &target.blit, THUMBNAIL_WIDTH))
-            .transpose()
+        let Some(target) = &self.target else {
+            return Ok(None);
+        };
+        if !self.backend.blits() {
+            let Some(image) = self.last.and_then(|buffer| self.images.get(&buffer)) else {
+                return Ok(None);
+            };
+            target.blit.draw(&self.egl.gl, image.texture);
+        }
+        gpu::thumbnail(&self.egl.gl, &target.blit, THUMBNAIL_WIDTH).map(Some)
     }
 
     fn reset(&mut self) {
         for (_, image) in self.images.drain() {
             self.egl.release(image);
         }
+        self.last = None;
+        self.backend.stop(&self.egl);
         if let Some(target) = self.target.take() {
-            drop(target.encoder);
-            for buffer in target.buffers {
-                self.cuda.free(buffer);
-            }
-            self.cuda.unregister(target.texture);
             target.blit.destroy(&self.egl.gl);
         }
     }
@@ -203,5 +182,21 @@ impl Pipeline {
 impl Drop for Pipeline {
     fn drop(&mut self) {
         self.reset();
+        self.backend.destroy(&self.egl);
     }
+}
+
+fn open() -> Result<(Egl, Backend, (u32, u32))> {
+    let mut failures = Vec::new();
+    for node in gpu::render_nodes()? {
+        let opened = Egl::open(&node).and_then(|egl| {
+            let (backend, minimum) = Backend::open(&egl, &node)?;
+            Ok((egl, backend, minimum))
+        });
+        match opened {
+            Ok(opened) => return Ok(opened),
+            Err(error) => failures.push(format!("{}: {error:#}", node.display())),
+        }
+    }
+    bail!("no GPU can record ({})", failures.join("; "))
 }
