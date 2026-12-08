@@ -1,6 +1,7 @@
 <script lang="ts">
   import { clipboard, fileUrl } from "@lantharos/sabine";
   import Check from "~icons/solar/check-circle-bold";
+  import Cloud from "~icons/solar/cloud-bold";
   import CloudCheck from "~icons/solar/cloud-check-bold";
   import CloudUpload from "~icons/solar/cloud-upload-linear";
   import Copy from "~icons/solar/copy-linear";
@@ -25,7 +26,7 @@
   const thumbnail = $derived(clip.thumbnail ?? made);
 
   $effect(() => {
-    if (clip.thumbnail || clip.recording || made) return;
+    if (clip.thumbnail || clip.recording || clip.cloud || made) return;
     commands.libraryThumbnail({ path: clip.path }).then((path) => (made = path), () => {});
   });
   const selected = $derived(selection.has(clip));
@@ -66,7 +67,7 @@
     <div
       class="relative aspect-video overflow-hidden bg-panel"
       role="presentation"
-      onpointermove={clip.recording ? undefined : scrub}
+      onpointermove={clip.recording || clip.cloud ? undefined : scrub}
       onpointerleave={() => (scrubbing = null)}
     >
       {#if thumbnail}
@@ -99,10 +100,12 @@
         {/if}
         <span class="min-w-0 truncate">{when(clip.recordedAt)}</span>
         {#if clip.edit}<Scissors class="size-3.5 shrink-0" aria-label="Edited" />{/if}
+        {#if clip.cloud}<Cloud class="ml-auto size-4 shrink-0" aria-label="Only in the cloud" />{/if}
       </p>
     </div>
   </button>
 
+  {#if !clip.cloud}
   <button
     type="button"
     aria-label={selected ? "Deselect" : "Select"}
@@ -114,6 +117,7 @@
   >
     <svg viewBox="0 0 12 12" class="size-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2l2.3 2.3 4.7-4.9" /></svg>
   </button>
+  {/if}
 
   {#if cloud.account || upload}
   <button

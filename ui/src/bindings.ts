@@ -14,21 +14,24 @@ export const commands = {
 	clipperState: (options?: CallOptions) => invoke<ClipperState>("clipper.state", {}, options),
 	clipperStopRecording: (options?: CallOptions) => invoke<ClipperState>("clipper.stopRecording", {}, options),
 	cloudAccount: (options?: CallOptions) => invoke<Account | null>("cloud.account", {}, options),
+	cloudClips: (options?: CallOptions) => invoke<Clip[]>("cloud.clips", {}, options),
 	cloudDiscord: (options?: CallOptions) => invoke<Link>("cloud.discord", {}, options),
+	cloudKeep: (params: {
+		id: string,
+	}, options?: CallOptions) => invoke<Clip>("cloud.keep", params, options),
 	cloudRemove: (params: {
 		id: string,
 	}, options?: CallOptions) => invoke<null>("cloud.remove", params, options),
 	cloudRename: (params: {
 		id: string,
 		title: string,
-	}, options?: CallOptions) => invoke<Share>("cloud.rename", params, options),
+	}, options?: CallOptions) => invoke<Clip>("cloud.rename", params, options),
 	cloudShare: (params: {
 		path: string,
 		clip?: string | null,
 		/**  How many days the link lasts. Left out, it lasts as long as the plan allows. */
 		days?: number | null,
 	}, options?: CallOptions) => invoke<Share>("cloud.share", params, options),
-	cloudShares: (options?: CallOptions) => invoke<Share[]>("cloud.shares", {}, options),
 	cloudSignIn: (params: {
 		email: string,
 		password: string,
@@ -149,6 +152,8 @@ export type Clip = {
 	recording: boolean,
 	marks: number[],
 	upload: Upload | null,
+	/**  Kept in the cloud but not on this PC; its path is the video's address. */
+	cloud: boolean,
 };
 
 export type ClipperState = {
@@ -311,9 +316,12 @@ export type Settings = {
 export type Share = {
 	id: string,
 	url: string,
+	video: string,
 	thumbnail: string,
 	title: string,
 	game: string | null,
+	gameId: string | null,
+	recordedAt: number,
 	size: number,
 	duration: number,
 	width: number,

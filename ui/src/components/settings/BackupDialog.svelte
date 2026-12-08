@@ -20,7 +20,7 @@
 
   const account = $derived(cloud.account);
   const running = $derived(backups.current !== null);
-  const online = $derived(library.clips.filter((clip) => liveUpload(clip)).length);
+  const online = $derived(library.local.filter((clip) => liveUpload(clip)).length);
   const missing = $derived(backups.missing.length);
   const overall = $derived(backups.total > 0 ? (backups.done + backups.progress) / backups.total : 0);
 

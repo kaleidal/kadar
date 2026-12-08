@@ -2,6 +2,7 @@ pub mod export;
 pub mod medal;
 pub mod preview;
 mod probe;
+pub mod remote;
 mod sidecar;
 mod storage;
 
@@ -63,6 +64,8 @@ pub struct Clip {
     recording: bool,
     marks: Vec<f64>,
     upload: Option<Upload>,
+    /// Kept in the cloud but not on this PC; its path is the video's address.
+    cloud: bool,
 }
 
 #[derive(Serialize, Type)]
@@ -264,7 +267,8 @@ pub fn uploaded(path: &Path, upload: Upload) -> Result<(), BridgeError> {
 
 pub struct Source {
     pub name: String,
-    pub game: Option<String>,
+    pub game: Option<Game>,
+    pub recorded_at: f64,
     pub thumbnail: Option<PathBuf>,
 }
 
@@ -274,7 +278,8 @@ pub fn source(path: &Path) -> Source {
             .file_stem()
             .map(|stem| stem.to_string_lossy().into_owned())
             .unwrap_or_default(),
-        game: sidecar::notes(path).game.map(|game| game.name),
+        game: sidecar::notes(path).game,
+        recorded_at: fs::metadata(path).map_or(0.0, |metadata| modified(&metadata)),
         thumbnail: sidecar::thumbnail(path),
     }
 }
@@ -303,7 +308,19 @@ pub fn info(path: &Path) -> Result<Clip, BridgeError> {
         recording: notes.recording,
         marks: notes.marks,
         upload: notes.upload,
+        cloud: false,
     })
+}
+
+/// A path in `folder` for a clip called `name` that no other clip has.
+fn unique(folder: &Path, name: &str) -> PathBuf {
+    let mut path = folder.join(format!("{name}.{EXTENSION}"));
+    let mut count = 2;
+    while path.exists() {
+        path = folder.join(format!("{name} ({count}).{EXTENSION}"));
+        count += 1;
+    }
+    path
 }
 
 fn modified(metadata: &fs::Metadata) -> f64 {

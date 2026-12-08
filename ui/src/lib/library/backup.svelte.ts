@@ -17,7 +17,7 @@ function wanted(clip: Clip, mode: Backup) {
 class Backups {
   readonly allowed = $derived(cloud.account?.limits.backup ?? false);
   readonly mode = $derived<Backup>(this.allowed ? (clipper.settings?.backup ?? "off") : "off");
-  readonly covered = $derived(library.clips.filter((clip) => !clip.recording && wanted(clip, this.mode)));
+  readonly covered = $derived(library.local.filter((clip) => !clip.recording && wanted(clip, this.mode)));
   readonly missing = $derived(this.covered.filter((clip) => !liveUpload(clip)));
 
   queue = $state<Clip[]>([]);
@@ -35,7 +35,7 @@ class Backups {
 
   watch() {
     $effect.root(() => {
-      $effect(() => this.check(library.clips, this.mode));
+      $effect(() => this.check(library.local, this.mode));
     });
   }
 
@@ -74,7 +74,7 @@ class Backups {
     if (this.current) return;
     while (this.queue.length > 0) {
       const waiting = this.queue.shift()!;
-      const clip = library.clips.find((other) => other.recordedAt === waiting.recordedAt && other.size === waiting.size) ?? waiting;
+      const clip = library.local.find((other) => other.recordedAt === waiting.recordedAt && other.size === waiting.size) ?? waiting;
       this.current = clip;
       if (!liveUpload(clip) && !clip.recording && (await sharing.share(clip, savedMix(clip), { quiet: true }))) {
         this.last = Date.now();

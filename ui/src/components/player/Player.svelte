@@ -27,7 +27,7 @@
 
   const opened = untrack(() => clip);
   const editor = new Editor(opened, opened.duration);
-  const preview = new Preview(opened);
+  const preview = opened.cloud ? null : new Preview(opened);
   const transport = new Transport(editor);
 
   let stage = $state<HTMLElement>();
@@ -57,7 +57,7 @@
   onMount(() => {
     let closed = false;
 
-    NativeVideo.create(fileUrl(clip.path), { element: stage, cutout: root, autoplay: true })
+    NativeVideo.create(clip.cloud ? clip.path : fileUrl(clip.path), { element: stage, cutout: root, autoplay: true })
       .then((native) => {
         if (closed) return native.destroy();
         transport.attach(native);
@@ -216,7 +216,7 @@
       ? 'grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] bg-black'
       : 'grid-cols-[minmax(0,1fr)_360px] grid-rows-[minmax(0,1fr)_auto] bg-black/60 backdrop-blur-2xl'}"
 >
-  {#if editing}
+  {#if editing && preview}
     <EditorHeader {clip} {editor} />
   {/if}
 
@@ -253,7 +253,7 @@
     </div>
   </div>
 
-  {#if editing}
+  {#if editing && preview}
     <div class="col-start-1 row-start-3 m-4 mt-3 flex flex-col gap-3 rounded-[14px] bg-panel px-4 pt-4 pb-3" in:fade={{ duration: 150 }}>
       <Toolbar {editor} {time} {playing} bind:zoom {limit} ontoggle={toggle} />
       <Timeline {editor} {preview} {audio} marks={clip.marks} {time} {playing} bind:zoom bind:limit onseek={seek} />
@@ -277,6 +277,7 @@
       />
     {/if}
     {#if !fullscreen}
+      {#if preview}
       <div class="col-start-1 row-start-2 border-t border-edge/60 bg-sunken">
         <QuickEdit
           {editor}
@@ -289,13 +290,14 @@
           onopen={() => (navigation.editing = true)}
         />
       </div>
+      {/if}
       <div class="col-start-2 row-start-1 min-h-0 border-l border-edge/60 bg-sunken">
         <Details {clip} length={editor.length} />
       </div>
-      <div class="col-start-2 row-start-2 flex items-end gap-2 border-t border-l border-edge/60 bg-sunken px-4 pb-4">
-        <DeleteButton ondelete={() => library.remove(clip)} />
+      <div class="col-start-2 row-start-2 flex items-end gap-2 border-t border-l border-edge/60 bg-sunken px-4 pb-4 {preview ? '' : 'pt-4'}">
+        <DeleteButton ondelete={() => library.remove(clip)} action={clip.cloud ? "Delete from cloud" : "Move to trash"} />
         <div class="ml-auto flex items-center gap-2">
-          <ExportButton {clip} mix={editor.mix} />
+          {#if !clip.cloud}<ExportButton {clip} mix={editor.mix} />{/if}
           {#if cloud.account || clip.upload}<ShareButton {clip} mix={editor.mix} />{/if}
         </div>
       </div>

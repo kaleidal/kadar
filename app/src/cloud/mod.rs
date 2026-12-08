@@ -14,7 +14,7 @@ use sabine::{BridgeEvent, BridgeEventEmitter, prelude::*};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use crate::library;
+use crate::{games::Game, library, settings};
 use api::Failure;
 use types::{Account, DiscordSignIn, NewShare, Share, UploadProgress};
 
@@ -65,6 +65,11 @@ pub struct ShareClip {
 pub struct Rename {
     id: String,
     title: String,
+}
+
+#[derive(Deserialize, Type)]
+pub struct Keep {
+    id: String,
 }
 
 #[derive(Deserialize, Type)]
@@ -160,14 +165,117 @@ pub async fn upgrade(_: Request) -> Result<Link, BridgeError> {
     Ok(Link { url })
 }
 
-pub async fn shares(_: Request) -> Result<Vec<Share>, BridgeError> {
-    let token = session::required().await?;
-    Ok(blocking(move || api::shares(&token)).await?)
+/// Every clip kept in the cloud, as the library lists them. The library leaves
+/// out the ones it already has on this PC.
+pub async fn clips(_: Request) -> Result<Vec<library::Clip>, BridgeError> {
+    let Some(token) = session::token().await? else {
+        return Ok(Vec::new());
+    };
+    let shares = blocking(move || api::shares(&token)).await?;
+    tokio::task::spawn_blocking(move || {
+        forget_thumbnails(&shares);
+        std::thread::scope(|scope| {
+            let remotes: Vec<_> = shares
+                .iter()
+                .map(|share| scope.spawn(|| remote(share).clip()))
+                .collect();
+            remotes
+                .into_iter()
+                .map(|remote| remote.join().expect("thumbnails don't panic"))
+                .collect()
+        })
+    })
+    .await
+    .map_err(|_| BridgeError::new("Couldn't list your cloud clips"))
 }
 
-pub async fn rename(request: Rename) -> Result<Share, BridgeError> {
+/// Downloads a cloud clip into the library.
+pub async fn keep(request: Keep) -> Result<library::Clip, BridgeError> {
     let token = session::required().await?;
-    Ok(blocking(move || api::rename(&token, &request.id, request.title.trim())).await?)
+    tokio::task::spawn_blocking(move || {
+        let share = api::shares(&token)?
+            .into_iter()
+            .find(|share| share.id == request.id)
+            .ok_or_else(|| BridgeError::new("That clip isn't in the cloud anymore"))?;
+        library::remote::keep(&remote(&share), |file| {
+            Ok(api::download(&share.video, file)?)
+        })
+    })
+    .await
+    .expect("downloads don't panic")
+}
+
+fn remote(share: &Share) -> library::remote::Remote {
+    library::remote::Remote {
+        upload: share.upload(),
+        video: share.video.clone(),
+        thumbnail: thumbnail(share),
+        title: share.title.clone(),
+        game: share.game.as_ref().map(|name| Game {
+            id: share
+                .game_id
+                .clone()
+                .unwrap_or_else(|| format!("named:{}", name.to_lowercase())),
+            name: name.clone(),
+        }),
+        recorded_at: share.recorded_at,
+        duration: share.duration,
+        width: share.width,
+        height: share.height,
+        size: share.size,
+    }
+}
+
+fn thumbnails() -> PathBuf {
+    settings::data_folder().join("cloud")
+}
+
+/// The share's thumbnail, downloaded the first time it's listed.
+fn thumbnail(share: &Share) -> Option<PathBuf> {
+    let path = thumbnails().join(format!("{}.jpg", share.id));
+    if path.exists() {
+        return Some(path);
+    }
+    fs::create_dir_all(thumbnails()).ok()?;
+    let partial = path.with_extension("part");
+    let downloaded = fs::File::create(&partial)
+        .map_err(|error| error.to_string())
+        .and_then(|mut file| {
+            api::download(&share.thumbnail, &mut file).map_err(|failure| failure.message)
+        })
+        .and_then(|()| fs::rename(&partial, &path).map_err(|error| error.to_string()));
+    match downloaded {
+        Ok(()) => Some(path),
+        Err(error) => {
+            eprintln!("Couldn't download a cloud thumbnail: {error}");
+            let _ = fs::remove_file(&partial);
+            None
+        }
+    }
+}
+
+fn forget_thumbnails(shares: &[Share]) {
+    let Ok(entries) = fs::read_dir(thumbnails()) else {
+        return;
+    };
+    for path in entries.flatten().map(|entry| entry.path()) {
+        let listed = path.file_stem().is_some_and(|stem| {
+            shares
+                .iter()
+                .any(|share| share.id == stem.to_string_lossy())
+        });
+        if !listed {
+            let _ = fs::remove_file(path);
+        }
+    }
+}
+
+pub async fn rename(request: Rename) -> Result<library::Clip, BridgeError> {
+    let token = session::required().await?;
+    let share = blocking(move || api::rename(&token, &request.id, request.title.trim())).await?;
+    Ok(tokio::task::spawn_blocking(move || remote(&share).clip())
+        .await
+        .expect("thumbnails don't panic"))
 }
 
 pub async fn remove(request: Remove) -> Result<(), BridgeError> {
@@ -220,7 +328,9 @@ fn upload(token: &str, path: &Path, clip: &Path, days: Option<u32>) -> Result<Sh
         token,
         &NewShare {
             title: source.name,
-            game: source.game,
+            game: source.game.as_ref().map(|game| game.name.clone()),
+            game_id: source.game.map(|game| game.id),
+            recorded_at: source.recorded_at as u64,
             size,
             duration: probe.duration,
             width: probe.width,

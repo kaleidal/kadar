@@ -19,7 +19,7 @@ use super::{
 };
 use crate::{
     games::{self, Game},
-    library::{EXTENSION, failed, folder, sidecar},
+    library::{failed, folder, sidecar, unique},
     settings,
 };
 
@@ -345,16 +345,6 @@ fn dated(seconds: i64) -> String {
                 .to_string()
         })
         .unwrap_or_else(|_| "Medal clip".to_string())
-}
-
-pub(super) fn unique(folder: &Path, name: &str) -> PathBuf {
-    let mut path = folder.join(format!("{name}.{EXTENSION}"));
-    let mut count = 2;
-    while path.exists() {
-        path = folder.join(format!("{name} ({count}).{EXTENSION}"));
-        count += 1;
-    }
-    path
 }
 
 fn ledger() -> PathBuf {

@@ -30,6 +30,12 @@
     if (navigation.clip) shown = navigation.clip;
   });
 
+  const signedIn = $derived(cloud.account?.email);
+  $effect(() => {
+    void signedIn;
+    if (cloud.loaded) void library.sync();
+  });
+
   appWindow.revealWhen(Promise.all([library.load(), clipper.load(), appearance.ready]));
   void cloud.load();
   backups.watch();

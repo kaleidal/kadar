@@ -17,6 +17,8 @@ const Title = z.string().trim().min(1).max(100);
 const Create = z.object({
   title: Title,
   game: z.string().trim().min(1).max(100).nullable(),
+  gameId: z.string().min(1).max(200).nullable(),
+  recordedAt: z.number().int().positive(),
   size: z.number().int().positive(),
   duration: z.number().positive(),
   width: z.number().int().positive().max(8192),

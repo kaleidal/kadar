@@ -16,9 +16,9 @@ use ureq::Agent;
 
 use super::{
     database::{Row, number, text},
-    import::{CANCEL, Destination, PARTIAL, Progress, name, settle, thumbnail_path, unique},
+    import::{CANCEL, Destination, PARTIAL, Progress, name, settle, thumbnail_path},
 };
-use crate::library::{failed, preview};
+use crate::library::{failed, preview, unique};
 
 /// How long to wait for medal.tv to answer before giving up on a clip.
 const PATIENCE: Duration = Duration::from_secs(30);

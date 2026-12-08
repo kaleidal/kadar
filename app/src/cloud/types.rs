@@ -32,23 +32,29 @@ pub struct Account {
 #[derive(Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Share {
-    id: String,
-    url: String,
-    thumbnail: String,
-    title: String,
-    game: Option<String>,
-    size: f64,
-    duration: f64,
-    width: u32,
-    height: u32,
-    created_at: f64,
-    expires_at: Option<f64>,
+    pub id: String,
+    pub url: String,
+    pub video: String,
+    pub thumbnail: String,
+    pub title: String,
+    pub game: Option<String>,
+    pub game_id: Option<String>,
+    pub recorded_at: f64,
+    pub size: f64,
+    pub duration: f64,
+    pub width: u32,
+    pub height: u32,
+    pub created_at: f64,
+    pub expires_at: Option<f64>,
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct NewShare {
     pub title: String,
     pub game: Option<String>,
+    pub game_id: Option<String>,
+    pub recorded_at: u64,
     pub size: u64,
     pub duration: f64,
     pub width: u32,

@@ -147,6 +147,17 @@ pub fn shares(token: &str) -> Result<Vec<Share>, Failure> {
     )
 }
 
+/// Streams one of a share's public files, such as its video or thumbnail.
+pub fn download(address: &str, to: &mut impl std::io::Write) -> Result<(), Failure> {
+    let mut response = check(AGENT.get(address).call())?;
+    std::io::copy(&mut response.body_mut().as_reader(), to)
+        .map(drop)
+        .map_err(|error| Failure {
+            status: 0,
+            message: format!("Couldn't download the clip: {error}"),
+        })
+}
+
 pub fn create(token: &str, share: &NewShare) -> Result<Upload, Failure> {
     post("/api/shares", Some(token), share)
 }

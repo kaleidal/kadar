@@ -59,7 +59,7 @@
   });
 
   $effect(() => {
-    void library.clips;
+    void library.local;
     commands
       .libraryStorage()
       .then((measured) => (storage = measured))

@@ -7,6 +7,8 @@ export type Share = {
   userId: string;
   title: string;
   game: string | null;
+  gameId: string | null;
+  recordedAt: number;
   size: number;
   duration: number;
   width: number;
@@ -25,8 +27,8 @@ const LIVE = "(expiresAt IS NULL OR expiresAt > ?)";
 
 export async function insertWithin(share: Share, storage: number) {
   const result = await env.DB.prepare(
-    `INSERT INTO share (id, userId, title, game, size, duration, width, height, tier, uploadId, createdAt, expiresAt, days)
-     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+    `INSERT INTO share (id, userId, title, game, gameId, recordedAt, size, duration, width, height, tier, uploadId, createdAt, expiresAt, days)
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
      WHERE (SELECT COALESCE(SUM(size), 0) FROM share WHERE userId = ? AND ${LIVE}) + ? <= ?`,
   )
     .bind(
@@ -34,6 +36,8 @@ export async function insertWithin(share: Share, storage: number) {
       share.userId,
       share.title,
       share.game,
+      share.gameId,
+      share.recordedAt,
       share.size,
       share.duration,
       share.width,

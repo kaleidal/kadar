@@ -28,6 +28,14 @@
     else draft = shown;
   }
 
+  let saving = $state(false);
+  async function save() {
+    if (saving) return;
+    saving = true;
+    await library.keep(clip);
+    saving = false;
+  }
+
   const lanes = $derived(audioLanes(clip).length);
   const upload = $derived(liveUpload(clip));
   const uploading = $derived(sharing.states[clip.path] !== undefined && "progress" in sharing.states[clip.path]);
@@ -38,7 +46,7 @@
     { label: "Length", value: duration(length) },
     { label: "Resolution", value: clip.width > 0 ? `${clip.width} × ${clip.height}` : "—" },
     { label: "Size", value: size(clip.size) },
-    { label: "Audio", value: lanes === 1 ? "1 track" : `${lanes} tracks` },
+    ...(clip.cloud ? [] : [{ label: "Audio", value: lanes === 1 ? "1 track" : `${lanes} tracks` }]),
   ]);
 </script>
 
@@ -91,11 +99,13 @@
     </dl>
 
     <div class="flex flex-col gap-3">
-      {@render place(Monitor, "This PC", null, { label: "Show", run: () => shell.showFolder(library.folder) })}
+      {#if !clip.cloud}
+        {@render place(Monitor, "This PC", null, { label: "Show", run: () => shell.showFolder(library.folder) })}
+      {/if}
       {#if uploading}
         {@render place(CloudCheck, "Cloud", "Uploading…", null)}
       {:else if upload}
-        {@render place(CloudCheck, "Cloud", kept, null)}
+        {@render place(CloudCheck, "Cloud", kept, clip.cloud ? { label: saving ? "Saving…" : "Save to this PC", run: save } : null)}
       {/if}
     </div>
   </div>

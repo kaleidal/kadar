@@ -14,7 +14,8 @@
 
   const count = $derived(selection.clips.length);
   const total = $derived(selection.clips.reduce((sum, clip) => sum + clip.size, 0));
-  const everything = $derived(clips.every((clip) => selection.has(clip)));
+  const local = $derived(clips.filter((clip) => !clip.cloud));
+  const everything = $derived(local.every((clip) => selection.has(clip)));
 </script>
 
 {#if selection.active}
@@ -43,7 +44,7 @@
       </div>
 
       {#if !everything}
-        <Button variant="ghost" onclick={() => clips.forEach((clip) => selection.paths.add(clip.path))}>Select all</Button>
+        <Button variant="ghost" onclick={() => local.forEach((clip) => selection.paths.add(clip.path))}>Select all</Button>
       {/if}
 
       <span class="mx-2 h-7 w-px bg-edge/80"></span>
