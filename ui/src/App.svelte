@@ -21,8 +21,14 @@
   import { backups } from "./lib/library/backup.svelte";
   import { library } from "./lib/library/library.svelte";
   import { navigation } from "./lib/navigation.svelte";
+  import type { Clip } from "./bindings";
 
   let root = $state<HTMLElement>();
+  let shown = $state<Clip | null>(null);
+
+  $effect.pre(() => {
+    if (navigation.clip) shown = navigation.clip;
+  });
 
   appWindow.revealWhen(Promise.all([library.load(), clipper.load(), appearance.ready]));
   void cloud.load();
@@ -43,13 +49,13 @@
       <SettingsPage />
     {/if}
   </main>
-  {#if navigation.clip && root}
+  {#if navigation.clip && shown && root}
     <div
       class="absolute z-40 flex overflow-hidden {navigation.editing || navigation.fullscreen ? 'inset-0' : 'top-[60px] right-2 bottom-2 left-[72px] rounded-[16px]'}"
       transition:fade={{ duration: 160 }}
     >
-      {#key navigation.clip.path}
-        <Player clip={navigation.clip} {root} />
+      {#key shown.path}
+        <Player clip={shown} {root} />
       {/key}
     </div>
   {/if}
