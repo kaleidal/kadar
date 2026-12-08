@@ -12,17 +12,25 @@
       .split("\n")
       .map((line) => line.trim())
       .filter(Boolean)
-      .map((line) => (line.startsWith("- ") ? { point: true, text: line.slice(2) } : { point: false, text: line })),
+      .map((line) =>
+        line.startsWith("## ")
+          ? { kind: "heading", text: line.slice(3) }
+          : line.startsWith("- ")
+            ? { kind: "point", text: line.slice(2) }
+            : { kind: "text", text: line },
+      ),
   );
 </script>
 
 {#if update}
-  <Modal title="Kadar {update.version} is ready" width={440} {footer} onclose={() => dialogs.close()}>
+  <Modal title="Kadar {update.version} is ready" width={480} {footer} onclose={() => dialogs.close()}>
     {#if notes.length > 0}
-      <div class="flex max-h-[50vh] flex-col gap-2 overflow-y-auto text-[14px] leading-relaxed">
+      <div class="scrollbar-thin -mr-3 flex max-h-[50vh] flex-col gap-2 overflow-y-auto pr-3 text-[14px] leading-relaxed">
         {#each notes as note, index (index)}
-          {#if note.point}
-            <p class="flex gap-2.5"><span class="mt-[9px] size-1.5 shrink-0 rounded-full bg-muted"></span>{note.text}</p>
+          {#if note.kind === "heading"}
+            <h3 class="font-semibold {index > 0 ? 'mt-3' : ''}">{note.text}</h3>
+          {:else if note.kind === "point"}
+            <p class="flex gap-2.5 text-fg/80"><span class="mt-[9px] size-1.5 shrink-0 rounded-full bg-muted"></span>{note.text}</p>
           {:else}
             <p>{note.text}</p>
           {/if}
