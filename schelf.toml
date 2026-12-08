@@ -18,3 +18,6 @@ ai = "none"
 
 [channels.stable]
 keep = 3
+
+[channels.nightly]
+ended_into = "stable"
