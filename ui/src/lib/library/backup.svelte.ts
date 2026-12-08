@@ -1,4 +1,5 @@
 import type { Clip } from "../../bindings";
+import { cloud } from "../cloud.svelte";
 import { savedMix } from "../player/edit.svelte";
 import { sharing } from "../player/sharing.svelte";
 import { clipper } from "../recording/clipper.svelte";
@@ -19,7 +20,7 @@ class Backups {
 
   watch() {
     $effect.root(() => {
-      $effect(() => this.check(library.clips, clipper.settings?.backup ?? "off"));
+      $effect(() => this.check(library.clips, cloud.account ? (clipper.settings?.backup ?? "off") : "off"));
     });
   }
 

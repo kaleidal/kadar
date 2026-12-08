@@ -14,6 +14,7 @@
   import { same } from "../../lib/recording/hotkey";
   import { library } from "../../lib/library/library.svelte";
   import { medal } from "../../lib/library/medal.svelte";
+  import { windows } from "../../lib/platform";
   import Avatar from "../account/Avatar.svelte";
   import Button from "../chrome/Button.svelte";
   import HotkeyField from "../settings/HotkeyField.svelte";
@@ -49,7 +50,7 @@
   let storage = $state<Storage | null>(null);
 
   const backupHint = $derived.by(() => {
-    if (!account) return "Sign in to keep a copy of your clips online";
+    if (!account) return "";
     const what = {
       off: "Keeps a copy of your clips online",
       named: "Uploads a clip once you give it a name",
@@ -123,19 +124,20 @@
 
       <Section id="storage" title="Storage" icon={Folder}>
         <StorageOverview {storage} {account} limit={settings.storageLimit ? settings.storageLimit * GIGABYTE : null} />
-        <Row label="Back up to the cloud" hint={backupHint}>
-          <Segmented
-            label="Back up to the cloud"
-            value={account ? settings.backup : "off"}
-            disabled={!account}
-            options={[
-              { value: "off", label: "Off" },
-              { value: "named", label: "Named clips" },
-              { value: "every", label: "Every clip" },
-            ]}
-            onchange={(backup) => clipper.configure({ backup })}
-          />
-        </Row>
+        {#if account}
+          <Row label="Back up to the cloud" hint={backupHint}>
+            <Segmented
+              label="Back up to the cloud"
+              value={settings.backup}
+              options={[
+                { value: "off", label: "Off" },
+                { value: "named", label: "Named clips" },
+                { value: "every", label: "Every clip" },
+              ]}
+              onchange={(backup) => clipper.configure({ backup })}
+            />
+          </Row>
+        {/if}
         <Row label="Clips folder" hint={library.folder}>
           <Button external onclick={() => shell.showFolder(library.folder)}>Open folder</Button>
         </Row>
@@ -153,9 +155,11 @@
             onchange={(limit) => clipper.configure({ storageLimit: limit || null })}
           />
         </Row>
-        <Row label="Import from Medal" hint={medalHint}>
-          <Button onclick={importMedal}>{medal.phase === "running" ? "Show progress" : "Import…"}</Button>
-        </Row>
+        {#if windows}
+          <Row label="Import from Medal" hint={medalHint}>
+            <Button onclick={importMedal}>{medal.phase === "running" ? "Show progress" : "Import…"}</Button>
+          </Row>
+        {/if}
       </Section>
 
       <Section id="general" title="General" icon={General}>

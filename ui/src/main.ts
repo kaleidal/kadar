@@ -1,9 +1,10 @@
 import { mount } from "svelte";
 import "./app.css";
 import { appearance } from "./lib/appearance.svelte";
+import { windows } from "./lib/platform";
 import type { Notice } from "./components/overlay/Overlay.svelte";
 
-if (navigator.userAgent.includes("Windows")) document.documentElement.dataset.platform = "windows";
+if (windows) document.documentElement.dataset.platform = "windows";
 
 const target = document.querySelector("#app")!;
 const overlay = location.hash.match(/^#overlay\/(clipping|saved|recording|recorded)\/([^/]*)\/([^/]*)\/(.*)$/);

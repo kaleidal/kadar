@@ -3,18 +3,16 @@
     value,
     options,
     label,
-    disabled = false,
     onchange,
-  }: { value: T; options: { value: T; label: string }[]; label: string; disabled?: boolean; onchange: (value: T) => void } = $props();
+  }: { value: T; options: { value: T; label: string }[]; label: string; onchange: (value: T) => void } = $props();
 </script>
 
-<div class="flex rounded-[10px] bg-panel p-[3px] {disabled ? 'pointer-events-none opacity-45' : ''}" role="radiogroup" aria-label={label} aria-disabled={disabled}>
+<div class="flex rounded-[10px] bg-panel p-[3px]" role="radiogroup" aria-label={label}>
   {#each options as option (option.value)}
     <button
       type="button"
       role="radio"
       aria-checked={option.value === value}
-      {disabled}
       class="rounded-[8px] px-3.5 py-1.5 text-[13.5px] font-medium transition-colors duration-200 {option.value === value
         ? 'bg-edge text-fg'
         : 'text-muted hover:text-fg'}"
