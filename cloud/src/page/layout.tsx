@@ -33,6 +33,16 @@ export function Header({ action = "Download" }: { action?: string }) {
   );
 }
 
+export function Footer() {
+  return (
+    <footer class="site">
+      <span>Kadar by Kaleidal</span>
+      <a href="/terms">Terms</a>
+      <a href="/privacy">Privacy</a>
+    </footer>
+  );
+}
+
 export function Document({ title, head, children }: { title: string; head?: Child; children: Child }) {
   return (
     <html lang="en">

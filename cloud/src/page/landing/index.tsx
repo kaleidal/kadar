@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { Document, Header, STORE } from "../layout";
+import { Document, Footer, Header, STORE } from "../layout";
 import { Download } from "../icons";
 import { Hero } from "./hero";
 import { Lines } from "./lines";
@@ -39,7 +39,7 @@ export function Landing() {
           </a>
         </section>
       </main>
-      <footer>Kadar by Kaleidal</footer>
+      <Footer />
       {script}
     </Document>
   );

@@ -4,6 +4,8 @@ import { published, tierOf } from "../shares/store";
 import { thumbnailKey, videoKey } from "../shares/storage";
 import { Message, page } from "./layout";
 import { Landing } from "./landing";
+import { Privacy } from "./legal/privacy";
+import { Terms } from "./legal/terms";
 import { serve } from "./media";
 import { EmbedPage, oembed, SharePage } from "./share";
 
@@ -15,6 +17,14 @@ export const pages = new Hono()
   .get("/", (c) => {
     c.header("cache-control", "public, max-age=300");
     return c.html(page(<Landing />));
+  })
+  .get("/terms", (c) => {
+    c.header("cache-control", "public, max-age=300");
+    return c.html(page(<Terms />));
+  })
+  .get("/privacy", (c) => {
+    c.header("cache-control", "public, max-age=300");
+    return c.html(page(<Privacy />));
   })
   .get("/signed-in", (c) => c.html(page(<Message title="You're signed in" detail="You can close this tab and go back to Kadar." />)))
   .get("/not-signed-in", (c) => c.html(page(<Message title="You're not signed in" detail="Discord didn't sign you in. Go back to Kadar to try again." />)))

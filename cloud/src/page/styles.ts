@@ -114,6 +114,9 @@ h1 {
 
 footer { margin-top: auto; padding: 28px 20px 32px; text-align: center; color: var(--muted); font-size: 13px; }
 footer a { color: var(--fg); font-weight: 500; }
+footer.site { display: flex; justify-content: center; gap: 20px; }
+footer.site a { color: var(--muted); font-weight: 400; transition: color 160ms ease; }
+footer.site a:hover { color: var(--fg); }
 
 .message { margin: auto; padding: 32px 20px 96px; text-align: center; max-width: 460px; }
 .message .mark { width: 44px; height: 44px; margin: 0 auto 22px; }
