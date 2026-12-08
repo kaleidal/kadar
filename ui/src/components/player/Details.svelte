@@ -1,7 +1,7 @@
 <script lang="ts">
   import { fileUrl, shell } from "@lantharos/sabine";
   import CloudCheck from "~icons/solar/cloud-check-bold";
-  import Cloud from "~icons/solar/cloud-linear";
+  import Link from "~icons/solar/link-linear";
   import Monitor from "~icons/solar/monitor-bold";
   import type { Clip } from "../../bindings";
   import { clock, day, duration, size } from "../../lib/format";
@@ -32,7 +32,7 @@
   const lanes = $derived(audioLanes(clip).length);
   const upload = $derived(liveUpload(clip));
   const uploading = $derived(sharing.states[clip.path] !== undefined && "progress" in sharing.states[clip.path]);
-  const cloudNote = $derived(uploading ? "Uploading…" : upload ? expiresIn(upload.expiresAt) : "Link expired");
+  const kept = $derived(upload && upload.expiresAt === null ? "Kept forever" : upload && expiresIn(upload.expiresAt));
 
   const facts = $derived([
     { label: "Recorded", value: `${day(clip.recordedAt)}, ${clock(clip.recordedAt)}`, wide: true },
@@ -93,22 +93,26 @@
 
     <div class="flex flex-col gap-3">
       {@render place(Monitor, "This PC", null, { label: "Show", run: () => shell.showFolder(library.folder) })}
-      {#if upload}
-        {@const url = upload.url}
-        {@render place(CloudCheck, "Cloud", cloudNote, { label: "Open", run: () => shell.openLink(url) })}
-      {:else}
-        {@render place(Cloud, "Not in the cloud", uploading || clip.upload ? cloudNote : null, null)}
+      {#if uploading}
+        {@render place(CloudCheck, "Cloud", "Uploading…", null)}
+      {:else if upload}
+        {@render place(CloudCheck, "Cloud", kept, null)}
       {/if}
     </div>
+
+    {#if upload}
+      {@const url = upload.url}
+      {@render place(Link, url.replace(/^https?:\/\//, ""), null, { label: "Open", run: () => shell.openLink(url) })}
+    {/if}
   </div>
 </div>
 
 {#snippet place(Icon: typeof Monitor, title: string, note: string | null, action: { label: string; run: () => void } | null)}
   <div class="flex items-center gap-3">
-    <span class="grid size-9 shrink-0 place-items-center rounded-[10px] {action ? 'bg-fg/8 text-fg' : 'bg-fg/4 text-muted'}"><Icon class="size-[17px]" /></span>
+    <span class="grid size-9 shrink-0 place-items-center rounded-[10px] bg-fg/8"><Icon class="size-[17px]" /></span>
     <div class="min-w-0 flex-1">
-      <p class="text-[14px] font-medium {action ? '' : 'text-muted'}">{title}</p>
-      {#if note}<p class="text-[12.5px] {uploading || upload ? 'text-muted' : 'text-danger'}">{note}</p>{/if}
+      <p class="truncate text-[14px] font-medium">{title}</p>
+      {#if note}<p class="text-[12.5px] text-muted">{note}</p>{/if}
     </div>
     {#if action}
       <button
