@@ -1,6 +1,10 @@
-# Kadar 0.1.0
+# Kadar 0.2.0
 
-- Press F8 in any game to save the last minute as a clip, or F9 to record until you press it again.
-- Cut clips on a timeline with a filmstrip and every audio track, then export them or share a link that plays right in Discord.
-- Shared clips show up on every computer you're signed in on.
+- Mark moments with F7 while recording and find them again in the editor.
+- Hover over a clip to scrub through it.
+- Clips you shared show up on every computer you're signed in on, and play right from the cloud.
+- Kadar Plus backs up your clips on its own, and links on Plus never expire.
+- Recording works on AMD and Intel graphics on Linux.
+- Shared clips from Windows no longer have black edges.
 - Kadar tells you when an update is ready and installs it when you choose.
+- You can delete your account from the account settings.

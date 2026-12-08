@@ -30,7 +30,7 @@
       </div>
     {/if}
     <p class="text-[13.5px] text-muted {notes.length > 0 ? 'mt-5' : ''}">
-      {recording ? "Kadar can restart once your recording ends." : "Kadar closes for a moment and opens again on the new version."}
+      {recording ? "Kadar can restart once your recording ends." : "Kadar restarts to finish updating."}
     </p>
   </Modal>
 {/if}
