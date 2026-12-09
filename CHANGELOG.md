@@ -1,3 +1,10 @@
+# Kadar 0.2.1
+
+- Choose where Kadar saves clips in Settings.
+- Turn off the notices Kadar shows in game.
+- With cloud backup on, free up space by removing clips from this PC once they're backed up.
+- The player's Delete button stays on one line next to Export and Share.
+
 # Kadar 0.2.0
 
 ## Recording

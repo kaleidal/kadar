@@ -1,7 +1,7 @@
 [app]
 id = "al.kaleid.Kadar"
 name = "Kadar"
-version = "0.2.0"
+version = "0.2.1"
 icon = "assets/icon.svg"
 publisher = "Kaleidal"
 maintainer = "Kaleidal <hello@kaleid.al>"
