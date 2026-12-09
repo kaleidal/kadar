@@ -58,6 +58,9 @@ pub struct Settings {
     pub mark_shortcut: Hotkey,
     pub storage_limit: Option<u32>,
     pub backup: Backup,
+    pub offload: bool,
+    pub clips_folder: Option<String>,
+    pub overlay: bool,
 }
 
 impl Default for Settings {
@@ -91,6 +94,9 @@ impl Default for Settings {
             },
             storage_limit: None,
             backup: Backup::Off,
+            offload: false,
+            clips_folder: None,
+            overlay: true,
         }
     }
 }
@@ -101,6 +107,7 @@ impl Settings {
             && self.framerate == other.framerate
             && self.quality == other.quality
             && self.microphone == other.microphone
+            && self.clips_folder == other.clips_folder
     }
 }
 

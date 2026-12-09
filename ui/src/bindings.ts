@@ -66,6 +66,9 @@ export const commands = {
 	libraryImportMedal: (options?: CallOptions) => invoke<null>("library.importMedal", {}, options),
 	libraryList: (options?: CallOptions) => invoke<Library>("library.list", {}, options),
 	libraryMedalPreflight: (options?: CallOptions) => invoke<MedalPlan>("library.medalPreflight", {}, options),
+	libraryOffload: (params: {
+		path: string,
+	}, options?: CallOptions) => invoke<null>("library.offload", params, options),
 	libraryRemove: (params: {
 		path: string,
 	}, options?: CallOptions) => invoke<null>("library.remove", params, options),
@@ -100,6 +103,9 @@ export const commands = {
 		markShortcut: Hotkey,
 		storageLimit: number | null,
 		backup: Backup,
+		offload: boolean,
+		clipsFolder: string | null,
+		overlay: boolean,
 	}, options?: CallOptions) => invoke<Settings>("settings.set", params, options),
 };
 
@@ -313,6 +319,9 @@ export type Settings = {
 	markShortcut: Hotkey,
 	storageLimit: number | null,
 	backup: Backup,
+	offload: boolean,
+	clipsFolder: string | null,
+	overlay: boolean,
 };
 
 export type Share = {

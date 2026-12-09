@@ -1,6 +1,6 @@
 <script lang="ts">
   import { CLIP_LENGTHS } from "../../lib/recording/lengths";
-  import { shell } from "@lantharos/sabine";
+  import { files } from "@lantharos/sabine";
   import Folder from "~icons/solar/folder-bold";
   import Keyboard from "~icons/solar/keyboard-bold";
   import General from "~icons/solar/settings-minimalistic-bold";
@@ -46,6 +46,13 @@
   function importMedal() {
     if (medal.phase !== "running") void medal.check();
     dialogs.show("medal");
+  }
+
+  async function chooseFolder() {
+    const clipsFolder = await files.chooseFolder({ title: "Choose where Kadar saves clips", from: library.folder });
+    if (!clipsFolder || clipsFolder === library.folder) return;
+    await clipper.configure({ clipsFolder });
+    await library.load();
   }
 
   const GIGABYTE = 1_000_000_000;
@@ -111,6 +118,9 @@
         <Row label="Microphone">
           <Switch label="Microphone" checked={settings.microphone} onchange={(microphone) => clipper.configure({ microphone })} />
         </Row>
+        <Row label="Show notices in game">
+          <Switch label="Show notices in game" checked={settings.overlay} onchange={(overlay) => clipper.configure({ overlay })} />
+        </Row>
       </Section>
 
       <Section id="hotkeys" title="Hotkeys" icon={Keyboard}>
@@ -137,7 +147,7 @@
           </Row>
         {/if}
         <Row label="Clips folder" hint={library.folder}>
-          <Button external onclick={() => shell.showFolder(library.folder)}>Open folder</Button>
+          <Button onclick={chooseFolder}>Choose…</Button>
         </Row>
         <Row label="Storage limit" hint="Oldest untouched clips go to the trash">
           <Segmented

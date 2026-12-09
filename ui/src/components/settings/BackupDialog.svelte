@@ -11,6 +11,7 @@
   import Button from "../chrome/Button.svelte";
   import Modal from "../chrome/Modal.svelte";
   import Segmented from "./Segmented.svelte";
+  import Switch from "./Switch.svelte";
 
   const MODES = {
     off: "Only clips you share go online",
@@ -20,7 +21,7 @@
 
   const account = $derived(cloud.account);
   const running = $derived(backups.current !== null);
-  const online = $derived(library.local.filter((clip) => liveUpload(clip)).length);
+  const online = $derived(library.clips.filter((clip) => liveUpload(clip)).length);
   const missing = $derived(backups.missing.length);
   const overall = $derived(backups.total > 0 ? (backups.done + backups.progress) / backups.total : 0);
 
@@ -41,6 +42,16 @@
       onchange={(backup) => clipper.configure({ backup })}
     />
     <p class="mt-2.5 text-[13px] text-muted">{MODES[backups.mode]}</p>
+
+    {#if backups.mode !== "off"}
+      <div class="mt-5 flex items-center gap-6">
+        <div class="min-w-0 flex-1">
+          <p class="text-[14px] font-medium">Free up space</p>
+          <p class="mt-0.5 text-[13px] text-muted">Remove backed-up clips from this PC</p>
+        </div>
+        <Switch label="Free up space" checked={clipper.settings?.offload ?? false} onchange={(offload) => clipper.configure({ offload })} />
+      </div>
+    {/if}
 
     <div class="mt-5 flex flex-col gap-1">
       <div class="rounded-[12px] bg-panel px-4 py-3.5">

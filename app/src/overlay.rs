@@ -9,7 +9,7 @@ use sabine::{
     WindowBackgroundEffect, WindowId, prelude::*,
 };
 
-use crate::desktop;
+use crate::{desktop, settings};
 
 const SHOWN: Duration = Duration::from_millis(4200);
 
@@ -69,7 +69,7 @@ pub fn show(notice: Notice, game: &str) {
     let Some((process, events)) = APP.get() else {
         return;
     };
-    if !sabine::overlays_supported() {
+    if !sabine::overlays_supported() || !settings::current().overlay {
         return;
     }
     thread::spawn(move || {

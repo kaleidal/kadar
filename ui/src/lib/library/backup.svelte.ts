@@ -2,6 +2,7 @@ import { untrack } from "svelte";
 import type { Backup, Clip } from "../../bindings";
 import { cloud } from "../cloud.svelte";
 import { savedMix } from "../player/edit.svelte";
+import { navigation } from "../navigation.svelte";
 import { liveUpload, sharing } from "../player/sharing.svelte";
 import { clipper } from "../recording/clipper.svelte";
 import { library } from "./library.svelte";
@@ -19,6 +20,10 @@ class Backups {
   readonly mode = $derived<Backup>(this.allowed ? (clipper.settings?.backup ?? "off") : "off");
   readonly covered = $derived(library.local.filter((clip) => !clip.recording && wanted(clip, this.mode)));
   readonly missing = $derived(this.covered.filter((clip) => !liveUpload(clip)));
+  readonly offloading = $derived(this.mode !== "off" && (clipper.settings?.offload ?? false));
+  readonly offloadable = $derived(
+    this.offloading ? this.covered.filter((clip) => clip.upload?.expiresAt === null && clip.path !== navigation.clip?.path) : [],
+  );
 
   queue = $state<Clip[]>([]);
   current = $state<Clip | null>(null);
@@ -32,10 +37,12 @@ class Backups {
 
   private seen = new Map<string, { name: string; recording: boolean }>();
   private ready = false;
+  private freeing = false;
 
   watch() {
     $effect.root(() => {
       $effect(() => this.check(library.local, this.mode));
+      $effect(() => void this.free(this.offloadable));
     });
   }
 
@@ -61,6 +68,13 @@ class Backups {
       const renamed = before !== undefined && before.name !== clip.name;
       if (saved || (mode === "named" && renamed)) untrack(() => this.add(clip));
     }
+  }
+
+  private async free(clips: Clip[]) {
+    if (this.freeing || clips.length === 0) return;
+    this.freeing = true;
+    await library.offload(clips);
+    this.freeing = false;
   }
 
   private add(clip: Clip) {

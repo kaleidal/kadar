@@ -2,7 +2,7 @@
   import Trash2 from "~icons/solar/trash-bin-minimalistic-bold";
   import { outside } from "../../lib/actions/outside";
 
-  let { ondelete, labelled = false, action = "Move to trash" }: { ondelete: () => void; labelled?: boolean; action?: string } = $props();
+  let { ondelete, labelled = false, action = "Delete" }: { ondelete: () => void; labelled?: boolean; action?: string } = $props();
 
   let armed = $state(false);
 </script>
@@ -17,5 +17,5 @@
   use:outside={armed ? () => (armed = false) : null}
 >
   <Trash2 class="size-[17px]" />
-  {#if armed}<span>{action}</span>{:else if labelled}<span>Delete</span>{/if}
+  {#if armed}<span class="whitespace-nowrap">{action}</span>{:else if labelled}<span>Delete</span>{/if}
 </button>

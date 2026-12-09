@@ -45,6 +45,14 @@ class Library {
     });
   }
 
+  async offload(clips: Clip[]) {
+    const gone = new Set<string>();
+    for (const clip of clips) if ((await report(() => commands.libraryOffload({ path: clip.path }))) !== undefined) gone.add(clip.path);
+    if (gone.size === 0) return;
+    this.local = this.local.filter((clip) => !gone.has(clip.path));
+    await this.sync();
+  }
+
   async keep(clip: Clip) {
     await report(async () => {
       const kept = await commands.cloudKeep({ id: clip.upload!.id });

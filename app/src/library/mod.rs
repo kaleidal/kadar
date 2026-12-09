@@ -19,7 +19,10 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use self::probe::AudioTrack;
-use crate::games::{self, Game, GameInfo};
+use crate::{
+    games::{self, Game, GameInfo},
+    settings,
+};
 
 const EXTENSION: &str = "mp4";
 
@@ -95,6 +98,9 @@ pub struct SetEdit {
 }
 
 pub fn folder() -> Result<PathBuf, BridgeError> {
+    if let Some(chosen) = settings::current().clips_folder {
+        return Ok(chosen.into());
+    }
     Ok(dirs::video_dir()
         .ok_or_else(|| BridgeError::new("There's no Videos folder"))?
         .join("Kadar"))
@@ -151,6 +157,19 @@ pub fn remove(request: Remove) -> Result<(), BridgeError> {
     trash::delete(&path).map_err(|error| {
         BridgeError::new(format!("Couldn't move the clip to the trash: {error}"))
     })?;
+    sidecar::delete(&path).map_err(|error| failed("Couldn't remove the clip's thumbnail", error))
+}
+
+/// Deletes a clip for good once it's backed up somewhere it never expires.
+pub fn offload(request: Remove) -> Result<(), BridgeError> {
+    let path = clip_path(&request.path)?;
+    if !sidecar::notes(&path)
+        .upload
+        .is_some_and(|upload| upload.expires_at.is_none())
+    {
+        return Err(BridgeError::new("That clip isn't backed up yet"));
+    }
+    fs::remove_file(&path).map_err(|error| failed("Couldn't offload the clip", error))?;
     sidecar::delete(&path).map_err(|error| failed("Couldn't remove the clip's thumbnail", error))
 }
 

@@ -31,6 +31,7 @@ fn main() {
                 .bridge_typed("library.list", library::list)
                 .bridge_typed("library.rename", library::rename)
                 .bridge_typed("library.remove", library::remove)
+                .bridge_typed("library.offload", library::offload)
                 .bridge_typed("library.setEdit", library::set_edit)
                 .bridge_typed_async("library.storage", library::storage)
                 .bridge_typed_async("library.filmstrip", library::preview::filmstrip)

@@ -295,7 +295,7 @@
         <Details {clip} length={editor.length} />
       </div>
       <div class="col-start-2 row-start-2 flex items-end gap-2 border-t border-l border-edge/60 bg-sunken px-4 pb-4 {preview ? '' : 'pt-4'}">
-        <DeleteButton ondelete={() => library.remove(clip)} action={clip.cloud ? "Delete from cloud" : "Move to trash"} />
+        <DeleteButton ondelete={() => library.remove(clip)} action={clip.cloud ? "Delete from cloud" : "Delete"} />
         <div class="ml-auto flex items-center gap-2">
           {#if !clip.cloud}<ExportButton {clip} mix={editor.mix} />{/if}
           {#if cloud.account || clip.upload}<ShareButton {clip} mix={editor.mix} />{/if}
