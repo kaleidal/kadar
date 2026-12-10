@@ -1,0 +1,7 @@
+These files come unmodified from OBS Studio 33.0.3 and are signed by the OBS
+Project: its graphics hook, the helper that loads the hook into a game, and the
+helper that finds where Direct3D presents frames.
+
+They are licensed under the GNU General Public License, version 2 or later, as
+written in COPYING. Their source code is at
+https://github.com/obsproject/obs-studio/tree/33.0.3/plugins/win-capture

@@ -9,6 +9,7 @@
   import MedalDialog from "./components/settings/MedalDialog.svelte";
   import UnsavedDialog from "./components/player/UnsavedDialog.svelte";
   import UpdateDialog from "./components/updates/UpdateDialog.svelte";
+  import BlindDialog from "./components/games/BlindDialog.svelte";
   import Toast from "./components/chrome/Toast.svelte";
   import ClipsPage from "./components/pages/ClipsPage.svelte";
   import GamePage from "./components/pages/GamePage.svelte";
@@ -73,6 +74,7 @@
   {#if dialogs.open === "medal"}<MedalDialog />{/if}
   {#if dialogs.open === "backup"}<BackupDialog />{/if}
   {#if dialogs.open === "update"}<UpdateDialog />{/if}
+  {#if dialogs.open === "blind"}<BlindDialog />{/if}
   {#if navigation.pending}<UnsavedDialog />{/if}
   <Toast />
 </div>

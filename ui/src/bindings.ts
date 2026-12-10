@@ -145,6 +145,10 @@ export type Backup = "off" |
 /**  Every clip as soon as it's saved. */
 "every";
 
+export type Blind = {
+	antiCheat: string | null,
+};
+
 export type Clip = {
 	path: string,
 	name: string,
@@ -171,6 +175,7 @@ export type ClipperState = {
 	marks: number,
 	paused: boolean,
 	game: GameInfo | null,
+	blind: Blind | null,
 	error: string | null,
 };
 

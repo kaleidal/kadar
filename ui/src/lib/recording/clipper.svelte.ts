@@ -1,10 +1,11 @@
 import { app } from "@lantharos/sabine";
 import { commands, events, type ClipperState, type SaveShortcut, type Settings } from "../../bindings";
 import { label } from "./hotkey";
+import { dialogs } from "../dialogs.svelte";
 import { report } from "../report.svelte";
 
 class Clipper {
-  state = $state<ClipperState>({ capturing: false, seen: false, recording: null, marks: 0, paused: false, game: null, error: null });
+  state = $state<ClipperState>({ capturing: false, seen: false, recording: null, marks: 0, paused: false, game: null, blind: null, error: null });
   settings = $state<Settings | null>(null);
   shortcut = $state<SaveShortcut | null>(null);
   saveKey = $derived(this.shortcut ? label(this.shortcut.registered) : "");
@@ -15,7 +16,11 @@ class Clipper {
   markBound = $derived(this.shortcut?.markBound ?? true);
 
   constructor() {
-    events.clipperState((state) => (this.state = state));
+    events.clipperState((state) => {
+      if (state.blind && !this.state.blind && !dialogs.open) dialogs.show("blind");
+      if (!state.blind && dialogs.open === "blind") dialogs.close();
+      this.state = state;
+    });
     events.desktopShortcut((shortcut) => (this.shortcut = shortcut));
   }
 

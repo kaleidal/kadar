@@ -1,4 +1,6 @@
 #[cfg(target_os = "windows")]
+mod anticheat;
+#[cfg(target_os = "windows")]
 mod epic;
 mod heroic;
 #[cfg(target_os = "windows")]
@@ -50,6 +52,7 @@ pub struct Running {
     pub game: Game,
     pub window: Option<isize>,
     pub program: Option<String>,
+    pub anti_cheat: Option<&'static str>,
 }
 
 #[derive(Default)]
@@ -162,6 +165,7 @@ pub fn watch(changed: impl Fn(Option<Running>) + Send + 'static) {
                         game: resolve(launch, running[launch]),
                         window: *window,
                         program: program(running[launch]),
+                        anti_cheat: anti_cheat(running[launch]),
                     }));
                     current = next;
                 }
@@ -179,4 +183,14 @@ fn window(_: u32) -> Option<isize> {
 #[cfg(target_os = "windows")]
 fn window(pid: u32) -> Option<isize> {
     self::windows::window(pid)
+}
+
+#[cfg(target_os = "linux")]
+fn anti_cheat(_: u32) -> Option<&'static str> {
+    None
+}
+
+#[cfg(target_os = "windows")]
+fn anti_cheat(pid: u32) -> Option<&'static str> {
+    anticheat::detect(&self::windows::image(pid)?)
 }

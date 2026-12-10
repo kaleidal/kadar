@@ -1,6 +1,7 @@
 <script lang="ts">
   import { fileUrl } from "@lantharos/sabine";
   import { fade } from "svelte/transition";
+  import Danger from "~icons/solar/danger-triangle-bold";
   import Gamepad from "~icons/solar/gamepad-bold";
   import { clipper } from "../../lib/recording/clipper.svelte";
   import { problem } from "../../lib/report.svelte";
@@ -67,7 +68,11 @@
               {/key}
             {/if}
             <span class="relative flex min-w-0 items-center gap-2.5 px-4 text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.5)]">
-              <span class="size-2 shrink-0 rounded-full transition-colors {ready ? 'bg-accent' : 'bg-white/40'}" title={ready ? "Clipping" : "Getting ready"}></span>
+              {#if current.blind}
+                <Danger class="size-[15px] shrink-0" />
+              {:else}
+                <span class="size-2 shrink-0 rounded-full transition-colors {ready ? 'bg-accent' : 'bg-white/40'}" title={ready ? "Clipping" : "Getting ready"}></span>
+              {/if}
               <span class="truncate text-[15.5px] font-bold">{game.name}</span>
             </span>
           </span>

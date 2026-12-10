@@ -170,7 +170,7 @@ fn processes() -> HashSet<u32> {
     pids
 }
 
-fn image(pid: u32) -> Option<PathBuf> {
+pub fn image(pid: u32) -> Option<PathBuf> {
     let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?;
     let mut path = [0u16; 1024];
     let mut length = path.len() as u32;

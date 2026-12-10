@@ -1,9 +1,10 @@
 <script lang="ts" module>
-  export type Notice = "clipping" | "saved" | "recording" | "recorded";
+  export type Notice = "clipping" | "saved" | "recording" | "recorded" | "blind";
 </script>
 
 <script lang="ts">
   import Check from "~icons/solar/check-circle-bold";
+  import Danger from "~icons/solar/danger-triangle-bold";
   import { onMount } from "svelte";
   import Mark from "../chrome/Mark.svelte";
 
@@ -36,6 +37,10 @@
     <span class="icon">
       {#if notice === "clipping"}
         <Mark class="size-7" />
+      {:else if notice === "blind"}
+        <span class="grid size-7 place-items-center bg-edge text-fg">
+          <Danger class="size-[16px]" />
+        </span>
       {:else if notice === "recording"}
         <span class="grid size-7 place-items-center bg-edge">
           <span class="size-2.5 animate-pulse rounded-full bg-accent"></span>
@@ -55,10 +60,14 @@
         <span class="title flex items-center gap-1.5">
           Press <kbd>{recordKey}</kbd> to stop
         </span>
+      {:else if notice === "blind"}
+        <span class="title">Kadar can't clip this game</span>
       {:else}
         <span class="title">{notice === "saved" ? "Clip saved" : "Recording saved"}</span>
       {/if}
-      {#if game}
+      {#if notice === "blind"}
+        <span class="detail">Open Kadar to see why</span>
+      {:else if game}
         <span class="detail">{game}</span>
       {/if}
     </span>

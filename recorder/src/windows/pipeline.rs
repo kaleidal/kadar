@@ -7,14 +7,15 @@ use anyhow::{Result, anyhow};
 use windows::{
     Win32::Graphics::{
         Direct3D11::{
-            D3D11_BIND_RENDER_TARGET, D3D11_BIND_SHADER_RESOURCE, D3D11_BOX, ID3D11Texture2D,
+            D3D11_BIND_RENDER_TARGET, D3D11_BIND_SHADER_RESOURCE, D3D11_BOX, ID3D11Device,
+            ID3D11DeviceContext, ID3D11RenderTargetView, ID3D11ShaderResourceView, ID3D11Texture2D,
         },
         Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_NV12},
     },
     core::Interface,
 };
 
-use super::gpu::{Gpu, Nv12, Shaders, Thumbnails, texture};
+use super::gpu::{Gpu, Nv12, Shaders, Thumbnails, texture, views};
 use crate::{
     encode::{
         Packet, Quality, mediafoundation,
@@ -34,6 +35,7 @@ enum Backend {
 struct Target {
     size: (u32, u32),
     slots: Vec<ID3D11Texture2D>,
+    views: Vec<ID3D11RenderTargetView>,
     backend: Backend,
     thumbnails: Thumbnails,
     last: Option<usize>,
@@ -49,6 +51,20 @@ pub struct Pipeline {
     target: Option<Target>,
     next: Duration,
     captured: Duration,
+    hooked: bool,
+}
+
+pub struct Drawn<'a> {
+    pub view: &'a ID3D11ShaderResourceView,
+    pub size: (u32, u32),
+    pub flip: bool,
+    pub linear: bool,
+}
+
+enum Source<'a> {
+    Copy(&'a ID3D11Texture2D, (u32, u32)),
+    Draw(Drawn<'a>),
+    Last,
 }
 
 unsafe impl Send for Pipeline {}
@@ -70,10 +86,24 @@ impl Pipeline {
             target: None,
             next: Duration::ZERO,
             captured: Duration::ZERO,
+            hooked: false,
         })
     }
 
-    pub fn configure(&mut self, content: (u32, u32)) -> Result<()> {
+    pub fn device(&self) -> &ID3D11Device {
+        &self.gpu.device
+    }
+
+    pub fn context(&self) -> &ID3D11DeviceContext {
+        &self.gpu.context
+    }
+
+    /// Window capture stands aside while the game is captured from inside.
+    pub fn set_hooked(&mut self, hooked: bool) {
+        self.hooked = hooked;
+    }
+
+    fn configure(&mut self, content: (u32, u32)) -> Result<()> {
         let size = ((content.0 & !1).max(2), (content.1 & !1).max(2));
         if self
             .target
@@ -100,6 +130,10 @@ impl Pipeline {
                 )
             })
             .collect::<Result<Vec<_>>>()?;
+        let views = slots
+            .iter()
+            .map(|slot| views::target(device, slot, None))
+            .collect::<Result<Vec<_>>>()?;
         let backend = self.backend(&slots, size)?;
         let settings = match &backend {
             Backend::Nvenc(encoder) => encoder.settings(),
@@ -113,6 +147,7 @@ impl Pipeline {
             size,
             thumbnails: Thumbnails::new(device, &slots, size)?,
             slots,
+            views,
             backend,
             last: None,
         });
@@ -172,37 +207,40 @@ impl Pipeline {
         content: (u32, u32),
         pts: Duration,
     ) -> Result<()> {
-        let Some(target) = &self.target else {
+        if self.hooked {
             return Ok(());
-        };
-        let size = (content.0.min(target.size.0), content.1.min(target.size.1));
+        }
+        self.configure(content)?;
         self.captured = pts;
-        self.submit(source, size, pts)
+        self.submit(Source::Copy(source, content), pts)
+    }
+
+    pub fn game_frame(&mut self, drawn: Drawn, pts: Duration) -> Result<()> {
+        self.configure(drawn.size)?;
+        self.captured = pts;
+        self.submit(Source::Draw(drawn), pts)
     }
 
     /// Encodes the last frame again once capture has sent nothing for a
     /// frame and a half, as it does while the picture stands still, so the
     /// video keeps time with the sound.
     pub fn repeat(&mut self, now: Duration) -> Result<()> {
-        let Some(target) = &self.target else {
-            return Ok(());
-        };
-        let Some(last) = target.last else {
-            return Ok(());
-        };
         if now < self.captured + self.interval() * 3 / 2 {
             return Ok(());
         }
-        let source = target.slots[last].clone();
-        let size = target.size;
-        self.submit(&source, size, now)
+        self.submit(Source::Last, now)
+    }
+
+    /// Whether no frame has come from the game for `still`.
+    pub fn starved(&self, now: Duration, still: Duration) -> bool {
+        now > self.captured + still
     }
 
     fn interval(&self) -> Duration {
         Duration::from_secs(1) / self.framerate
     }
 
-    fn submit(&mut self, source: &ID3D11Texture2D, size: (u32, u32), pts: Duration) -> Result<()> {
+    fn submit(&mut self, source: Source, pts: Duration) -> Result<()> {
         if pts < self.next {
             return Ok(());
         }
@@ -210,6 +248,10 @@ impl Pipeline {
         let Some(target) = self.target.as_mut() else {
             return Ok(());
         };
+        let last = target.last;
+        if matches!(source, Source::Last) && last.is_none() {
+            return Ok(());
+        }
         let slot = match &mut target.backend {
             Backend::Nvenc(encoder) => encoder.acquire()?,
             Backend::MediaFoundation { encoder, .. } => encoder.acquire(),
@@ -218,34 +260,49 @@ impl Pipeline {
             return Ok(());
         };
         self.next = (self.next + interval).max(pts + interval / 2);
+        let context = &self.gpu.context;
         let destination = &target.slots[slot];
-        if destination != source {
-            let region = D3D11_BOX {
-                left: 0,
-                top: 0,
-                front: 0,
-                right: size.0,
-                bottom: size.1,
-                back: 1,
-            };
-            unsafe {
-                self.gpu.context.CopySubresourceRegion(
-                    destination,
-                    0,
-                    0,
-                    0,
-                    0,
-                    source,
-                    0,
-                    Some(&region),
-                );
+        match source {
+            Source::Copy(texture, content) => {
+                let region = D3D11_BOX {
+                    left: 0,
+                    top: 0,
+                    front: 0,
+                    right: content.0.min(target.size.0),
+                    bottom: content.1.min(target.size.1),
+                    back: 1,
+                };
+                unsafe {
+                    context.CopySubresourceRegion(
+                        destination,
+                        0,
+                        0,
+                        0,
+                        0,
+                        texture,
+                        0,
+                        Some(&region),
+                    );
+                }
+            }
+            Source::Draw(drawn) => self.shaders.draw(
+                context,
+                self.shaders.game(drawn.flip, drawn.linear),
+                drawn.view,
+                &target.views[slot],
+                target.size,
+            ),
+            Source::Last => {
+                if let Some(last) = last.filter(|last| *last != slot) {
+                    unsafe { context.CopyResource(destination, &target.slots[last]) };
+                }
             }
         }
         target.last = Some(slot);
         match &mut target.backend {
             Backend::Nvenc(encoder) => encoder.encode(slot, pts),
             Backend::MediaFoundation { encoder, convert } => {
-                convert.convert(&self.gpu.context, &self.shaders, slot);
+                convert.convert(context, &self.shaders, slot);
                 encoder.encode(slot, pts)
             }
         }

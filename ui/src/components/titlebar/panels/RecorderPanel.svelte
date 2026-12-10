@@ -1,6 +1,7 @@
 <script lang="ts">
   import { fileUrl } from "@lantharos/sabine";
   import Gamepad from "~icons/solar/gamepad-bold";
+  import { dialogs } from "../../../lib/dialogs.svelte";
   import { clipper } from "../../../lib/recording/clipper.svelte";
   import Switch from "../../settings/Switch.svelte";
   import PanelHead from "./PanelHead.svelte";
@@ -30,10 +31,22 @@
     {#if current.game.cover}
       <img src={fileUrl(current.game.cover)} alt="" class="size-10 rounded-[9px] object-cover" draggable="false" />
     {/if}
-    <p class="flex items-center gap-2 text-[14.5px] font-medium">
-      {#if ready}<span class="size-[7px] rounded-full bg-accent"></span>{/if}
-      {ready ? `Recording ${current.game.name}` : `Looking for ${current.game.name}`}
-    </p>
+    {#if current.blind}
+      <p class="text-[14.5px] font-medium">Kadar can't see {current.game.name}</p>
+      <button
+        type="button"
+        class="text-[13px] text-muted underline-offset-2 hover:text-fg hover:underline"
+        onclick={() => {
+          close();
+          dialogs.show("blind");
+        }}>Why?</button
+      >
+    {:else}
+      <p class="flex items-center gap-2 text-[14.5px] font-medium">
+        {#if ready}<span class="size-[7px] rounded-full bg-accent"></span>{/if}
+        {ready ? `Recording ${current.game.name}` : `Looking for ${current.game.name}`}
+      </p>
+    {/if}
   {:else}
     <Gamepad class="size-5 text-muted" />
     <p class="text-[14.5px] font-medium">Waiting for a game</p>

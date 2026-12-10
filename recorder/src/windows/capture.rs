@@ -53,10 +53,6 @@ impl Capture {
             }?,
         };
         let size = item.Size()?;
-        pipeline
-            .lock()
-            .expect("capture pipeline is poisoned")
-            .configure(dimensions(size))?;
         let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(&device, FORMAT, BUFFERS, size)?;
         let session = pool.CreateCaptureSession(&item)?;
         session.SetIsCursorCaptureEnabled(true)?;
@@ -112,12 +108,10 @@ fn arrived(
 ) -> Result<()> {
     let frame = pool.TryGetNextFrame()?;
     let content = frame.ContentSize()?;
-    let mut pipeline = pipeline.lock().expect("capture pipeline is poisoned");
     let mut size = current.lock().expect("capture size is poisoned");
     if content != *size {
         *size = content;
-        pool.Recreate(device, FORMAT, BUFFERS, content)?;
-        return pipeline.configure(dimensions(content));
+        return Ok(pool.Recreate(device, FORMAT, BUFFERS, content)?);
     }
     let texture: ID3D11Texture2D = unsafe {
         frame
@@ -126,6 +120,7 @@ fn arrived(
             .GetInterface()
     }?;
     let pts = clock.since(frame.SystemRelativeTime()?.Duration);
+    let mut pipeline = pipeline.lock().expect("capture pipeline is poisoned");
     pipeline.frame(&texture, dimensions(content), pts)
 }
 

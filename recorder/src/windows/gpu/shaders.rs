@@ -14,6 +14,7 @@ pub struct Shaders {
     pub luma: ID3D11PixelShader,
     pub chroma: ID3D11PixelShader,
     pub thumbnail: ID3D11PixelShader,
+    game: [ID3D11PixelShader; 4],
     smooth: ID3D11SamplerState,
 }
 
@@ -53,8 +54,20 @@ impl Shaders {
             luma: pixel(s!("luma"))?,
             chroma: pixel(s!("chroma"))?,
             thumbnail: pixel(s!("thumbnail"))?,
+            game: [
+                pixel(s!("game_upright"))?,
+                pixel(s!("game_flipped"))?,
+                pixel(s!("game_linear"))?,
+                pixel(s!("game_linear_flipped"))?,
+            ],
             smooth: smooth.context("Direct3D returned no sampler")?,
         })
+    }
+
+    /// Draws a game's frame upright and gamma encoded, whichever way up and
+    /// in whichever light the game rendered it.
+    pub fn game(&self, flip: bool, linear: bool) -> &ID3D11PixelShader {
+        &self.game[usize::from(flip) | usize::from(linear) << 1]
     }
 
     pub fn draw(

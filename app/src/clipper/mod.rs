@@ -1,3 +1,7 @@
+#[cfg(target_os = "windows")]
+mod blind;
+#[cfg(target_os = "windows")]
+mod game_capture;
 mod recording;
 
 use std::{sync::OnceLock, time::Duration};
@@ -34,7 +38,14 @@ pub struct ClipperState {
     marks: u32,
     paused: bool,
     game: Option<GameInfo>,
+    blind: Option<Blind>,
     error: Option<String>,
+}
+
+#[derive(Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Blind {
+    anti_cheat: Option<String>,
 }
 
 #[derive(Deserialize, Type)]
@@ -55,6 +66,7 @@ struct Inner {
     seen: bool,
     paused: bool,
     recording: Option<Recording>,
+    blind: bool,
     error: Option<String>,
 }
 
@@ -233,6 +245,9 @@ impl Clipper {
                         clipper().ended(generation, result).await;
                     });
                     inner.seen = false;
+                    inner.blind = false;
+                    #[cfg(target_os = "windows")]
+                    blind::watch(&recorder, generation);
                     let first_frame = recorder.first_frame();
                     let announce = !resuming && inner.running.is_some();
                     sabine::async_runtime().spawn(async move {
@@ -266,6 +281,19 @@ impl Clipper {
             inner.seen = true;
             self.publish(&inner);
         }
+    }
+
+    #[cfg(target_os = "windows")]
+    async fn blind(&self, generation: u64, blind: bool) {
+        let mut inner = self.inner.lock().await;
+        if inner.generation != generation || inner.blind == blind {
+            return;
+        }
+        inner.blind = blind;
+        if blind && let Some(game) = inner.game() {
+            overlay::show(Notice::Blind, &game.name);
+        }
+        self.publish(&inner);
     }
 
     async fn announce(&self, generation: u64) {
@@ -331,6 +359,13 @@ impl Clipper {
             marks: inner.recording.as_ref().map_or(0, Recording::marks),
             paused: inner.paused,
             game: inner.game().map(games::info),
+            blind: (inner.blind && inner.recorder.is_some()).then(|| Blind {
+                anti_cheat: inner
+                    .running
+                    .as_ref()
+                    .and_then(|running| running.anti_cheat)
+                    .map(String::from),
+            }),
             error: inner.error.clone(),
         }
     }
@@ -346,6 +381,10 @@ async fn start(
         quality: settings.quality.into(),
         microphone: settings.microphone,
         window: running.and_then(|running| running.window),
+        #[cfg(target_os = "windows")]
+        game_capture: running.and_then(game_capture::files),
+        #[cfg(target_os = "linux")]
+        game_capture: None,
         game: running.map(|running| kadar_recorder::Game {
             name: running.game.name.clone(),
             app_ids: running

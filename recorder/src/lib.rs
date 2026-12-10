@@ -43,6 +43,12 @@ impl Recorder {
         self.0.clips().first_frame()
     }
 
+    /// Whether the game fills the screen but Kadar can't see it.
+    #[cfg(target_os = "windows")]
+    pub fn blind(&self) -> tokio::sync::watch::Receiver<bool> {
+        self.0.blind()
+    }
+
     pub fn ended(&self) -> impl Future<Output = Result<()>> + Send + 'static {
         self.0.ended()
     }

@@ -38,3 +38,34 @@ float4 thumbnail(Corner corner) : SV_Target {
         + frame.Sample(smooth, corner.uv + float2(step.x, step.y)).rgb;
     return float4(rgb * 0.25, 1.0);
 }
+
+float3 encoded(float3 light) {
+    light = saturate(light);
+    return light <= 0.0031308 ? light * 12.92 : 1.055 * pow(light, 1.0 / 2.4) - 0.055;
+}
+
+float3 game(Corner corner, bool flip) {
+    int2 position = int2(corner.position.xy);
+    if (flip) {
+        uint width, height;
+        frame.GetDimensions(width, height);
+        position.y = int(height) - 1 - position.y;
+    }
+    return frame.Load(int3(position, 0)).rgb;
+}
+
+float4 game_upright(Corner corner) : SV_Target {
+    return float4(game(corner, false), 1.0);
+}
+
+float4 game_flipped(Corner corner) : SV_Target {
+    return float4(game(corner, true), 1.0);
+}
+
+float4 game_linear(Corner corner) : SV_Target {
+    return float4(encoded(game(corner, false)), 1.0);
+}
+
+float4 game_linear_flipped(Corner corner) : SV_Target {
+    return float4(encoded(game(corner, true)), 1.0);
+}

@@ -19,6 +19,8 @@ pub enum Notice {
     Saved,
     Recording,
     Recorded,
+    #[cfg(target_os = "windows")]
+    Blind,
 }
 
 impl Notice {
@@ -31,6 +33,8 @@ impl Notice {
             Self::Saved => "saved",
             Self::Recording => "recording",
             Self::Recorded => "recorded",
+            #[cfg(target_os = "windows")]
+            Self::Blind => "blind",
         };
         format!(
             "#overlay/{kind}/{}/{}/{}",

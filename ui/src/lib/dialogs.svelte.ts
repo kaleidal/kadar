@@ -1,4 +1,4 @@
-type Dialog = "account" | "plan" | "medal" | "backup" | "update" | null;
+type Dialog = "account" | "plan" | "medal" | "backup" | "update" | "blind" | null;
 
 class Dialogs {
   open = $state<Dialog>(null);

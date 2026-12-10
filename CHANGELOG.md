@@ -1,3 +1,11 @@
+# Kadar 0.2.2
+
+- Clip games in exclusive fullscreen on Windows. Kadar captures them from inside the game with OBS's game capture.
+- When a game's anti-cheat keeps Kadar out of exclusive fullscreen, Kadar tells you in game and shows how to clip it.
+- Clips stay as long as your replay length, even when the game's picture stands still.
+- Updates on Windows install when you restart Kadar.
+- Kadar is now licensed under the GNU General Public License, version 3 or later.
+
 # Kadar 0.2.1
 
 - Choose where Kadar saves clips in Settings.

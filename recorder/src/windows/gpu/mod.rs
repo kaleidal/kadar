@@ -2,7 +2,7 @@ mod convert;
 mod device;
 mod shaders;
 mod thumbnail;
-mod views;
+pub mod views;
 
 pub use convert::Nv12;
 pub use device::{Gpu, texture};
