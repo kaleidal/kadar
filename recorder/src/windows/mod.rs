@@ -3,6 +3,7 @@ mod capture;
 mod clock;
 mod gpu;
 mod pipeline;
+mod repeat;
 
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -19,6 +20,7 @@ use capture::Capture;
 use clock::Clock;
 use gpu::Gpu;
 use pipeline::Pipeline;
+use repeat::Repeater;
 
 type Outcome = Option<Result<(), String>>;
 
@@ -73,7 +75,7 @@ fn join_apartment() -> Result<()> {
 
 pub struct Session {
     clips: Clips,
-    sources: Agile<(Capture, Audio)>,
+    sources: Agile<(Capture, Repeater, Audio)>,
     report: Report,
     outcome: watch::Receiver<Outcome>,
 }
@@ -115,10 +117,12 @@ impl Session {
         };
         let inputs = Input::everything(settings.window, settings.microphone);
         let audio = Audio::start(&inputs, &output, clock, &report)?;
+        let repeater =
+            Repeater::start(pipeline.clone(), clock, settings.framerate, report.clone())?;
         let capture = Capture::start(settings.window, device, pipeline, clock, report.clone())?;
         Ok(Self {
             clips,
-            sources: Agile((capture, audio)),
+            sources: Agile((capture, repeater, audio)),
             report,
             outcome,
         })

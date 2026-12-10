@@ -170,12 +170,43 @@ impl Pipeline {
         content: (u32, u32),
         pts: Duration,
     ) -> Result<()> {
-        let Some(target) = self.target.as_mut() else {
+        let Some(target) = &self.target else {
             return Ok(());
         };
+        let size = (content.0.min(target.size.0), content.1.min(target.size.1));
+        self.submit(source, size, pts)
+    }
+
+    /// Encodes the last frame again once capture has sent nothing for a
+    /// whole frame, as it does while the picture stands still, so the video
+    /// keeps time with the sound.
+    pub fn repeat(&mut self, now: Duration) -> Result<()> {
+        let Some(target) = &self.target else {
+            return Ok(());
+        };
+        let Some(last) = target.last else {
+            return Ok(());
+        };
+        if now < self.next + self.interval() {
+            return Ok(());
+        }
+        let source = target.slots[last].clone();
+        let size = target.size;
+        self.submit(&source, size, now)
+    }
+
+    fn interval(&self) -> Duration {
+        Duration::from_secs(1) / self.framerate
+    }
+
+    fn submit(&mut self, source: &ID3D11Texture2D, size: (u32, u32), pts: Duration) -> Result<()> {
         if pts < self.next {
             return Ok(());
         }
+        let interval = self.interval();
+        let Some(target) = self.target.as_mut() else {
+            return Ok(());
+        };
         let slot = match &mut target.backend {
             Backend::Nvenc(encoder) => encoder.acquire()?,
             Backend::MediaFoundation { encoder, .. } => encoder.acquire(),
@@ -183,27 +214,29 @@ impl Pipeline {
         let Some(slot) = slot else {
             return Ok(());
         };
-        let interval = Duration::from_secs(1) / self.framerate;
         self.next = (self.next + interval).max(pts + interval / 2);
-        let region = D3D11_BOX {
-            left: 0,
-            top: 0,
-            front: 0,
-            right: content.0.min(target.size.0),
-            bottom: content.1.min(target.size.1),
-            back: 1,
-        };
-        unsafe {
-            self.gpu.context.CopySubresourceRegion(
-                &target.slots[slot],
-                0,
-                0,
-                0,
-                0,
-                source,
-                0,
-                Some(&region),
-            );
+        let destination = &target.slots[slot];
+        if destination != source {
+            let region = D3D11_BOX {
+                left: 0,
+                top: 0,
+                front: 0,
+                right: size.0,
+                bottom: size.1,
+                back: 1,
+            };
+            unsafe {
+                self.gpu.context.CopySubresourceRegion(
+                    destination,
+                    0,
+                    0,
+                    0,
+                    0,
+                    source,
+                    0,
+                    Some(&region),
+                );
+            }
         }
         target.last = Some(slot);
         match &mut target.backend {
