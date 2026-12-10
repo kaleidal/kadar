@@ -9,8 +9,9 @@ export function Terms() {
     >
       <h2>Using Kadar</h2>
       <p>
-        You can use the app for free, with or without an account. We give you a personal, non-exclusive license to install and use it
-        on your own devices. Please don't resell it, or reverse engineer it to get around its limits.
+        You can use the app for free, with or without an account. It's free software under the GNU General Public License, version 3
+        or later, so you can also study, change and share it under that license. Please don't use it to get around the limits of
+        Kadar's cloud.
       </p>
       <p>
         You need to be at least 13 to use Kadar, and old enough where you live to agree to these terms, or have a parent or guardian

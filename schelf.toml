@@ -4,7 +4,7 @@ kind = "app"
 format = "sabine"
 permissions = "Sabine.toml"
 listing = "store/"
-licence = "MIT"
+licence = "GPL-3.0-or-later"
 repository = "kaleidal/kadar"
 platforms = ["linux-x86_64", "windows-x86_64"]
 
