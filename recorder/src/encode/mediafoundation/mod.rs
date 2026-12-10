@@ -20,6 +20,7 @@ use crate::{mp4::nal, windows::Agile};
 use transform::{Output, Transform};
 
 const SPS: u8 = 7;
+const IDR: u8 = 5;
 const TICK: u128 = 100;
 
 pub struct Encoder {
@@ -102,6 +103,8 @@ struct Encoding {
     transform: Transform,
     samples: Vec<IMFSample>,
     frame_duration: i64,
+    keyframe_interval: u64,
+    submitted: u64,
     in_flight: VecDeque<usize>,
     parameter_sets: Option<Vec<u8>>,
     _startup: Startup,
@@ -144,6 +147,8 @@ impl Encoding {
             transform,
             samples,
             frame_duration: 10_000_000 / i64::from(settings.framerate),
+            keyframe_interval: u64::from(settings.framerate),
+            submitted: 0,
             in_flight: VecDeque::new(),
             parameter_sets: None,
             _startup: startup,
@@ -189,6 +194,10 @@ impl Encoding {
             sample.SetSampleTime((pts.as_nanos() / TICK) as i64)?;
             sample.SetSampleDuration(self.frame_duration)?;
         }
+        if self.submitted.is_multiple_of(self.keyframe_interval) {
+            self.transform.force_keyframe();
+        }
+        self.submitted += 1;
         self.transform.input(sample)?;
         self.in_flight.push_back(index);
         Ok(())
@@ -200,8 +209,6 @@ impl Encoding {
         done: &Sender<usize>,
         sink: &mut impl FnMut(Packet),
     ) -> Result<()> {
-        let keyframe = unsafe { sample.GetUINT32(&MFSampleExtension_CleanPoint) }
-            .is_ok_and(|value| value != 0);
         let pts = Duration::from_nanos(unsafe { sample.GetSampleTime() }? as u64 * TICK as u64);
         let buffer = unsafe { sample.ConvertToContiguousBuffer() }?;
         let mut data = std::ptr::null_mut();
@@ -209,6 +216,7 @@ impl Encoding {
         unsafe { buffer.Lock(&mut data, None, Some(&mut length)) }?;
         let mut bytes = unsafe { std::slice::from_raw_parts(data, length as usize) }.to_vec();
         unsafe { buffer.Unlock() }?;
+        let keyframe = nal::units(&bytes).any(|unit| unit[0] & 0x1f == IDR);
         if keyframe {
             bytes = self.with_parameter_sets(bytes)?;
         }

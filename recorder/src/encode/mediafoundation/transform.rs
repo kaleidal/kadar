@@ -21,6 +21,7 @@ pub enum Output {
 
 pub struct Transform {
     inner: IMFTransform,
+    codec: Option<ICodecAPI>,
     pub events: Option<IMFMediaEventGenerator>,
     output: MFT_OUTPUT_STREAM_INFO,
     _manager: Option<IMFDXGIDeviceManager>,
@@ -63,7 +64,10 @@ impl Transform {
             }?;
             manager = Some(created);
         }
-        tune(&inner, settings);
+        let codec = inner.cast::<ICodecAPI>().ok();
+        if let Some(codec) = &codec {
+            tune(codec, settings);
+        }
         unsafe { inner.SetOutputType(STREAM, &media_type(&MFVideoFormat_H264, settings)?, 0) }?;
         unsafe { inner.SetInputType(STREAM, &media_type(&MFVideoFormat_NV12, settings)?, 0) }?;
         let output = unsafe { inner.GetOutputStreamInfo(STREAM) }?;
@@ -74,10 +78,20 @@ impl Transform {
         let events = asynchronous.then(|| inner.cast()).transpose()?;
         Ok(Self {
             inner,
+            codec,
             events,
             output,
             _manager: manager,
         })
+    }
+
+    /// Asks for the next frame to be a keyframe, which encoders that ignore
+    /// the requested keyframe interval still honour.
+    pub fn force_keyframe(&self) {
+        if let Some(codec) = &self.codec {
+            let _ =
+                unsafe { codec.SetValue(&CODECAPI_AVEncVideoForceKeyFrame, &VARIANT::from(1u32)) };
+        }
     }
 
     pub fn input(&self, sample: &IMFSample) -> windows::core::Result<()> {
@@ -204,10 +218,7 @@ fn media_type(subtype: &windows::core::GUID, settings: &Settings) -> Result<IMFM
     Ok(media)
 }
 
-fn tune(transform: &IMFTransform, settings: &Settings) {
-    let Ok(codec) = transform.cast::<ICodecAPI>() else {
-        return;
-    };
+fn tune(codec: &ICodecAPI, settings: &Settings) {
     let values = [
         (CODECAPI_AVLowLatencyMode, VARIANT::from(true)),
         (CODECAPI_AVEncMPVDefaultBPictureCount, VARIANT::from(0u32)),
