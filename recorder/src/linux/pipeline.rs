@@ -2,7 +2,7 @@ use std::{
     collections::{HashMap, hash_map::Entry},
     os::fd::RawFd,
     sync::{Arc, Mutex},
-    time::Instant,
+    time::{Duration, Instant},
 };
 
 use anyhow::{Result, bail};
@@ -47,6 +47,7 @@ pub struct Pipeline {
     target: Option<Target>,
     images: HashMap<usize, Image>,
     last: Option<usize>,
+    captured: Duration,
     epoch: Instant,
 }
 
@@ -68,6 +69,7 @@ impl Pipeline {
             target: None,
             images: HashMap::new(),
             last: None,
+            captured: Duration::ZERO,
             epoch,
         })
     }
@@ -145,13 +147,34 @@ impl Pipeline {
             })?),
         };
         self.last = Some(buffer);
-        self.backend.encode(
-            &self.egl,
-            &target.blit,
-            image.texture,
-            slot,
-            self.epoch.elapsed(),
-        )
+        self.captured = self.epoch.elapsed();
+        self.backend
+            .encode(&self.egl, &target.blit, image.texture, slot, self.captured)
+    }
+
+    /// Encodes the last frame again once the desktop has sent nothing for
+    /// a frame and a half, as it does while the picture stands still, so
+    /// the video keeps time with the sound.
+    pub fn repeat(&mut self) -> Result<()> {
+        let now = self.epoch.elapsed();
+        if now < self.captured + self.interval() * 3 / 2 {
+            return Ok(());
+        }
+        let (Some(target), Some(image)) = (
+            &self.target,
+            self.last.and_then(|buffer| self.images.get(&buffer)),
+        ) else {
+            return Ok(());
+        };
+        let Some(slot) = self.backend.acquire()? else {
+            return Ok(());
+        };
+        self.backend
+            .encode(&self.egl, &target.blit, image.texture, slot, now)
+    }
+
+    pub fn interval(&self) -> Duration {
+        Duration::from_secs(1) / self.framerate
     }
 
     pub fn thumbnail(&self) -> Result<Option<Thumbnail>> {

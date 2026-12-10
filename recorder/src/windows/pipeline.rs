@@ -48,6 +48,7 @@ pub struct Pipeline {
     quality: Quality,
     target: Option<Target>,
     next: Duration,
+    captured: Duration,
 }
 
 unsafe impl Send for Pipeline {}
@@ -68,6 +69,7 @@ impl Pipeline {
             quality,
             target: None,
             next: Duration::ZERO,
+            captured: Duration::ZERO,
         })
     }
 
@@ -174,12 +176,13 @@ impl Pipeline {
             return Ok(());
         };
         let size = (content.0.min(target.size.0), content.1.min(target.size.1));
+        self.captured = pts;
         self.submit(source, size, pts)
     }
 
     /// Encodes the last frame again once capture has sent nothing for a
-    /// whole frame, as it does while the picture stands still, so the video
-    /// keeps time with the sound.
+    /// frame and a half, as it does while the picture stands still, so the
+    /// video keeps time with the sound.
     pub fn repeat(&mut self, now: Duration) -> Result<()> {
         let Some(target) = &self.target else {
             return Ok(());
@@ -187,7 +190,7 @@ impl Pipeline {
         let Some(last) = target.last else {
             return Ok(());
         };
-        if now < self.next + self.interval() {
+        if now < self.captured + self.interval() * 3 / 2 {
             return Ok(());
         }
         let source = target.slots[last].clone();

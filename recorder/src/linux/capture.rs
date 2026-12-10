@@ -123,6 +123,19 @@ pub fn run(capture: Capture, quit: pw::channel::Receiver<()>) -> Result<()> {
         .map(|input| audio::connect(&core, input, &capture.output, epoch, &ending))
         .collect::<Result<Vec<_>>>()?;
 
+    let repeats = mainloop.loop_().add_timer({
+        let pipeline = pipeline.clone();
+        let ending = ending.clone();
+        move |_| {
+            if let Err(error) = pipeline.borrow_mut().repeat() {
+                ending.fail(error);
+            }
+        }
+    });
+    let interval = pipeline.borrow().interval();
+    repeats
+        .update_timer(Some(interval), Some(interval))
+        .into_result()?;
     let _snapshots = capture.snapshots.attach(mainloop.loop_(), {
         move |reply: oneshot::Sender<Thumbnail>| match pipeline.borrow().thumbnail() {
             Ok(Some(thumbnail)) => {
