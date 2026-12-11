@@ -1,3 +1,7 @@
+# Kadar 0.2.3
+
+- Kadar runs on Sabine 0.122.
+
 # Kadar 0.2.2
 
 - Clip games in exclusive fullscreen on Windows. Kadar captures them from inside the game with OBS's game capture.
