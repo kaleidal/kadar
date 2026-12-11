@@ -1930,7 +1930,7 @@ dependencies = [
 
 [[package]]
 name = "kadar"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "dirs",
@@ -1956,7 +1956,7 @@ dependencies = [
 
 [[package]]
 name = "kadar-export"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "gstreamer",
@@ -1970,7 +1970,7 @@ dependencies = [
 
 [[package]]
 name = "kadar-recorder"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "ashpd",
