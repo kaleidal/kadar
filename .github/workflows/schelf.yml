@@ -37,7 +37,7 @@ jobs:
   build:
     needs: version
     if: needs.version.outputs.changed == 'true'
-    uses: Lantharos/Sabine/.github/workflows/release-app.yml@v0.121
+    uses: Lantharos/Sabine/.github/workflows/release-app.yml@405cf706b739ffc16bd9f39c69fbbaeea8d759d8
     with:
       sabine_version: v0.121
       platforms: linux-x86_64 windows-x86_64
