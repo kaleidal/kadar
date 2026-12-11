@@ -37,9 +37,9 @@ jobs:
   build:
     needs: version
     if: needs.version.outputs.changed == 'true'
-    uses: Lantharos/Sabine/.github/workflows/release-app.yml@405cf706b739ffc16bd9f39c69fbbaeea8d759d8
+    uses: Lantharos/Sabine/.github/workflows/release-app.yml@v0.122
     with:
-      sabine_version: v0.121
+      sabine_version: v0.122
       platforms: linux-x86_64 windows-x86_64
       linux_packages: libpipewire-0.3-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
       accept_wix_eula: true
