@@ -76,7 +76,7 @@ main { width: min(1180px, 100%); margin: 0 auto; padding: 8px 20px 64px; }
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.45); transition: transform 180ms ease, opacity 180ms ease;
 }
 .stage .big:hover { transform: scale(1.06); }
-.stage .big svg { width: 30px; height: 30px; margin-left: 4px; }
+.stage .big svg { width: 30px; height: 30px; }
 .stage.playing .big { opacity: 0; transform: scale(0.9); pointer-events: none; }
 .bar {
   position: absolute; left: 0; right: 0; bottom: 0; padding: 36px 14px 12px;

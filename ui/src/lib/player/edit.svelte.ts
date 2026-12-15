@@ -80,6 +80,10 @@ export class Editor {
     this.saved = this.snapshot();
   }
 
+  follow(clip: Clip) {
+    this.clip = clip;
+  }
+
   resize(duration: number) {
     if (Math.abs(duration - this.duration) < 0.01) return;
     this.duration = duration;

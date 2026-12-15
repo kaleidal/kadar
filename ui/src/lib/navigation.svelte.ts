@@ -2,16 +2,19 @@ import type { Clip } from "../bindings";
 
 export type Page = { name: "clips" } | { name: "games" } | { name: "game"; id: string } | { name: "settings" };
 
-type Place = { page: Page; clip: Clip | null };
+type Place = { page: Page; clip: Clip | null; view: number };
+
+let views = 0;
 
 export type Unsaved = { has: () => boolean; save: () => void; discard: () => void };
 
 class Navigation {
-  private history = $state<Place[]>([{ page: { name: "clips" }, clip: null }]);
+  private history = $state<Place[]>([{ page: { name: "clips" }, clip: null, view: views }]);
   private index = $state(0);
 
   readonly page = $derived(this.history[this.index].page);
   readonly clip = $derived(this.history[this.index].clip);
+  readonly view = $derived(this.history[this.index].view);
   readonly canGoBack = $derived(this.index > 0);
   readonly canGoForward = $derived(this.index < this.history.length - 1);
   editing = $state(false);
@@ -20,18 +23,18 @@ class Navigation {
   pending = $state<(() => void) | null>(null);
 
   go(page: Page) {
-    this.leave(() => this.visit({ page, clip: null }));
+    this.leave(() => this.visit({ page, clip: null, view: ++views }));
   }
 
   settings(section?: string) {
     this.leave(() => {
-      this.visit({ page: { name: "settings" }, clip: null });
+      this.visit({ page: { name: "settings" }, clip: null, view: ++views });
       if (section) requestAnimationFrame(() => document.getElementById(section)?.scrollIntoView({ block: "start" }));
     });
   }
 
   open(clip: Clip) {
-    this.leave(() => this.visit({ page: this.page, clip }));
+    this.leave(() => this.visit({ page: this.page, clip, view: ++views }));
   }
 
   back() {
@@ -50,7 +53,7 @@ class Navigation {
   }
 
   step(clip: Clip, next: Clip) {
-    this.leave(() => this.replace(clip, next));
+    this.leave(() => this.reopen(clip, next));
   }
 
   settle(choice: "save" | "discard" | "stay") {
@@ -68,6 +71,10 @@ class Navigation {
 
   replace(clip: Clip, next: Clip) {
     this.history = this.history.map((place) => (place.clip?.path === clip.path ? { ...place, clip: next } : place));
+  }
+
+  reopen(clip: Clip, next: Clip) {
+    this.history = this.history.map((place) => (place.clip?.path === clip.path ? { ...place, clip: next, view: ++views } : place));
   }
 
   refresh(clips: Clip[]) {

@@ -24,10 +24,17 @@ pub struct Preview {
     path: String,
 }
 
-#[derive(Clone, Serialize, Deserialize, Type)]
+#[derive(Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Filmstrip {
     image: String,
+    #[serde(flatten)]
+    layout: Layout,
+}
+
+#[derive(Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Layout {
     frames: u32,
     frame_width: u32,
     frame_height: u32,
@@ -76,17 +83,20 @@ pub async fn scrubber(request: Preview) -> Result<Filmstrip, CommandError> {
 fn sprite(clip: &Path, kind: &str, height: u32, every: f64) -> Result<Filmstrip, CommandError> {
     let image = sidecar::path(clip, &format!("{kind}.jpg"));
     let notes = sidecar::path(clip, &format!("{kind}.json"));
+    let filmstrip = |layout| Filmstrip {
+        image: image.to_string_lossy().into_owned(),
+        layout,
+    };
     if fresh(clip, &notes)
-        && let Some(filmstrip) = fs::read(&notes)
+        && let Some(layout) = fs::read(&notes)
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
     {
-        return Ok(filmstrip);
+        return Ok(filmstrip(layout));
     }
     let strip = preview::filmstrip(clip, height, Duration::from_secs_f64(every))
         .map_err(|error| CommandError::new(format!("Couldn't make the filmstrip: {error:#}")))?;
-    let filmstrip = Filmstrip {
-        image: image.to_string_lossy().into_owned(),
+    let layout = Layout {
         frames: strip.frames,
         frame_width: strip.frame_width,
         frame_height: strip.frame_height,
@@ -95,9 +105,9 @@ fn sprite(clip: &Path, kind: &str, height: u32, every: f64) -> Result<Filmstrip,
     store(&image, &strip.jpeg)?;
     store(
         &notes,
-        &serde_json::to_vec(&filmstrip).expect("filmstrips serialize"),
+        &serde_json::to_vec(&layout).expect("filmstrips serialize"),
     )?;
-    Ok(filmstrip)
+    Ok(filmstrip(layout))
 }
 
 pub async fn waveforms(request: Preview) -> Result<Waveforms, CommandError> {

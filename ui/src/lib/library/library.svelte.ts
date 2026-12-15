@@ -56,7 +56,7 @@ class Library {
   async keep(clip: Clip) {
     await report(async () => {
       const kept = await commands.cloudKeep({ id: clip.upload!.id });
-      navigation.replace(clip, kept);
+      navigation.reopen(clip, kept);
       this.insert(kept);
     });
   }

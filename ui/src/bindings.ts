@@ -205,11 +205,7 @@ export type Exported = {
 
 export type Filmstrip = {
 	image: string,
-	frames: number,
-	frameWidth: number,
-	frameHeight: number,
-	every: number,
-};
+} & Layout;
 
 export type GameInfo = {
 	id: string,
@@ -240,6 +236,13 @@ export type Imported = {
 	failed: number,
 	/**  Whether the import was stopped before it got through every clip. */
 	cancelled: boolean,
+};
+
+export type Layout = {
+	frames: number,
+	frameWidth: number,
+	frameHeight: number,
+	every: number,
 };
 
 export type Library = {

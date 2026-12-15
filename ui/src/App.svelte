@@ -27,10 +27,10 @@
   import type { Clip } from "./bindings";
 
   let root = $state<HTMLElement>();
-  let shown = $state<Clip | null>(null);
+  let shown = $state<{ clip: Clip; view: number } | null>(null);
 
   $effect.pre(() => {
-    if (navigation.clip) shown = navigation.clip;
+    if (navigation.clip) shown = { clip: navigation.clip, view: navigation.view };
   });
 
   const signedIn = $derived(cloud.account?.email);
@@ -64,8 +64,8 @@
       class="absolute z-40 flex overflow-hidden {navigation.editing || navigation.fullscreen ? 'inset-0' : 'top-[60px] right-2 bottom-2 left-[72px] rounded-[16px]'}"
       transition:fade={{ duration: 160 }}
     >
-      {#key shown.path}
-        <Player clip={shown} {root} />
+      {#key shown.view}
+        <Player clip={shown.clip} {root} />
       {/key}
     </div>
   {/if}

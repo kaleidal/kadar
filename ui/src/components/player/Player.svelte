@@ -51,6 +51,8 @@
   const previous = $derived(position > 0 ? siblings[position - 1] : null);
   const next = $derived(position >= 0 && position < siblings.length - 1 ? siblings[position + 1] : null);
 
+  $effect(() => editor.follow(clip));
+
   const toggle = () => transport.toggle();
   const seek = (to: number, precise: boolean) => transport.seek(to, precise);
 
