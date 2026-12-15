@@ -31,14 +31,14 @@
   </PanelHead>
 
   {#if current.paused}
-    <div class="mx-4 mb-2 flex flex-col items-center gap-2 rounded-[12px] bg-raised px-4 py-5 text-center">
+    <div class="mx-4 mb-2 flex flex-col items-center gap-2 rounded-[12px] bg-chip px-4 py-5 text-center">
       <Gamepad class="size-5 text-muted" />
       <p class="text-[14.5px] font-medium">Recording is off</p>
     </div>
   {:else if current.game}
     {@const game = current.game}
     <div class="mx-4 mb-2 grid grid-cols-[minmax(0,1fr)_96px] gap-2">
-      <div class="relative flex min-h-[92px] flex-col items-center justify-center gap-2 overflow-hidden rounded-[12px] bg-raised px-3 py-4 text-center">
+      <div class="relative flex min-h-[92px] flex-col items-center justify-center gap-2 overflow-hidden rounded-[12px] bg-chip px-3 py-4 text-center">
         {#if game.cover}
           <img src={fileUrl(game.cover)} alt="" class="size-10 rounded-[9px] object-cover" draggable="false" />
         {:else if current.chosen}
@@ -74,7 +74,7 @@
       </div>
       <button
         type="button"
-        class="flex flex-col items-center justify-center gap-1.5 rounded-[12px] bg-raised text-[13px] font-medium text-muted transition-colors hover:bg-edge hover:text-fg"
+        class="flex flex-col items-center justify-center gap-1.5 rounded-[12px] bg-chip text-[13px] font-medium text-muted transition-colors hover:bg-edge hover:text-fg"
         onclick={() => (picking = true)}
       >
         <AddCircle class="size-5" />
@@ -84,7 +84,7 @@
   {:else}
     <button
       type="button"
-      class="mx-4 mb-2 flex w-[calc(100%-2rem)] flex-col items-center gap-1.5 rounded-[12px] bg-raised px-4 py-5 text-center transition-colors hover:bg-edge"
+      class="mx-4 mb-2 flex w-[calc(100%-2rem)] flex-col items-center gap-1.5 rounded-[12px] bg-chip px-4 py-5 text-center transition-colors hover:bg-edge"
       onclick={() => (picking = true)}
     >
       <Gamepad class="size-5 text-muted" />

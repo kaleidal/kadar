@@ -42,7 +42,7 @@
         class="flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left transition-colors hover:bg-fg/5"
         onclick={() => pick(window)}
       >
-        <span class="grid size-9 shrink-0 place-items-center rounded-[9px] bg-raised text-muted">
+        <span class="grid size-9 shrink-0 place-items-center rounded-[9px] bg-chip text-muted">
           <WindowFrame class="size-[18px]" />
         </span>
         <span class="min-w-0">
