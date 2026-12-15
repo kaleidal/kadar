@@ -1,3 +1,11 @@
+# Kadar 0.2.5
+
+- When Kadar doesn't find your game, pick its window from the recorder menu and Kadar clips that instead.
+- Renaming a clip keeps the player open, along with any trim you haven't saved.
+- Fix the filmstrip going blank after renaming a clip.
+- Sharing carries on when the connection drops partway through an upload.
+- Kadar runs on Sabine 0.127.
+
 # Kadar 0.2.4
 
 - Kadar runs on Sabine 0.126.
