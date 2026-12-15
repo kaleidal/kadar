@@ -1,5 +1,6 @@
 #[cfg(target_os = "windows")]
 mod blind;
+mod chosen;
 #[cfg(target_os = "windows")]
 mod game_capture;
 mod recording;
@@ -21,6 +22,7 @@ use crate::{
 };
 use recording::Recording;
 
+pub use chosen::{choose, windows};
 pub use recording::{
     mark, mark_in_background, record_in_background, start_recording, stop_recording,
 };
@@ -38,6 +40,8 @@ pub struct ClipperState {
     marks: u32,
     paused: bool,
     game: Option<GameInfo>,
+    /// Whether the game is a window picked by hand rather than one Kadar found.
+    chosen: bool,
     blind: Option<Blind>,
     error: Option<String>,
 }
@@ -61,6 +65,7 @@ struct Inner {
     recorder: Option<Recorder>,
     generation: u64,
     running: Option<Running>,
+    chosen: Option<Running>,
     capturing: Option<Running>,
     resuming: bool,
     seen: bool,
@@ -71,8 +76,12 @@ struct Inner {
 }
 
 impl Inner {
+    fn target(&self) -> Option<&Running> {
+        self.chosen.as_ref().or(self.running.as_ref())
+    }
+
     fn game(&self) -> Option<&Game> {
-        self.running.as_ref().map(|running| &running.game)
+        self.target().map(|running| &running.game)
     }
 }
 
@@ -229,14 +238,14 @@ impl Clipper {
     async fn reconcile(&self, inner: &mut Inner) -> Result<(), String> {
         let settings = settings::current();
         let resuming = std::mem::take(&mut inner.resuming);
-        let wanted = inner.recording.is_some() || (!inner.paused && inner.running.is_some());
-        if inner.capturing != inner.running {
+        let wanted = inner.recording.is_some() || (!inner.paused && inner.target().is_some());
+        if inner.capturing.as_ref() != inner.target() {
             self.close(inner).await;
         }
         match (wanted, inner.recorder.take()) {
-            (true, None) => match start(&settings, inner.running.as_ref()).await {
+            (true, None) => match start(&settings, inner.target()).await {
                 Ok(recorder) => {
-                    inner.capturing = inner.running.clone();
+                    inner.capturing = inner.target().cloned();
                     inner.generation += 1;
                     let generation = inner.generation;
                     let ended = recorder.ended();
@@ -249,7 +258,7 @@ impl Clipper {
                     #[cfg(target_os = "windows")]
                     blind::watch(&recorder, generation);
                     let first_frame = recorder.first_frame();
-                    let announce = !resuming && inner.running.is_some();
+                    let announce = !resuming && inner.target().is_some();
                     sabine::async_runtime().spawn(async move {
                         first_frame.await;
                         clipper().saw(generation).await;
@@ -331,7 +340,9 @@ impl Clipper {
         inner.recording = None;
         match result {
             Ok(()) => {
-                if let Some(running) = &mut inner.running {
+                if inner.chosen.take().is_none()
+                    && let Some(running) = &mut inner.running
+                {
                     running.window = None;
                 }
                 inner.error = None;
@@ -359,10 +370,10 @@ impl Clipper {
             marks: inner.recording.as_ref().map_or(0, Recording::marks),
             paused: inner.paused,
             game: inner.game().map(games::info),
+            chosen: inner.chosen.is_some(),
             blind: (inner.blind && inner.recorder.is_some()).then(|| Blind {
                 anti_cheat: inner
-                    .running
-                    .as_ref()
+                    .target()
                     .and_then(|running| running.anti_cheat)
                     .map(String::from),
             }),

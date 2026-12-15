@@ -5,6 +5,9 @@ import { invoke, listen, type CallOptions } from "@lantharos/sabine";
 export const commands = {
 	appVersion: (options?: CallOptions) => invoke<string>("app.version", {}, options),
 	appearanceLuft: (options?: CallOptions) => invoke<Luft | null>("appearance.luft", {}, options),
+	clipperChoose: (params: {
+		window?: Window | null,
+	}, options?: CallOptions) => invoke<ClipperState>("clipper.choose", params, options),
 	clipperMark: (options?: CallOptions) => invoke<ClipperState>("clipper.mark", {}, options),
 	clipperRetry: (options?: CallOptions) => invoke<ClipperState>("clipper.retry", {}, options),
 	clipperSave: (options?: CallOptions) => invoke<Clip>("clipper.save", {}, options),
@@ -14,6 +17,7 @@ export const commands = {
 	clipperStartRecording: (options?: CallOptions) => invoke<ClipperState>("clipper.startRecording", {}, options),
 	clipperState: (options?: CallOptions) => invoke<ClipperState>("clipper.state", {}, options),
 	clipperStopRecording: (options?: CallOptions) => invoke<ClipperState>("clipper.stopRecording", {}, options),
+	clipperWindows: (options?: CallOptions) => invoke<Window[]>("clipper.windows", {}, options),
 	cloudAccount: (options?: CallOptions) => invoke<Account | null>("cloud.account", {}, options),
 	cloudClips: (options?: CallOptions) => invoke<Clip[]>("cloud.clips", {}, options),
 	cloudDeleteAccount: (options?: CallOptions) => invoke<null>("cloud.deleteAccount", {}, options),
@@ -175,6 +179,8 @@ export type ClipperState = {
 	marks: number,
 	paused: boolean,
 	game: GameInfo | null,
+	/**  Whether the game is a window picked by hand rather than one Kadar found. */
+	chosen: boolean,
 	blind: Blind | null,
 	error: string | null,
 };
@@ -401,4 +407,11 @@ export type UploadProgress = {
 export type Waveforms = {
 	perSecond: number,
 	tracks: number[][],
+};
+
+/**  A window someone can pick for Kadar to record when it didn't find their game. */
+export type Window = {
+	title: string,
+	appId: string,
+	handle: string | null,
 };

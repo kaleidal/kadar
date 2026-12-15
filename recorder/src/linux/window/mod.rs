@@ -1,5 +1,6 @@
 mod access;
 mod buffer;
+mod list;
 mod pacing;
 mod session;
 mod toplevels;
@@ -37,6 +38,8 @@ use crate::settings::Game;
 use pacing::Pacing;
 use session::Recording;
 use toplevels::Details;
+
+pub use list::list;
 
 pub struct Window {
     connection: Connection,

@@ -4,6 +4,7 @@ mod capture;
 mod clock;
 mod game;
 mod gpu;
+mod list;
 mod pipeline;
 mod repeat;
 
@@ -25,6 +26,8 @@ use game::GameCapture;
 use gpu::Gpu;
 use pipeline::Pipeline;
 use repeat::Repeater;
+
+pub use list::windows;
 
 type Outcome = Option<Result<(), String>>;
 

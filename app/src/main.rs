@@ -47,6 +47,8 @@ fn main() {
                 .bridge_typed_async("clipper.save", clipper::save)
                 .bridge_typed_async("clipper.setPaused", clipper::set_paused)
                 .bridge_typed_async("clipper.retry", clipper::retry)
+                .bridge_typed_async("clipper.windows", clipper::windows)
+                .bridge_typed_async("clipper.choose", clipper::choose)
                 .bridge_typed_async("clipper.startRecording", clipper::start_recording)
                 .bridge_typed_async("clipper.stopRecording", clipper::stop_recording)
                 .bridge_typed_async("clipper.mark", clipper::mark)

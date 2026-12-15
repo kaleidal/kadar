@@ -1,11 +1,11 @@
 import { app } from "@lantharos/sabine";
-import { commands, events, type ClipperState, type SaveShortcut, type Settings } from "../../bindings";
+import { commands, events, type ClipperState, type SaveShortcut, type Settings, type Window } from "../../bindings";
 import { label } from "./hotkey";
 import { dialogs } from "../dialogs.svelte";
 import { report } from "../report.svelte";
 
 class Clipper {
-  state = $state<ClipperState>({ capturing: false, seen: false, recording: null, marks: 0, paused: false, game: null, blind: null, error: null });
+  state = $state<ClipperState>({ capturing: false, seen: false, recording: null, marks: 0, paused: false, game: null, chosen: false, blind: null, error: null });
   settings = $state<Settings | null>(null);
   shortcut = $state<SaveShortcut | null>(null);
   saveKey = $derived(this.shortcut ? label(this.shortcut.registered) : "");
@@ -45,6 +45,14 @@ class Clipper {
 
   async mark() {
     await report(async () => (this.state = await commands.clipperMark()));
+  }
+
+  async windows() {
+    return (await report(() => commands.clipperWindows())) ?? [];
+  }
+
+  async choose(window: Window | null) {
+    await report(async () => (this.state = await commands.clipperChoose({ window })));
   }
 
   async retry() {

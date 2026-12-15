@@ -18,6 +18,8 @@ use crate::{
 use capture::Video;
 use screen::Screen;
 
+pub use window::list as windows;
+
 type Outcome = Option<Result<(), String>>;
 
 pub struct Session {

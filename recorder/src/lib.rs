@@ -20,6 +20,23 @@ use self::windows::Session;
 #[cfg(target_os = "linux")]
 use linux::Session;
 
+/// A window on screen that Kadar could record instead of a game it found.
+#[derive(Clone, Default)]
+pub struct OpenWindow {
+    pub title: String,
+    pub app_id: String,
+    /// The window's handle where the platform names windows by one.
+    pub handle: Option<isize>,
+}
+
+/// The windows open on screen, top-most first where the platform says.
+pub async fn windows() -> Result<Vec<OpenWindow>> {
+    #[cfg(target_os = "linux")]
+    return linux::windows().await;
+    #[cfg(target_os = "windows")]
+    return Ok(self::windows::windows());
+}
+
 pub struct Recorder(Session);
 
 impl Recorder {
