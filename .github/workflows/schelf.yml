@@ -55,15 +55,17 @@ jobs:
           pattern: release-*
           path: dist
           merge-multiple: true
-      - id: notes
+      - id: release
         run: |
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' App.toml)
           {
-            echo 'text<<NOTES'
+            echo "version=$version"
+            echo 'notes<<NOTES'
             awk -v heading="# Kadar $version" '$0 == heading { inside = 1; next } /^# / { inside = 0 } inside' CHANGELOG.md
             echo NOTES
           } >> "$GITHUB_OUTPUT"
       - uses: Lantharos/Store/publish@v1
         with:
           files: dist/**
-          notes: ${{ steps.notes.outputs.text }}
+          version: ${{ steps.release.outputs.version }}
+          notes: ${{ steps.release.outputs.notes }}
