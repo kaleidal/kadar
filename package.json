@@ -8,18 +8,18 @@
     "check": "svelte-check --tsgo --tsconfig ./tsconfig.json"
   },
   "dependencies": {
-    "@lantharos/sabine": "github:Lantharos/Sabine#v0.126"
+    "@lantharos/sabine": "github:Lantharos/Sabine#v0.127"
   },
   "devDependencies": {
     "@iconify-json/solar": "^1.2.18",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tailwindcss/vite": "^4.3.5",
     "@typescript/native": "npm:typescript@7",
-    "svelte": "^5.60.2",
-    "svelte-check": "^4.7.9",
+    "svelte": "^5.61.1",
+    "svelte-check": "^4.8.1",
     "tailwindcss": "^4.3.5",
     "typescript": "~6",
-    "unplugin-icons": "^24.0.0",
-    "vite": "^8.4.1"
+    "unplugin-icons": "^24.0.1",
+    "vite": "^8.4.4"
   }
 }

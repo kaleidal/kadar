@@ -8,15 +8,15 @@
     "migrate": "wrangler d1 migrations apply kadar-dev --env dev --local"
   },
   "dependencies": {
-    "@polar-sh/better-auth": "^3.0.0",
-    "@polar-sh/sdk": "^1.5.0",
+    "@polar-sh/better-auth": "^3.0.2",
+    "@polar-sh/sdk": "^1.6.0",
     "aws4fetch": "^1.0.20",
-    "better-auth": "^1.7.29",
-    "hono": "^4.13.23",
+    "better-auth": "^1.7.30",
+    "hono": "^5.0.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "typescript": "^7.0.2",
-    "wrangler": "^4.171.0"
+    "wrangler": "^4.173.1"
   }
 }
