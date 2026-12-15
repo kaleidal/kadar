@@ -951,7 +951,7 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 [[package]]
 name = "dpi"
 version = "0.1.2"
-source = "git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60#a98b13fcbef6f8349137e01d6ce8900cd643bb60"
+source = "git+https://github.com/rust-windowing/winit?rev=43be5ecb58c4403c35914489266d3321ed1c5e7d#43be5ecb58c4403c35914489266d3321ed1c5e7d"
 
 [[package]]
 name = "dunce"
@@ -3286,8 +3286,8 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "sabine"
-version = "0.122.0"
-source = "git+https://github.com/Lantharos/Sabine?tag=v0.122#99e06af1af1c5c20a7916bc28097e3b53e763fb5"
+version = "0.126.0"
+source = "git+https://github.com/Lantharos/Sabine?tag=v0.126#f508c1b19a57a1318ebb57396ec0b65ebf438621"
 dependencies = [
  "accesskit",
  "accesskit_macos",
@@ -3335,6 +3335,9 @@ dependencies = [
  "serde_json",
  "shell-words",
  "specta",
+ "thermal-apps",
+ "thermal-commands",
+ "thermal-desktop",
  "thiserror 2.0.21",
  "tokio",
  "toml",
@@ -3346,32 +3349,29 @@ dependencies = [
  "wayland-protocols",
  "windows",
  "windows-core",
- "winit",
  "xdg-mime",
  "zbus 6.6.0",
 ]
 
 [[package]]
 name = "sabine-bridge"
-version = "0.122.0"
-source = "git+https://github.com/Lantharos/Sabine?tag=v0.122#99e06af1af1c5c20a7916bc28097e3b53e763fb5"
+version = "0.126.0"
+source = "git+https://github.com/Lantharos/Sabine?tag=v0.126#f508c1b19a57a1318ebb57396ec0b65ebf438621"
 dependencies = [
  "serde",
  "serde_json",
- "specta",
- "specta-serde",
- "specta-typescript",
+ "thermal-commands",
 ]
 
 [[package]]
 name = "sabine-dialog"
-version = "0.122.0"
-source = "git+https://github.com/Lantharos/Sabine?tag=v0.122#99e06af1af1c5c20a7916bc28097e3b53e763fb5"
+version = "0.126.0"
+source = "git+https://github.com/Lantharos/Sabine?tag=v0.126#f508c1b19a57a1318ebb57396ec0b65ebf438621"
 
 [[package]]
 name = "sabine-host"
-version = "0.122.0"
-source = "git+https://github.com/Lantharos/Sabine?tag=v0.122#99e06af1af1c5c20a7916bc28097e3b53e763fb5"
+version = "0.126.0"
+source = "git+https://github.com/Lantharos/Sabine?tag=v0.126#f508c1b19a57a1318ebb57396ec0b65ebf438621"
 dependencies = [
  "sabine-bridge",
  "sabine-runtime",
@@ -3382,40 +3382,42 @@ dependencies = [
 
 [[package]]
 name = "sabine-platform"
-version = "0.122.0"
-source = "git+https://github.com/Lantharos/Sabine?tag=v0.122#99e06af1af1c5c20a7916bc28097e3b53e763fb5"
+version = "0.126.0"
+source = "git+https://github.com/Lantharos/Sabine?tag=v0.126#f508c1b19a57a1318ebb57396ec0b65ebf438621"
 dependencies = [
  "block2 0.6.2",
- "dirs",
- "dispatch2",
- "dunce",
- "futures-util",
+ "cursor-icon",
+ "dpi 0.1.2 (registry+https://github.com/rust-lang/crates.io-index)",
+ "keyboard-types",
+ "log",
+ "memmap2",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
  "objc2-core-foundation",
  "objc2-core-graphics",
  "objc2-foundation 0.3.2",
- "objc2-security",
- "objc2-user-notifications",
  "raw-window-handle",
- "roxmltree 0.21.2",
+ "rustix",
  "sabine-runtime",
+ "sctk-adwaita",
  "serde",
- "tokio",
+ "smithay-client-toolkit",
+ "smol_str",
+ "thermal-desktop",
  "wayland-backend",
  "wayland-client",
  "wayland-protocols",
  "wayland-scanner",
  "windows",
  "winit",
- "xdg-mime",
- "zbus 6.6.0",
+ "xkbcommon-dl",
+ "xkeysym",
 ]
 
 [[package]]
 name = "sabine-runtime"
-version = "0.122.0"
-source = "git+https://github.com/Lantharos/Sabine?tag=v0.122#99e06af1af1c5c20a7916bc28097e3b53e763fb5"
+version = "0.126.0"
+source = "git+https://github.com/Lantharos/Sabine?tag=v0.126#f508c1b19a57a1318ebb57396ec0b65ebf438621"
 dependencies = [
  "aws-lc-rs",
  "bzip2",
@@ -3437,8 +3439,8 @@ dependencies = [
 
 [[package]]
 name = "sabine-service"
-version = "0.122.0"
-source = "git+https://github.com/Lantharos/Sabine?tag=v0.122#99e06af1af1c5c20a7916bc28097e3b53e763fb5"
+version = "0.126.0"
+source = "git+https://github.com/Lantharos/Sabine?tag=v0.126#f508c1b19a57a1318ebb57396ec0b65ebf438621"
 dependencies = [
  "aws-lc-rs",
  "base64",
@@ -3454,6 +3456,7 @@ dependencies = [
  "serde",
  "serde_ignored",
  "serde_json",
+ "thermal-apps",
  "thiserror 2.0.21",
  "toml",
  "windows",
@@ -3923,6 +3926,57 @@ dependencies = [
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "thermal-apps"
+version = "0.126.0"
+source = "git+https://github.com/Lantharos/Sabine?tag=v0.126#f508c1b19a57a1318ebb57396ec0b65ebf438621"
+dependencies = [
+ "dirs",
+ "serde",
+ "serde_ignored",
+ "serde_json",
+ "toml",
+]
+
+[[package]]
+name = "thermal-commands"
+version = "0.126.0"
+source = "git+https://github.com/Lantharos/Sabine?tag=v0.126#f508c1b19a57a1318ebb57396ec0b65ebf438621"
+dependencies = [
+ "serde",
+ "serde_json",
+ "specta",
+ "specta-serde",
+ "specta-typescript",
+]
+
+[[package]]
+name = "thermal-desktop"
+version = "0.126.0"
+source = "git+https://github.com/Lantharos/Sabine?tag=v0.126#f508c1b19a57a1318ebb57396ec0b65ebf438621"
+dependencies = [
+ "block2 0.6.2",
+ "dirs",
+ "dispatch2",
+ "dunce",
+ "futures-util",
+ "log",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-foundation 0.3.2",
+ "objc2-security",
+ "objc2-user-notifications",
+ "roxmltree 0.21.2",
+ "tokio",
+ "wayland-client",
+ "wayland-protocols",
+ "windows",
+ "xdg-mime",
+ "zbus 6.6.0",
 ]
 
 [[package]]
@@ -4556,19 +4610,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "wayland-protocols-plasma"
-version = "0.3.12"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2b6d8cf1eb2c1c31ed1f5643c88a6e53538129d4af80030c8cabd1f9fa884d91"
-dependencies = [
- "bitflags",
- "wayland-backend",
- "wayland-client",
- "wayland-protocols",
- "wayland-scanner",
-]
-
-[[package]]
 name = "wayland-protocols-wlr"
 version = "0.3.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4600,7 +4641,6 @@ checksum = "d8eab23fefc9e41f8e841df4a9c707e8a8c4ed26e944ef69297184de2785e3be"
 dependencies = [
  "dlib",
  "log",
- "once_cell",
  "pkg-config",
 ]
 
@@ -4923,37 +4963,33 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
 
 [[package]]
 name = "winit"
-version = "0.31.0-beta.4"
-source = "git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60#a98b13fcbef6f8349137e01d6ce8900cd643bb60"
+version = "0.31.0-beta.5"
+source = "git+https://github.com/rust-windowing/winit?rev=43be5ecb58c4403c35914489266d3321ed1c5e7d#43be5ecb58c4403c35914489266d3321ed1c5e7d"
 dependencies = [
  "bitflags",
  "cfg_aliases",
  "cursor-icon",
- "dpi 0.1.2 (git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60)",
- "libc",
+ "dpi 0.1.2 (git+https://github.com/rust-windowing/winit?rev=43be5ecb58c4403c35914489266d3321ed1c5e7d)",
  "raw-window-handle",
- "rustix",
  "smol_str",
  "tracing",
  "winit-android",
  "winit-appkit",
- "winit-common",
  "winit-core",
  "winit-orbital",
  "winit-uikit",
- "winit-wayland",
  "winit-web",
  "winit-win32",
 ]
 
 [[package]]
 name = "winit-android"
-version = "0.31.0-beta.4"
-source = "git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60#a98b13fcbef6f8349137e01d6ce8900cd643bb60"
+version = "0.31.0-beta.5"
+source = "git+https://github.com/rust-windowing/winit?rev=43be5ecb58c4403c35914489266d3321ed1c5e7d#43be5ecb58c4403c35914489266d3321ed1c5e7d"
 dependencies = [
  "android-activity",
  "bitflags",
- "dpi 0.1.2 (git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60)",
+ "dpi 0.1.2 (git+https://github.com/rust-windowing/winit?rev=43be5ecb58c4403c35914489266d3321ed1c5e7d)",
  "ndk",
  "raw-window-handle",
  "smol_str",
@@ -4963,13 +4999,13 @@ dependencies = [
 
 [[package]]
 name = "winit-appkit"
-version = "0.31.0-beta.4"
-source = "git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60#a98b13fcbef6f8349137e01d6ce8900cd643bb60"
+version = "0.31.0-beta.5"
+source = "git+https://github.com/rust-windowing/winit?rev=43be5ecb58c4403c35914489266d3321ed1c5e7d#43be5ecb58c4403c35914489266d3321ed1c5e7d"
 dependencies = [
  "bitflags",
  "block2 0.6.2",
  "dispatch2",
- "dpi 0.1.2 (git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60)",
+ "dpi 0.1.2 (git+https://github.com/rust-windowing/winit?rev=43be5ecb58c4403c35914489266d3321ed1c5e7d)",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
  "objc2-core-foundation",
@@ -4985,29 +5021,26 @@ dependencies = [
 
 [[package]]
 name = "winit-common"
-version = "0.31.0-beta.4"
-source = "git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60#a98b13fcbef6f8349137e01d6ce8900cd643bb60"
+version = "0.31.0-beta.5"
+source = "git+https://github.com/rust-windowing/winit?rev=43be5ecb58c4403c35914489266d3321ed1c5e7d#43be5ecb58c4403c35914489266d3321ed1c5e7d"
 dependencies = [
  "block2 0.6.2",
- "dpi 0.1.2 (git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60)",
- "memmap2",
+ "dpi 0.1.2 (git+https://github.com/rust-windowing/winit?rev=43be5ecb58c4403c35914489266d3321ed1c5e7d)",
  "objc2 0.6.5",
  "objc2-core-foundation",
  "objc2-foundation 0.3.2",
- "smol_str",
  "tracing",
  "winit-core",
- "xkbcommon-dl",
 ]
 
 [[package]]
 name = "winit-core"
-version = "0.31.0-beta.4"
-source = "git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60#a98b13fcbef6f8349137e01d6ce8900cd643bb60"
+version = "0.31.0-beta.5"
+source = "git+https://github.com/rust-windowing/winit?rev=43be5ecb58c4403c35914489266d3321ed1c5e7d#43be5ecb58c4403c35914489266d3321ed1c5e7d"
 dependencies = [
  "bitflags",
  "cursor-icon",
- "dpi 0.1.2 (git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60)",
+ "dpi 0.1.2 (git+https://github.com/rust-windowing/winit?rev=43be5ecb58c4403c35914489266d3321ed1c5e7d)",
  "keyboard-types",
  "raw-window-handle",
  "smol_str",
@@ -5016,11 +5049,11 @@ dependencies = [
 
 [[package]]
 name = "winit-orbital"
-version = "0.31.0-beta.4"
-source = "git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60#a98b13fcbef6f8349137e01d6ce8900cd643bb60"
+version = "0.31.0-beta.5"
+source = "git+https://github.com/rust-windowing/winit?rev=43be5ecb58c4403c35914489266d3321ed1c5e7d#43be5ecb58c4403c35914489266d3321ed1c5e7d"
 dependencies = [
  "bitflags",
- "dpi 0.1.2 (git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60)",
+ "dpi 0.1.2 (git+https://github.com/rust-windowing/winit?rev=43be5ecb58c4403c35914489266d3321ed1c5e7d)",
  "libredox",
  "orbclient",
  "raw-window-handle",
@@ -5032,13 +5065,13 @@ dependencies = [
 
 [[package]]
 name = "winit-uikit"
-version = "0.31.0-beta.4"
-source = "git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60#a98b13fcbef6f8349137e01d6ce8900cd643bb60"
+version = "0.31.0-beta.5"
+source = "git+https://github.com/rust-windowing/winit?rev=43be5ecb58c4403c35914489266d3321ed1c5e7d#43be5ecb58c4403c35914489266d3321ed1c5e7d"
 dependencies = [
  "bitflags",
  "block2 0.6.2",
  "dispatch2",
- "dpi 0.1.2 (git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60)",
+ "dpi 0.1.2 (git+https://github.com/rust-windowing/winit?rev=43be5ecb58c4403c35914489266d3321ed1c5e7d)",
  "objc2 0.6.5",
  "objc2-core-foundation",
  "objc2-foundation 0.3.2",
@@ -5051,42 +5084,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "winit-wayland"
-version = "0.31.0-beta.4"
-source = "git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60#a98b13fcbef6f8349137e01d6ce8900cd643bb60"
-dependencies = [
- "bitflags",
- "calloop",
- "cursor-icon",
- "dpi 0.1.2 (git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60)",
- "foldhash",
- "libc",
- "memmap2",
- "percent-encoding",
- "raw-window-handle",
- "rustix",
- "sctk-adwaita",
- "smithay-client-toolkit",
- "smol_str",
- "tracing",
- "wayland-backend",
- "wayland-client",
- "wayland-protocols",
- "wayland-protocols-plasma",
- "winit-common",
- "winit-core",
-]
-
-[[package]]
 name = "winit-web"
-version = "0.31.0-beta.4"
-source = "git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60#a98b13fcbef6f8349137e01d6ce8900cd643bb60"
+version = "0.31.0-beta.5"
+source = "git+https://github.com/rust-windowing/winit?rev=43be5ecb58c4403c35914489266d3321ed1c5e7d#43be5ecb58c4403c35914489266d3321ed1c5e7d"
 dependencies = [
  "atomic-waker",
  "bitflags",
  "concurrent-queue",
  "cursor-icon",
- "dpi 0.1.2 (git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60)",
+ "dpi 0.1.2 (git+https://github.com/rust-windowing/winit?rev=43be5ecb58c4403c35914489266d3321ed1c5e7d)",
  "js-sys",
  "pin-project",
  "raw-window-handle",
@@ -5101,12 +5107,12 @@ dependencies = [
 
 [[package]]
 name = "winit-win32"
-version = "0.31.0-beta.4"
-source = "git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60#a98b13fcbef6f8349137e01d6ce8900cd643bb60"
+version = "0.31.0-beta.5"
+source = "git+https://github.com/rust-windowing/winit?rev=43be5ecb58c4403c35914489266d3321ed1c5e7d#43be5ecb58c4403c35914489266d3321ed1c5e7d"
 dependencies = [
  "bitflags",
  "cursor-icon",
- "dpi 0.1.2 (git+https://github.com/Lantharos/winit?rev=a98b13fcbef6f8349137e01d6ce8900cd643bb60)",
+ "dpi 0.1.2 (git+https://github.com/rust-windowing/winit?rev=43be5ecb58c4403c35914489266d3321ed1c5e7d)",
  "percent-encoding",
  "raw-window-handle",
  "smol_str",

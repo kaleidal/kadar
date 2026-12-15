@@ -134,7 +134,7 @@ pub fn current() -> Settings {
         .clone()
 }
 
-pub fn store(settings: Settings) -> Result<(), BridgeError> {
+pub fn store(settings: Settings) -> Result<(), CommandError> {
     let folder = data_folder();
     fs::create_dir_all(&folder)
         .and_then(|()| {
@@ -143,7 +143,7 @@ pub fn store(settings: Settings) -> Result<(), BridgeError> {
                 serde_json::to_vec_pretty(&settings).expect("settings serialize"),
             )
         })
-        .map_err(|error| BridgeError::new(format!("Couldn't save your settings: {error}")))?;
+        .map_err(|error| CommandError::new(format!("Couldn't save your settings: {error}")))?;
     *CURRENT.lock().expect("settings lock is poisoned") = Some(settings);
     Ok(())
 }

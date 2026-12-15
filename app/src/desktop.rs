@@ -4,9 +4,9 @@ use std::sync::{
 };
 
 use sabine::{
-    AutostartEntry, BridgeEvent, BridgeEventEmitter, GlobalShortcutActivation,
-    GlobalShortcutFailure, GlobalShortcutRegistration, PlatformEvent, Shortcut, ShortcutModifiers,
-    SingleInstancePolicy, TrayActivation, TrayHandle, TrayMenuItem, prelude::*, resource_path,
+    AppEvent, AutostartEntry, BridgeEventEmitter, GlobalShortcutActivation, GlobalShortcutFailure,
+    GlobalShortcutRegistration, PlatformEvent, Shortcut, ShortcutModifiers, SingleInstancePolicy,
+    TrayActivation, TrayHandle, TrayMenuItem, prelude::*, resource_path,
 };
 use serde::Serialize;
 use specta::Type;
@@ -22,7 +22,7 @@ const RECORD: &str = "record";
 const MARK: &str = "mark";
 const UPDATE: &str = "update";
 
-pub const SHORTCUT: BridgeEvent<SaveShortcut> = BridgeEvent::new("desktop.shortcut");
+pub const SHORTCUT: AppEvent<SaveShortcut> = AppEvent::new("desktop.shortcut");
 
 static TRAY: OnceLock<TrayHandle> = OnceLock::new();
 static EVENTS: OnceLock<BridgeEventEmitter> = OnceLock::new();
@@ -123,7 +123,7 @@ pub fn save_bound() -> bool {
     !SAVE_UNBOUND.load(Ordering::Relaxed)
 }
 
-pub fn save_shortcut(_: clipper::Request) -> Result<SaveShortcut, BridgeError> {
+pub fn save_shortcut(_: clipper::Request) -> Result<SaveShortcut, CommandError> {
     Ok(current_save_shortcut())
 }
 

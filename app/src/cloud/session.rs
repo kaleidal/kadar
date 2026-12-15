@@ -11,11 +11,11 @@ fn secrets() -> Secrets {
     Secrets::new(APP_ID)
 }
 
-fn failed(error: String) -> BridgeError {
-    BridgeError::new(format!("Couldn't reach your keyring: {error}"))
+fn failed(error: String) -> CommandError {
+    CommandError::new(format!("Couldn't reach your keyring: {error}"))
 }
 
-pub async fn token() -> Result<Option<String>, BridgeError> {
+pub async fn token() -> Result<Option<String>, CommandError> {
     let mut cached = CACHED.lock().await;
     if let Some(token) = &*cached {
         return Ok(token.clone());
@@ -25,20 +25,20 @@ pub async fn token() -> Result<Option<String>, BridgeError> {
     Ok(token)
 }
 
-pub async fn required() -> Result<String, BridgeError> {
+pub async fn required() -> Result<String, CommandError> {
     token()
         .await?
-        .ok_or_else(|| BridgeError::new("Sign in to share clips"))
+        .ok_or_else(|| CommandError::new("Sign in to share clips"))
 }
 
-pub async fn keep(token: String) -> Result<(), BridgeError> {
+pub async fn keep(token: String) -> Result<(), CommandError> {
     let mut cached = CACHED.lock().await;
     secrets().set(KEY, &token).await.map_err(failed)?;
     *cached = Some(Some(token));
     Ok(())
 }
 
-pub async fn forget() -> Result<(), BridgeError> {
+pub async fn forget() -> Result<(), CommandError> {
     let mut cached = CACHED.lock().await;
     secrets().delete(KEY).await.map_err(failed)?;
     *cached = Some(None);

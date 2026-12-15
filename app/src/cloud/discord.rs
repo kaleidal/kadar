@@ -17,10 +17,10 @@ pub struct Pending {
     state: String,
 }
 
-pub async fn listen() -> Result<Pending, BridgeError> {
+pub async fn listen() -> Result<Pending, CommandError> {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
         .await
-        .map_err(|error| BridgeError::new(format!("Couldn't wait for Discord: {error}")))?;
+        .map_err(|error| CommandError::new(format!("Couldn't wait for Discord: {error}")))?;
     let port = listener
         .local_addr()
         .expect("a bound listener has an address")
@@ -36,13 +36,13 @@ pub async fn listen() -> Result<Pending, BridgeError> {
 }
 
 impl Pending {
-    pub async fn token(self) -> Result<String, BridgeError> {
+    pub async fn token(self) -> Result<String, CommandError> {
         tokio::time::timeout(PATIENCE, self.accept())
             .await
-            .unwrap_or_else(|_| Err(BridgeError::new("Discord sign-in took too long")))
+            .unwrap_or_else(|_| Err(CommandError::new("Discord sign-in took too long")))
     }
 
-    async fn accept(self) -> Result<String, BridgeError> {
+    async fn accept(self) -> Result<String, CommandError> {
         loop {
             let Ok((mut stream, _)) = self.listener.accept().await else {
                 continue;
@@ -70,7 +70,7 @@ impl Pending {
                 *BASE
             );
             let _ = stream.write_all(reply.as_bytes()).await;
-            return token.ok_or_else(|| BridgeError::new("Discord didn't sign you in"));
+            return token.ok_or_else(|| CommandError::new("Discord didn't sign you in"));
         }
     }
 }

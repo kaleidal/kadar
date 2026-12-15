@@ -32,7 +32,7 @@ pub fn mark_in_background() {
     });
 }
 
-pub async fn mark(_: Request) -> Result<ClipperState, BridgeError> {
+pub async fn mark(_: Request) -> Result<ClipperState, CommandError> {
     clipper().mark().await
 }
 
@@ -51,22 +51,22 @@ pub fn record_in_background() {
     });
 }
 
-pub async fn start_recording(_: Request) -> Result<ClipperState, BridgeError> {
+pub async fn start_recording(_: Request) -> Result<ClipperState, CommandError> {
     clipper().start_recording(false).await
 }
 
-pub async fn stop_recording(_: Request) -> Result<ClipperState, BridgeError> {
+pub async fn stop_recording(_: Request) -> Result<ClipperState, CommandError> {
     clipper().stop_recording(false).await
 }
 
 impl Clipper {
-    async fn start_recording(&self, from_shortcut: bool) -> Result<ClipperState, BridgeError> {
+    async fn start_recording(&self, from_shortcut: bool) -> Result<ClipperState, CommandError> {
         let mut inner = self.inner.lock().await;
         if inner.recording.is_some() {
-            return Err(BridgeError::new("Kadar is already recording"));
+            return Err(CommandError::new("Kadar is already recording"));
         }
         if inner.running.is_none() {
-            return Err(BridgeError::new("Open a game to record it"));
+            return Err(CommandError::new("Open a game to record it"));
         }
         inner.recording = Some(Recording {
             started: now(),
@@ -76,8 +76,10 @@ impl Clipper {
         let started = self.reconcile(&mut inner).await;
         if let Some(error) = started.err().or_else(|| inner.error.clone()) {
             inner.recording = None;
-            self.reconcile(&mut inner).await.map_err(BridgeError::new)?;
-            return Err(BridgeError::new(error));
+            self.reconcile(&mut inner)
+                .await
+                .map_err(CommandError::new)?;
+            return Err(CommandError::new(error));
         }
         if from_shortcut {
             overlay::show(Notice::Recording, &game_name(&inner));
@@ -85,14 +87,14 @@ impl Clipper {
         Ok(self.state(&inner))
     }
 
-    async fn mark(&self) -> Result<ClipperState, BridgeError> {
+    async fn mark(&self) -> Result<ClipperState, CommandError> {
         let mut inner = self.inner.lock().await;
         let Some(recording) = inner
             .recording
             .as_mut()
             .filter(|recording| recording.writing)
         else {
-            return Err(BridgeError::new("Start recording to mark a moment"));
+            return Err(CommandError::new("Start recording to mark a moment"));
         };
         recording.marks.push(now());
         kadar_recorder::cue::marked();
@@ -100,10 +102,10 @@ impl Clipper {
         Ok(self.state(&inner))
     }
 
-    async fn stop_recording(&self, from_shortcut: bool) -> Result<ClipperState, BridgeError> {
+    async fn stop_recording(&self, from_shortcut: bool) -> Result<ClipperState, CommandError> {
         let mut inner = self.inner.lock().await;
         if inner.recording.is_none() {
-            return Err(BridgeError::new("Kadar isn't recording"));
+            return Err(CommandError::new("Kadar isn't recording"));
         }
         if from_shortcut {
             kadar_recorder::cue::saved();
@@ -111,7 +113,9 @@ impl Clipper {
         }
         let saved = self.save_recording(&mut inner).await;
         inner.recording = None;
-        self.reconcile(&mut inner).await.map_err(BridgeError::new)?;
+        self.reconcile(&mut inner)
+            .await
+            .map_err(CommandError::new)?;
         saved?;
         Ok(self.state(&inner))
     }
@@ -145,7 +149,7 @@ impl Clipper {
         started
     }
 
-    pub(super) async fn save_recording(&self, inner: &mut Inner) -> Result<(), BridgeError> {
+    pub(super) async fn save_recording(&self, inner: &mut Inner) -> Result<(), CommandError> {
         let Inner {
             recorder: Some(recorder),
             recording: Some(recording),
@@ -162,7 +166,7 @@ impl Clipper {
         let parts = recorder
             .stop_recording()
             .await
-            .map_err(|error| BridgeError::new(format!("{error:#}")))?;
+            .map_err(|error| CommandError::new(format!("{error:#}")))?;
         let game = running.as_ref().map(|running| running.game.clone());
         let marks = std::mem::take(&mut recording.marks);
         for part in parts {

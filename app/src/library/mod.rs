@@ -14,7 +14,7 @@ use std::{
     time::UNIX_EPOCH,
 };
 
-use sabine::{BridgeEvent, prelude::*};
+use sabine::{AppEvent, prelude::*};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
@@ -26,7 +26,7 @@ use crate::{
 
 const EXTENSION: &str = "mp4";
 
-pub const PRUNED: BridgeEvent<Vec<String>> = BridgeEvent::new("library.pruned");
+pub const PRUNED: AppEvent<Vec<String>> = AppEvent::new("library.pruned");
 
 #[derive(Clone, Copy, Serialize, Deserialize, Type)]
 pub struct Span {
@@ -97,16 +97,16 @@ pub struct SetEdit {
     edit: Option<Edit>,
 }
 
-pub fn folder() -> Result<PathBuf, BridgeError> {
+pub fn folder() -> Result<PathBuf, CommandError> {
     if let Some(chosen) = settings::current().clips_folder {
         return Ok(chosen.into());
     }
     Ok(dirs::video_dir()
-        .ok_or_else(|| BridgeError::new("There's no Videos folder"))?
+        .ok_or_else(|| CommandError::new("There's no Videos folder"))?
         .join("Kadar"))
 }
 
-pub fn list(_: List) -> Result<Library, BridgeError> {
+pub fn list(_: List) -> Result<Library, CommandError> {
     let folder = folder()?;
     let entries = match fs::read_dir(&folder) {
         Ok(entries) => entries,
@@ -133,18 +133,18 @@ pub fn list(_: List) -> Result<Library, BridgeError> {
     })
 }
 
-pub fn rename(request: Rename) -> Result<Clip, BridgeError> {
+pub fn rename(request: Rename) -> Result<Clip, CommandError> {
     let from = clip_path(&request.path)?;
     let name = request.name.trim();
     if name.is_empty() || name.starts_with('.') || name.contains(['/', '\\']) {
-        return Err(BridgeError::new("That name can't be used for a file"));
+        return Err(CommandError::new("That name can't be used for a file"));
     }
     let to = from.with_file_name(format!("{name}.{EXTENSION}"));
     if to == from {
         return info(&from);
     }
     if to.exists() {
-        return Err(BridgeError::new("Another clip already has that name"));
+        return Err(CommandError::new("Another clip already has that name"));
     }
     fs::rename(&from, &to).map_err(|error| failed("Couldn't rename the clip", error))?;
     sidecar::rename(&from, &to)
@@ -152,28 +152,28 @@ pub fn rename(request: Rename) -> Result<Clip, BridgeError> {
     info(&to)
 }
 
-pub fn remove(request: Remove) -> Result<(), BridgeError> {
+pub fn remove(request: Remove) -> Result<(), CommandError> {
     let path = clip_path(&request.path)?;
     trash::delete(&path).map_err(|error| {
-        BridgeError::new(format!("Couldn't move the clip to the trash: {error}"))
+        CommandError::new(format!("Couldn't move the clip to the trash: {error}"))
     })?;
     sidecar::delete(&path).map_err(|error| failed("Couldn't remove the clip's thumbnail", error))
 }
 
 /// Deletes a clip for good once it's backed up somewhere it never expires.
-pub fn offload(request: Remove) -> Result<(), BridgeError> {
+pub fn offload(request: Remove) -> Result<(), CommandError> {
     let path = clip_path(&request.path)?;
     if !sidecar::notes(&path)
         .upload
         .is_some_and(|upload| upload.expires_at.is_none())
     {
-        return Err(BridgeError::new("That clip isn't backed up yet"));
+        return Err(CommandError::new("That clip isn't backed up yet"));
     }
     fs::remove_file(&path).map_err(|error| failed("Couldn't offload the clip", error))?;
     sidecar::delete(&path).map_err(|error| failed("Couldn't remove the clip's thumbnail", error))
 }
 
-pub fn set_edit(request: SetEdit) -> Result<(), BridgeError> {
+pub fn set_edit(request: SetEdit) -> Result<(), CommandError> {
     let path = clip_path(&request.path)?;
     let notes = sidecar::Notes {
         edit: request.edit,
@@ -199,7 +199,7 @@ pub struct Drive {
     total: f64,
 }
 
-pub async fn storage(_: List) -> Result<Storage, BridgeError> {
+pub async fn storage(_: List) -> Result<Storage, CommandError> {
     let folder = folder()?;
     tokio::task::spawn_blocking(move || {
         let usage = match storage::usage(&folder) {
@@ -224,10 +224,10 @@ pub async fn storage(_: List) -> Result<Storage, BridgeError> {
         })
     })
     .await
-    .map_err(|error| BridgeError::new(format!("Couldn't measure the clips folder: {error}")))?
+    .map_err(|error| CommandError::new(format!("Couldn't measure the clips folder: {error}")))?
 }
 
-pub fn prune(limit_gigabytes: u32) -> Result<Vec<String>, BridgeError> {
+pub fn prune(limit_gigabytes: u32) -> Result<Vec<String>, CommandError> {
     let folder = folder()?;
     if !folder.is_dir() {
         return Ok(Vec::new());
@@ -240,7 +240,7 @@ pub fn prune(limit_gigabytes: u32) -> Result<Vec<String>, BridgeError> {
         .collect())
 }
 
-pub fn tag(path: &Path, game: Option<Game>, recording: bool) -> Result<(), BridgeError> {
+pub fn tag(path: &Path, game: Option<Game>, recording: bool) -> Result<(), CommandError> {
     let notes = sidecar::Notes {
         game,
         recording,
@@ -252,7 +252,7 @@ pub fn tag(path: &Path, game: Option<Game>, recording: bool) -> Result<(), Bridg
 
 /// Keeps the moments marked during a recording that fall within this part of
 /// it, as seconds into the clip. Marks are wall-clock milliseconds.
-pub fn keep_marks(path: &Path, marks: &[f64]) -> Result<(), BridgeError> {
+pub fn keep_marks(path: &Path, marks: &[f64]) -> Result<(), CommandError> {
     if marks.is_empty() {
         return Ok(());
     }
@@ -274,7 +274,7 @@ pub fn keep_marks(path: &Path, marks: &[f64]) -> Result<(), BridgeError> {
 
 /// Remembers the link a clip was shared at, so the library can show which clips
 /// are uploaded. Clips outside the library folder are left alone.
-pub fn uploaded(path: &Path, upload: Upload) -> Result<(), BridgeError> {
+pub fn uploaded(path: &Path, upload: Upload) -> Result<(), CommandError> {
     let path = clip_path(&path.to_string_lossy())?;
     let notes = sidecar::Notes {
         upload: Some(upload),
@@ -303,7 +303,7 @@ pub fn source(path: &Path) -> Source {
     }
 }
 
-pub fn info(path: &Path) -> Result<Clip, BridgeError> {
+pub fn info(path: &Path) -> Result<Clip, CommandError> {
     let metadata = fs::metadata(path).map_err(|error| failed("Couldn't read the clip", error))?;
     let probe = probe::read(path).map_err(|error| failed("Couldn't read the clip", error))?;
     let notes = sidecar::notes(path);
@@ -350,20 +350,20 @@ fn modified(metadata: &fs::Metadata) -> f64 {
         .map_or(0.0, |since| since.as_millis() as f64)
 }
 
-fn clip_path(path: &str) -> Result<PathBuf, BridgeError> {
+fn clip_path(path: &str) -> Result<PathBuf, CommandError> {
     let path = PathBuf::from(path);
     if path.parent() != Some(folder()?.as_path())
         || path
             .extension()
             .is_none_or(|extension| extension != EXTENSION)
     {
-        return Err(BridgeError::new("That isn't one of your clips"));
+        return Err(CommandError::new("That isn't one of your clips"));
     }
     Ok(path)
 }
 
-fn failed(what: &str, error: std::io::Error) -> BridgeError {
-    BridgeError::new(format!("{what}: {error}"))
+fn failed(what: &str, error: std::io::Error) -> CommandError {
+    CommandError::new(format!("{what}: {error}"))
 }
 
 /// Forgets a share that was deleted, so its clip stops showing as uploaded.

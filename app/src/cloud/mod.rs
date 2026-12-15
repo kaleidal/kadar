@@ -10,7 +10,7 @@ use std::{
     sync::OnceLock,
 };
 
-use sabine::{BridgeEvent, BridgeEventEmitter, prelude::*};
+use sabine::{AppEvent, BridgeEventEmitter, prelude::*};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
@@ -18,8 +18,8 @@ use crate::{games::Game, library, settings};
 use api::Failure;
 use types::{Account, DiscordSignIn, NewShare, Share, UploadProgress};
 
-pub const UPLOAD: BridgeEvent<UploadProgress> = BridgeEvent::new("cloud.upload");
-pub const DISCORD: BridgeEvent<DiscordSignIn> = BridgeEvent::new("cloud.discord");
+pub const UPLOAD: AppEvent<UploadProgress> = AppEvent::new("cloud.upload");
+pub const DISCORD: AppEvent<DiscordSignIn> = AppEvent::new("cloud.discord");
 
 const UNAUTHORIZED: u16 = 401;
 
@@ -29,7 +29,7 @@ pub fn launch(events: BridgeEventEmitter) {
     EVENTS.get_or_init(|| events);
 }
 
-fn emit<T: Serialize>(event: &BridgeEvent<T>, payload: &T) {
+fn emit<T: Serialize>(event: &AppEvent<T>, payload: &T) {
     EVENTS
         .get()
         .expect("the cloud starts with the app")
@@ -90,7 +90,7 @@ async fn blocking<T: Send + 'static>(
         .expect("cloud requests don't panic")
 }
 
-async fn signed_in(token: String) -> Result<Account, BridgeError> {
+async fn signed_in(token: String) -> Result<Account, CommandError> {
     let account = {
         let token = token.clone();
         blocking(move || api::account(&token)).await?
@@ -99,7 +99,7 @@ async fn signed_in(token: String) -> Result<Account, BridgeError> {
     Ok(account)
 }
 
-pub async fn account(_: Request) -> Result<Option<Account>, BridgeError> {
+pub async fn account(_: Request) -> Result<Option<Account>, CommandError> {
     let Some(token) = session::token().await? else {
         return Ok(None);
     };
@@ -116,12 +116,12 @@ pub async fn account(_: Request) -> Result<Option<Account>, BridgeError> {
     }
 }
 
-pub async fn sign_in(request: SignIn) -> Result<Account, BridgeError> {
+pub async fn sign_in(request: SignIn) -> Result<Account, CommandError> {
     let token = blocking(move || api::sign_in(request.email.trim(), &request.password)).await?;
     signed_in(token).await
 }
 
-pub async fn sign_up(request: SignUp) -> Result<Account, BridgeError> {
+pub async fn sign_up(request: SignUp) -> Result<Account, CommandError> {
     let token = blocking(move || {
         api::sign_up(request.name.trim(), request.email.trim(), &request.password)
     })
@@ -129,7 +129,7 @@ pub async fn sign_up(request: SignUp) -> Result<Account, BridgeError> {
     signed_in(token).await
 }
 
-pub async fn discord(_: Request) -> Result<Link, BridgeError> {
+pub async fn discord(_: Request) -> Result<Link, CommandError> {
     let pending = discord::listen().await?;
     let url = pending.url.clone();
     sabine::async_runtime().spawn(async move {
@@ -152,20 +152,20 @@ pub async fn discord(_: Request) -> Result<Link, BridgeError> {
     Ok(Link { url })
 }
 
-pub async fn sign_out(_: Request) -> Result<(), BridgeError> {
+pub async fn sign_out(_: Request) -> Result<(), CommandError> {
     if let Some(token) = session::token().await? {
         blocking(move || api::sign_out(&token)).await?;
     }
     session::forget().await
 }
 
-pub async fn delete_account(_: Request) -> Result<(), BridgeError> {
+pub async fn delete_account(_: Request) -> Result<(), CommandError> {
     let token = session::required().await?;
     blocking(move || api::delete_account(&token)).await?;
     session::forget().await
 }
 
-pub async fn upgrade(_: Request) -> Result<Link, BridgeError> {
+pub async fn upgrade(_: Request) -> Result<Link, CommandError> {
     let token = session::required().await?;
     let url = blocking(move || api::checkout(&token)).await?;
     Ok(Link { url })
@@ -173,7 +173,7 @@ pub async fn upgrade(_: Request) -> Result<Link, BridgeError> {
 
 /// Every clip kept in the cloud, as the library lists them. The library leaves
 /// out the ones it already has on this PC.
-pub async fn clips(_: Request) -> Result<Vec<library::Clip>, BridgeError> {
+pub async fn clips(_: Request) -> Result<Vec<library::Clip>, CommandError> {
     let Some(token) = session::token().await? else {
         return Ok(Vec::new());
     };
@@ -192,17 +192,17 @@ pub async fn clips(_: Request) -> Result<Vec<library::Clip>, BridgeError> {
         })
     })
     .await
-    .map_err(|_| BridgeError::new("Couldn't list your cloud clips"))
+    .map_err(|_| CommandError::new("Couldn't list your cloud clips"))
 }
 
 /// Downloads a cloud clip into the library.
-pub async fn keep(request: Keep) -> Result<library::Clip, BridgeError> {
+pub async fn keep(request: Keep) -> Result<library::Clip, CommandError> {
     let token = session::required().await?;
     tokio::task::spawn_blocking(move || {
         let share = api::shares(&token)?
             .into_iter()
             .find(|share| share.id == request.id)
-            .ok_or_else(|| BridgeError::new("That clip isn't in the cloud anymore"))?;
+            .ok_or_else(|| CommandError::new("That clip isn't in the cloud anymore"))?;
         library::remote::keep(&remote(&share), |file| {
             Ok(api::download(&share.video, file)?)
         })
@@ -276,7 +276,7 @@ fn forget_thumbnails(shares: &[Share]) {
     }
 }
 
-pub async fn rename(request: Rename) -> Result<library::Clip, BridgeError> {
+pub async fn rename(request: Rename) -> Result<library::Clip, CommandError> {
     let token = session::required().await?;
     let share = blocking(move || api::rename(&token, &request.id, request.title.trim())).await?;
     Ok(tokio::task::spawn_blocking(move || remote(&share).clip())
@@ -284,7 +284,7 @@ pub async fn rename(request: Rename) -> Result<library::Clip, BridgeError> {
         .expect("thumbnails don't panic"))
 }
 
-pub async fn remove(request: Remove) -> Result<(), BridgeError> {
+pub async fn remove(request: Remove) -> Result<(), CommandError> {
     let token = session::required().await?;
     Ok(blocking(move || {
         api::remove(&token, &request.id)?;
@@ -294,11 +294,11 @@ pub async fn remove(request: Remove) -> Result<(), BridgeError> {
     .await?)
 }
 
-pub async fn share(request: ShareClip) -> Result<Share, BridgeError> {
+pub async fn share(request: ShareClip) -> Result<Share, CommandError> {
     let token = session::required().await?;
     let path = PathBuf::from(request.path);
     if path.extension().is_none_or(|extension| extension != "mp4") {
-        return Err(BridgeError::new("Only MP4 clips can be shared"));
+        return Err(CommandError::new("Only MP4 clips can be shared"));
     }
     let clip = request.clip.map_or_else(|| path.clone(), PathBuf::from);
     tokio::task::spawn_blocking(move || {
@@ -318,15 +318,15 @@ pub async fn share(request: ShareClip) -> Result<Share, BridgeError> {
     .expect("uploads don't panic")
 }
 
-fn unreadable(error: std::io::Error) -> BridgeError {
-    BridgeError::new(format!("Couldn't read the clip: {error}"))
+fn unreadable(error: std::io::Error) -> CommandError {
+    CommandError::new(format!("Couldn't read the clip: {error}"))
 }
 
-fn upload(token: &str, path: &Path, clip: &Path, days: Option<u32>) -> Result<Share, BridgeError> {
+fn upload(token: &str, path: &Path, clip: &Path, days: Option<u32>) -> Result<Share, CommandError> {
     let source = library::source(clip);
     let thumbnail = source
         .thumbnail
-        .ok_or_else(|| BridgeError::new("This clip has no thumbnail yet"))
+        .ok_or_else(|| CommandError::new("This clip has no thumbnail yet"))
         .and_then(|thumbnail| fs::read(thumbnail).map_err(unreadable))?;
     let probe = library::measure(path).map_err(unreadable)?;
     let size = fs::metadata(path).map_err(unreadable)?.len();
@@ -344,7 +344,7 @@ fn upload(token: &str, path: &Path, clip: &Path, days: Option<u32>) -> Result<Sh
             days,
         },
     )?;
-    let finish = || -> Result<Share, BridgeError> {
+    let finish = || -> Result<Share, CommandError> {
         api::thumbnail(token, &upload.id, &thumbnail)?;
         let report = |sent: u64| {
             emit(

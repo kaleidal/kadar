@@ -20,14 +20,14 @@ pub(super) struct Row {
     pub(super) metadata: Vec<u8>,
 }
 
-pub(super) fn read() -> Result<Vec<Row>, BridgeError> {
+pub(super) fn read() -> Result<Vec<Row>, CommandError> {
     let database =
-        database().ok_or_else(|| BridgeError::new("Medal isn't set up on this computer"))?;
+        database().ok_or_else(|| CommandError::new("Medal isn't set up on this computer"))?;
     let connection = Connection::open_with_flags(&database, OpenFlags::SQLITE_OPEN_READ_ONLY)
-        .map_err(|error| BridgeError::new(format!("Couldn't open Medal's library: {error}")))?;
+        .map_err(|error| CommandError::new(format!("Couldn't open Medal's library: {error}")))?;
     let mut statement = connection
         .prepare(CLIPS)
-        .map_err(|error| BridgeError::new(format!("Couldn't read Medal's library: {error}")))?;
+        .map_err(|error| CommandError::new(format!("Couldn't read Medal's library: {error}")))?;
     let rows = statement
         .query_map([], |row| {
             Ok(Row {
@@ -39,7 +39,7 @@ pub(super) fn read() -> Result<Vec<Row>, BridgeError> {
             })
         })
         .and_then(Iterator::collect::<Result<Vec<_>, _>>)
-        .map_err(|error| BridgeError::new(format!("Couldn't read Medal's library: {error}")))?;
+        .map_err(|error| CommandError::new(format!("Couldn't read Medal's library: {error}")))?;
     Ok(rows)
 }
 

@@ -3,13 +3,13 @@ mod kestrel;
 
 use std::collections::HashMap;
 
-use sabine::{BridgeError, BridgeEvent, BridgeEventEmitter};
+use sabine::{AppEvent, BridgeEventEmitter, CommandError};
 use serde::Serialize;
 use specta::Type;
 
 use crate::clipper::Request;
 
-pub const LUFT: BridgeEvent<Luft> = BridgeEvent::new("appearance.luft");
+pub const LUFT: AppEvent<Luft> = AppEvent::new("appearance.luft");
 
 #[derive(Clone, PartialEq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -21,12 +21,12 @@ pub struct Luft {
 }
 
 #[cfg(target_os = "linux")]
-pub async fn luft(_: Request) -> Result<Option<Luft>, BridgeError> {
+pub async fn luft(_: Request) -> Result<Option<Luft>, CommandError> {
     Ok(kestrel::current().await)
 }
 
 #[cfg(not(target_os = "linux"))]
-pub async fn luft(_: Request) -> Result<Option<Luft>, BridgeError> {
+pub async fn luft(_: Request) -> Result<Option<Luft>, CommandError> {
     Ok(None)
 }
 

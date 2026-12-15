@@ -64,14 +64,14 @@ pub(super) fn share_page(row: &Row) -> Option<String> {
 }
 
 /// A fresh link to the clip from its share page.
-fn renewed_link(row: &Row) -> Result<Option<String>, BridgeError> {
+fn renewed_link(row: &Row) -> Result<Option<String>, CommandError> {
     let Some(page) = share_page(row) else {
         return Ok(None);
     };
     let response = AGENT
         .get(&page)
         .call()
-        .map_err(|error| BridgeError::new(format!("medal.tv didn't answer: {error}")))?;
+        .map_err(|error| CommandError::new(format!("medal.tv didn't answer: {error}")))?;
     if response.status() != 200 {
         return Ok(None);
     }
@@ -80,7 +80,7 @@ fn renewed_link(row: &Row) -> Result<Option<String>, BridgeError> {
         .with_config()
         .limit(16 * 1024 * 1024)
         .read_to_string()
-        .map_err(|error| BridgeError::new(format!("Couldn't read the clip's page: {error}")))?;
+        .map_err(|error| CommandError::new(format!("Couldn't read the clip's page: {error}")))?;
     Ok(content_url(&html))
 }
 
@@ -100,7 +100,7 @@ pub(super) fn download(
     row: &Row,
     destination: &Destination,
     progress: &Progress,
-) -> Result<Download, BridgeError> {
+) -> Result<Download, CommandError> {
     let links = match fresh_link(row) {
         Some(link) => vec![link],
         None => renewed_link(row)?

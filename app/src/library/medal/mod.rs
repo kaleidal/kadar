@@ -15,14 +15,14 @@ pub use import::{cancel, import, launch, preflight};
 #[cfg(not(target_os = "windows"))]
 pub use unsupported::{cancel, import, launch, preflight};
 
-use sabine::BridgeEvent;
+use sabine::AppEvent;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-pub const PROGRESS: BridgeEvent<MedalProgress> = BridgeEvent::new("library.medalProgress");
+pub const PROGRESS: AppEvent<MedalProgress> = AppEvent::new("library.medalProgress");
 
 /// Sent once an import ends, with what it brought over or why it stopped.
-pub const FINISHED: BridgeEvent<MedalFinished> = BridgeEvent::new("library.medalFinished");
+pub const FINISHED: AppEvent<MedalFinished> = AppEvent::new("library.medalFinished");
 
 #[derive(Deserialize, Type)]
 pub struct Request {}

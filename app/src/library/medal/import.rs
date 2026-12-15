@@ -56,7 +56,7 @@ pub fn launch(events: BridgeEventEmitter) {
     let _ = EVENTS.set(events);
 }
 
-pub async fn preflight(_: Request) -> Result<MedalPlan, BridgeError> {
+pub async fn preflight(_: Request) -> Result<MedalPlan, CommandError> {
     sabine::async_runtime()
         .spawn_blocking(|| {
             let done = remembered();
@@ -83,15 +83,15 @@ pub async fn preflight(_: Request) -> Result<MedalPlan, BridgeError> {
             Ok(plan)
         })
         .await
-        .map_err(|error| BridgeError::new(format!("Couldn't read Medal's library: {error}")))?
+        .map_err(|error| CommandError::new(format!("Couldn't read Medal's library: {error}")))?
 }
 
 /// Starts an import and answers straight away. A whole import takes far longer
 /// than a bridge call may wait, so how it goes arrives as [`PROGRESS`] and how
 /// it ended as [`FINISHED`].
-pub fn import(_: Request) -> Result<(), BridgeError> {
+pub fn import(_: Request) -> Result<(), CommandError> {
     if RUNNING.swap(true, Ordering::AcqRel) {
-        return Err(BridgeError::new("Medal is already importing"));
+        return Err(CommandError::new("Medal is already importing"));
     }
     let running = Running;
     CANCEL.store(false, Ordering::Relaxed);
@@ -115,11 +115,11 @@ pub fn import(_: Request) -> Result<(), BridgeError> {
                 events.send(&FINISHED, &finished);
             }
         })
-        .map_err(|error| BridgeError::new(format!("Couldn't start the import: {error}")))?;
+        .map_err(|error| CommandError::new(format!("Couldn't start the import: {error}")))?;
     Ok(())
 }
 
-pub fn cancel(_: Cancel) -> Result<(), BridgeError> {
+pub fn cancel(_: Cancel) -> Result<(), CommandError> {
     CANCEL.store(true, Ordering::Relaxed);
     Ok(())
 }
@@ -128,7 +128,7 @@ fn latest() -> std::sync::MutexGuard<'static, Option<MedalProgress>> {
     LATEST.lock().expect("Medal progress lock")
 }
 
-fn run() -> Result<Imported, BridgeError> {
+fn run() -> Result<Imported, CommandError> {
     let rows = read()?;
     let destination = Destination {
         folder: folder()?,
@@ -250,7 +250,7 @@ fn origin(row: &Row) -> Option<Origin> {
     (online_link(row).is_some() || share_page(row).is_some()).then_some(Origin::Online)
 }
 
-fn copy(row: &Row, video: &Path, destination: &Destination) -> Result<(), BridgeError> {
+fn copy(row: &Row, video: &Path, destination: &Destination) -> Result<(), CommandError> {
     let to = unique(&destination.folder, &name(row));
     fs::copy(video, &to).map_err(|error| failed("Couldn't copy a Medal clip", error))?;
     if let Some(thumbnail) = row
@@ -287,7 +287,7 @@ pub(super) fn settle(
     clip: &Path,
     folder_game: Option<String>,
     destination: &Destination,
-) -> Result<(), BridgeError> {
+) -> Result<(), CommandError> {
     let created = SystemTime::UNIX_EPOCH + Duration::from_secs(row.created.max(0) as u64);
     fs::File::options()
         .write(true)

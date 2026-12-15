@@ -10,13 +10,13 @@ use std::{
 };
 
 use kadar_export::{Edit, Job, Outcome, Segment, Track};
-use sabine::{BridgeEvent, BridgeEventEmitter, prelude::*};
+use sabine::{AppEvent, BridgeEventEmitter, prelude::*};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use super::{EXTENSION, Span, clip_path, failed, folder};
 
-pub const PROGRESS: BridgeEvent<ExportProgress> = BridgeEvent::new("library.exportProgress");
+pub const PROGRESS: AppEvent<ExportProgress> = AppEvent::new("library.exportProgress");
 
 pub(super) const FOLDER: &str = "Exports";
 
@@ -70,7 +70,7 @@ pub fn launch(events: BridgeEventEmitter) {
     let _ = EVENTS.set(events);
 }
 
-pub async fn export(request: Export) -> Result<Option<Exported>, BridgeError> {
+pub async fn export(request: Export) -> Result<Option<Exported>, CommandError> {
     let source = clip_path(&request.path)?;
     let segments = segments(&request.segments)?;
     let folder = if request.upload {
@@ -82,7 +82,7 @@ pub async fn export(request: Export) -> Result<Option<Exported>, BridgeError> {
         .map_err(|error| failed("Couldn't make the exports folder", error))?;
     let cancel = Arc::new(AtomicBool::new(false));
     if running().insert(source.clone(), cancel.clone()).is_some() {
-        return Err(BridgeError::new("This clip is already exporting"));
+        return Err(CommandError::new("This clip is already exporting"));
     }
     let destination = destination(&folder, &source);
     let job = Job {
@@ -123,13 +123,13 @@ pub async fn export(request: Export) -> Result<Option<Exported>, BridgeError> {
         .map_err(|error| failed("Couldn't start the export", error))?;
     let outcome = finished.await;
     running().remove(&source);
-    match outcome.map_err(|_| BridgeError::new("The export stopped unexpectedly"))? {
+    match outcome.map_err(|_| CommandError::new("The export stopped unexpectedly"))? {
         Ok(Outcome::Finished) => Ok(Some(Exported {
             folder: folder.to_string_lossy().into_owned(),
             path: destination.to_string_lossy().into_owned(),
         })),
         Ok(Outcome::Cancelled) => Ok(None),
-        Err(error) => Err(BridgeError::new(format!(
+        Err(error) => Err(CommandError::new(format!(
             "Couldn't export the clip: {error:#}"
         ))),
     }
@@ -140,7 +140,7 @@ pub fn scratch() -> PathBuf {
     std::env::temp_dir().join("Kadar uploads")
 }
 
-pub fn cancel(request: Cancel) -> Result<(), BridgeError> {
+pub fn cancel(request: Cancel) -> Result<(), CommandError> {
     if let Some(cancel) = running().get(&clip_path(&request.path)?) {
         cancel.store(true, Ordering::Relaxed);
     }
@@ -151,8 +151,8 @@ fn running() -> MutexGuard<'static, HashMap<PathBuf, Arc<AtomicBool>>> {
     RUNNING.lock().expect("exports lock")
 }
 
-fn segments(spans: &[Span]) -> Result<Vec<Segment>, BridgeError> {
-    let unusable = || BridgeError::new("That edit can't be exported");
+fn segments(spans: &[Span]) -> Result<Vec<Segment>, CommandError> {
+    let unusable = || CommandError::new("That edit can't be exported");
     let mut next = Duration::ZERO;
     let segments = spans
         .iter()

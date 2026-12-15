@@ -41,7 +41,7 @@ pub struct Waveforms {
     tracks: Vec<Vec<u8>>,
 }
 
-pub async fn filmstrip(request: Preview) -> Result<Filmstrip, BridgeError> {
+pub async fn filmstrip(request: Preview) -> Result<Filmstrip, CommandError> {
     let clip = clip_path(&request.path)?;
     blocking(move || {
         let probe = probe::read(&clip).map_err(|error| failed("Couldn't read the clip", error))?;
@@ -59,7 +59,7 @@ pub async fn filmstrip(request: Preview) -> Result<Filmstrip, BridgeError> {
 }
 
 /// Fewer, sharper frames than the filmstrip, for skimming a clip from the library.
-pub async fn scrubber(request: Preview) -> Result<Filmstrip, BridgeError> {
+pub async fn scrubber(request: Preview) -> Result<Filmstrip, CommandError> {
     let clip = clip_path(&request.path)?;
     blocking(move || {
         let probe = probe::read(&clip).map_err(|error| failed("Couldn't read the clip", error))?;
@@ -73,7 +73,7 @@ pub async fn scrubber(request: Preview) -> Result<Filmstrip, BridgeError> {
     .await
 }
 
-fn sprite(clip: &Path, kind: &str, height: u32, every: f64) -> Result<Filmstrip, BridgeError> {
+fn sprite(clip: &Path, kind: &str, height: u32, every: f64) -> Result<Filmstrip, CommandError> {
     let image = sidecar::path(clip, &format!("{kind}.jpg"));
     let notes = sidecar::path(clip, &format!("{kind}.json"));
     if fresh(clip, &notes)
@@ -84,7 +84,7 @@ fn sprite(clip: &Path, kind: &str, height: u32, every: f64) -> Result<Filmstrip,
         return Ok(filmstrip);
     }
     let strip = preview::filmstrip(clip, height, Duration::from_secs_f64(every))
-        .map_err(|error| BridgeError::new(format!("Couldn't make the filmstrip: {error:#}")))?;
+        .map_err(|error| CommandError::new(format!("Couldn't make the filmstrip: {error:#}")))?;
     let filmstrip = Filmstrip {
         image: image.to_string_lossy().into_owned(),
         frames: strip.frames,
@@ -100,7 +100,7 @@ fn sprite(clip: &Path, kind: &str, height: u32, every: f64) -> Result<Filmstrip,
     Ok(filmstrip)
 }
 
-pub async fn waveforms(request: Preview) -> Result<Waveforms, BridgeError> {
+pub async fn waveforms(request: Preview) -> Result<Waveforms, CommandError> {
     let clip = clip_path(&request.path)?;
     blocking(move || {
         let peaks = sidecar::path(&clip, "peaks");
@@ -113,7 +113,7 @@ pub async fn waveforms(request: Preview) -> Result<Waveforms, BridgeError> {
             });
         }
         let tracks = preview::waveforms(&clip, PEAKS_PER_SECOND)
-            .map_err(|error| BridgeError::new(format!("Couldn't read the audio: {error:#}")))?;
+            .map_err(|error| CommandError::new(format!("Couldn't read the audio: {error:#}")))?;
         store(&peaks, &encode(&tracks))?;
         Ok(Waveforms {
             per_second: PEAKS_PER_SECOND,
@@ -125,30 +125,30 @@ pub async fn waveforms(request: Preview) -> Result<Waveforms, BridgeError> {
 
 /// Makes a thumbnail for a clip that has none, such as one brought over from
 /// Medal without its own, and says where it is.
-pub async fn thumbnail(request: Preview) -> Result<String, BridgeError> {
+pub async fn thumbnail(request: Preview) -> Result<String, CommandError> {
     let clip = clip_path(&request.path)?;
     blocking(move || make_thumbnail(&clip).map(|path| path.to_string_lossy().into_owned())).await
 }
 
 /// A thumbnail from a frame near the clip's start: a filmstrip one frame long.
-pub fn make_thumbnail(clip: &Path) -> Result<PathBuf, BridgeError> {
+pub fn make_thumbnail(clip: &Path) -> Result<PathBuf, CommandError> {
     if let Some(existing) = sidecar::thumbnail(clip) {
         return Ok(existing);
     }
     let strip = preview::filmstrip(clip, THUMBNAIL_HEIGHT, Duration::from_secs(24 * 60 * 60))
-        .map_err(|error| BridgeError::new(format!("Couldn't make a thumbnail: {error:#}")))?;
+        .map_err(|error| CommandError::new(format!("Couldn't make a thumbnail: {error:#}")))?;
     let path = sidecar::path(clip, "jpg");
     store(&path, &strip.jpeg)?;
     Ok(path)
 }
 
 async fn blocking<T: Send + 'static>(
-    work: impl FnOnce() -> Result<T, BridgeError> + Send + 'static,
-) -> Result<T, BridgeError> {
+    work: impl FnOnce() -> Result<T, CommandError> + Send + 'static,
+) -> Result<T, CommandError> {
     sabine::async_runtime()
         .spawn_blocking(work)
         .await
-        .map_err(|_| BridgeError::new("The preview stopped unexpectedly"))?
+        .map_err(|_| CommandError::new("The preview stopped unexpectedly"))?
 }
 
 fn fresh(clip: &Path, cached: &Path) -> bool {
@@ -156,7 +156,7 @@ fn fresh(clip: &Path, cached: &Path) -> bool {
     matches!((modified(clip), modified(cached)), (Ok(clip), Ok(cached)) if cached >= clip)
 }
 
-fn store(path: &Path, bytes: &[u8]) -> Result<(), BridgeError> {
+fn store(path: &Path, bytes: &[u8]) -> Result<(), CommandError> {
     fs::create_dir_all(path.parent().expect("sidecars live in a folder"))
         .and_then(|()| fs::write(path, bytes))
         .map_err(|error| failed("Couldn't keep the preview", error))

@@ -53,8 +53,8 @@ impl Remote {
 /// `download` writing the video.
 pub fn keep(
     remote: &Remote,
-    download: impl FnOnce(&mut File) -> Result<(), BridgeError>,
-) -> Result<Clip, BridgeError> {
+    download: impl FnOnce(&mut File) -> Result<(), CommandError>,
+) -> Result<Clip, CommandError> {
     let path = unique(&folder()?, &file_name(&remote.title));
     let partial = path.with_extension("part");
     let saved = File::create(&partial)

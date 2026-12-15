@@ -7,7 +7,7 @@ mod recording;
 use std::{sync::OnceLock, time::Duration};
 
 use kadar_recorder::Recorder;
-use sabine::{BridgeEvent, BridgeEventEmitter, prelude::*};
+use sabine::{AppEvent, BridgeEventEmitter, prelude::*};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tokio::sync::Mutex;
@@ -27,8 +27,8 @@ pub use recording::{
 
 const OVERLAY_DELAY: Duration = Duration::from_secs(3);
 
-pub const STATE: BridgeEvent<ClipperState> = BridgeEvent::new("clipper.state");
-pub const SAVED: BridgeEvent<Clip> = BridgeEvent::new("clipper.saved");
+pub const STATE: AppEvent<ClipperState> = AppEvent::new("clipper.state");
+pub const SAVED: AppEvent<Clip> = AppEvent::new("clipper.saved");
 
 #[derive(Clone, Serialize, Type)]
 pub struct ClipperState {
@@ -148,31 +148,31 @@ pub fn pause_in_background(paused: bool) {
     sabine::async_runtime().spawn(async move { set_paused(Pause { paused }).await });
 }
 
-pub async fn state(_: Request) -> Result<ClipperState, BridgeError> {
+pub async fn state(_: Request) -> Result<ClipperState, CommandError> {
     let clipper = clipper();
     Ok(clipper.state(&*clipper.inner.lock().await))
 }
 
-pub async fn save(_: Request) -> Result<Clip, BridgeError> {
+pub async fn save(_: Request) -> Result<Clip, CommandError> {
     clipper().save(false).await
 }
 
-pub async fn set_paused(request: Pause) -> Result<ClipperState, BridgeError> {
+pub async fn set_paused(request: Pause) -> Result<ClipperState, CommandError> {
     let clipper = clipper();
     let mut inner = clipper.inner.lock().await;
     inner.paused = request.paused;
     clipper
         .reconcile(&mut inner)
         .await
-        .map_err(BridgeError::new)?;
+        .map_err(CommandError::new)?;
     Ok(clipper.state(&inner))
 }
 
-pub async fn configure(next: settings::Settings) -> Result<settings::Settings, BridgeError> {
+pub async fn configure(next: settings::Settings) -> Result<settings::Settings, CommandError> {
     let previous = settings::current();
     settings::store(next.clone())?;
     if !previous.records_like(&next) {
-        clipper().refresh().await.map_err(BridgeError::new)?;
+        clipper().refresh().await.map_err(CommandError::new)?;
     }
     if previous.storage_limit != next.storage_limit {
         prune_in_background();
@@ -180,13 +180,13 @@ pub async fn configure(next: settings::Settings) -> Result<settings::Settings, B
     Ok(next)
 }
 
-pub fn settings(_: Request) -> Result<settings::Settings, BridgeError> {
+pub fn settings(_: Request) -> Result<settings::Settings, CommandError> {
     Ok(settings::current())
 }
 
-pub async fn retry(_: Request) -> Result<ClipperState, BridgeError> {
+pub async fn retry(_: Request) -> Result<ClipperState, CommandError> {
     let clipper = clipper();
-    clipper.refresh().await.map_err(BridgeError::new)?;
+    clipper.refresh().await.map_err(CommandError::new)?;
     Ok(clipper.state(&*clipper.inner.lock().await))
 }
 
@@ -197,14 +197,14 @@ impl Clipper {
         self.reconcile(&mut inner).await
     }
 
-    async fn save(&self, from_shortcut: bool) -> Result<Clip, BridgeError> {
+    async fn save(&self, from_shortcut: bool) -> Result<Clip, CommandError> {
         let inner = self.inner.lock().await;
         let recorder = inner
             .recorder
             .as_ref()
-            .ok_or_else(|| BridgeError::new("Kadar isn't recording right now"))?;
+            .ok_or_else(|| CommandError::new("Kadar isn't recording right now"))?;
         if !inner.seen {
-            return Err(BridgeError::new(match inner.game() {
+            return Err(CommandError::new(match inner.game() {
                 Some(game) => format!("Kadar hasn't seen {} on screen yet", game.name),
                 None => "Kadar hasn't captured anything yet".into(),
             }));
@@ -218,7 +218,7 @@ impl Clipper {
         let path = recorder
             .save()
             .await
-            .map_err(|error| BridgeError::new(format!("{error:#}")))?;
+            .map_err(|error| CommandError::new(format!("{error:#}")))?;
         library::tag(&path, inner.game().cloned(), false)?;
         let clip = library::info(&path)?;
         self.events.send(&SAVED, &clip);

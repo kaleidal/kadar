@@ -24,9 +24,9 @@ pub struct Failure {
     pub message: String,
 }
 
-impl From<Failure> for BridgeError {
+impl From<Failure> for CommandError {
     fn from(failure: Failure) -> Self {
-        BridgeError::new(failure.message)
+        CommandError::new(failure.message)
     }
 }
 

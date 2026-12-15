@@ -63,12 +63,12 @@ fn part(
     upload: &Upload,
     index: usize,
     progress: &Progress,
-) -> Result<Part, BridgeError> {
+) -> Result<Part, CommandError> {
     let offset = index as u64 * upload.part_size;
     let length = upload.part_size.min(progress.total - offset);
     let mut file = File::open(path)
         .and_then(|mut file| file.seek(SeekFrom::Start(offset)).map(|_| file))
-        .map_err(|error| BridgeError::new(format!("Couldn't read the clip: {error}")))?;
+        .map_err(|error| CommandError::new(format!("Couldn't read the clip: {error}")))?;
     let mut body = Counted {
         inner: (&mut file).take(length),
         progress,
@@ -83,14 +83,14 @@ fn part(
         .headers()
         .get("etag")
         .and_then(|etag| etag.to_str().ok())
-        .ok_or_else(|| BridgeError::new("The upload wasn't acknowledged"))?;
+        .ok_or_else(|| CommandError::new("The upload wasn't acknowledged"))?;
     Ok(Part {
         part_number: index + 1,
         etag: etag.to_owned(),
     })
 }
 
-pub fn send(path: &Path, upload: &Upload, progress: &Progress) -> Result<Vec<Part>, BridgeError> {
+pub fn send(path: &Path, upload: &Upload, progress: &Progress) -> Result<Vec<Part>, CommandError> {
     let next = AtomicUsize::new(0);
     let failed = AtomicBool::new(false);
     let parts = Mutex::new(Vec::with_capacity(upload.parts.len()));
