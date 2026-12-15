@@ -3,7 +3,7 @@ name: Publish to Schelf
 on:
   push:
     branches: [main]
-    paths: [Sabine.toml]
+    paths: [App.toml]
   workflow_dispatch:
 
 permissions:
@@ -28,7 +28,7 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = workflow_dispatch ]; then
             echo changed=true >> "$GITHUB_OUTPUT"
-          elif git diff HEAD^ HEAD -- Sabine.toml | grep -q '^[-+]version'; then
+          elif git diff HEAD^ HEAD -- App.toml | grep -q '^[-+]version'; then
             echo changed=true >> "$GITHUB_OUTPUT"
           else
             echo changed=false >> "$GITHUB_OUTPUT"
@@ -37,9 +37,9 @@ jobs:
   build:
     needs: version
     if: needs.version.outputs.changed == 'true'
-    uses: Lantharos/Sabine/.github/workflows/release-app.yml@v0.122
+    uses: Lantharos/Sabine/.github/workflows/release-app.yml@v0.126
     with:
-      sabine_version: v0.122
+      sabine_version: v0.126
       platforms: linux-x86_64 windows-x86_64
       linux_packages: libpipewire-0.3-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
       accept_wix_eula: true
@@ -57,7 +57,7 @@ jobs:
           merge-multiple: true
       - id: notes
         run: |
-          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Sabine.toml)
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' App.toml)
           {
             echo 'text<<NOTES'
             awk -v heading="# Kadar $version" '$0 == heading { inside = 1; next } /^# / { inside = 0 } inside' CHANGELOG.md
