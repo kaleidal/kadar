@@ -1,3 +1,9 @@
+# Kadar 0.2.4
+
+- Kadar runs on Sabine 0.126.
+- Fix Kadar sometimes opening to an empty, black window on Linux until you moved the pointer over it.
+- Kadar stays open when the desktop restarts on Linux.
+
 # Kadar 0.2.3
 
 - Kadar runs on Sabine 0.122.
