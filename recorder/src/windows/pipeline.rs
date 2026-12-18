@@ -98,7 +98,10 @@ impl Pipeline {
         &self.gpu.context
     }
 
-    /// Window capture stands aside while the game is captured from inside.
+    pub fn hooked(&self) -> bool {
+        self.hooked
+    }
+
     pub fn set_hooked(&mut self, hooked: bool) {
         self.hooked = hooked;
     }

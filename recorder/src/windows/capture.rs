@@ -31,13 +31,23 @@ const FORMAT: DirectXPixelFormat = DirectXPixelFormat::B8G8R8A8UIntNormalized;
 const BUFFERS: i32 = 2;
 
 pub struct Capture {
+    stream: Option<Stream>,
+    item: GraphicsCaptureItem,
+    device: Agile<IDirect3DDevice>,
+    pub pipeline: Arc<Mutex<Pipeline>>,
+    pub clock: Clock,
+    pub report: Report,
+    borderless: bool,
+}
+
+struct Stream {
     session: GraphicsCaptureSession,
     pool: Direct3D11CaptureFramePool,
-    _item: GraphicsCaptureItem,
+    active: Arc<Mutex<Option<SizeInt32>>>,
 }
 
 impl Capture {
-    pub fn start(
+    pub fn new(
         window: Option<isize>,
         device: IDirect3DDevice,
         pipeline: Arc<Mutex<Pipeline>>,
@@ -52,24 +62,66 @@ impl Capture {
                     .CreateForMonitor(MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY))
             }?,
         };
-        let size = item.Size()?;
-        let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(&device, FORMAT, BUFFERS, size)?;
-        let session = pool.CreateCaptureSession(&item)?;
+        let closed = report.clone();
+        item.Closed(
+            &TypedEventHandler::<GraphicsCaptureItem, IInspectable>::new(move |_, _| {
+                closed.finish();
+                Ok(())
+            }),
+        )?;
+        let borderless =
+            GraphicsCaptureAccess::RequestAccessAsync(GraphicsCaptureAccessKind::Borderless)
+                .and_then(|request| request.join())
+                .is_ok();
+        Ok(Self {
+            stream: None,
+            item,
+            device: Agile(device),
+            pipeline,
+            clock,
+            report,
+            borderless,
+        })
+    }
+
+    pub fn enable(&mut self, enabled: bool) -> Result<()> {
+        if !enabled {
+            self.stream = None;
+        } else if self.stream.is_none() {
+            self.stream = Some(self.open()?);
+        }
+        Ok(())
+    }
+
+    fn open(&self) -> Result<Stream> {
+        let size = self.item.Size()?;
+        let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(
+            self.device.get(),
+            FORMAT,
+            BUFFERS,
+            size,
+        )?;
+        let session = pool.CreateCaptureSession(&self.item)?;
         session.SetIsCursorCaptureEnabled(true)?;
-        if GraphicsCaptureAccess::RequestAccessAsync(GraphicsCaptureAccessKind::Borderless)
-            .and_then(|request| request.join())
-            .is_ok()
-        {
+        if self.borderless {
             let _ = session.SetIsBorderRequired(false);
         }
-        let current = Mutex::new(size);
-        let device = Agile(device);
+        let active = Arc::new(Mutex::new(Some(size)));
+
+        let device = Agile(self.device.get().clone());
         pool.FrameArrived(
             &TypedEventHandler::<Direct3D11CaptureFramePool, IInspectable>::new({
-                let report = report.clone();
+                let report = self.report.clone();
+                let pipeline = self.pipeline.clone();
+                let clock = self.clock;
+                let active = active.clone();
                 move |pool, _| {
+                    let mut running = active.lock().expect("capture state is poisoned");
+                    let Some(current) = running.as_mut() else {
+                        return Ok(());
+                    };
                     let pool = pool.ok()?;
-                    let result = arrived(pool, device.get(), &current, &pipeline, clock);
+                    let result = arrived(pool, device.get(), current, &pipeline, clock);
                     if let Err(error) = result {
                         report.fail(error);
                     }
@@ -77,23 +129,18 @@ impl Capture {
                 }
             }),
         )?;
-        item.Closed(
-            &TypedEventHandler::<GraphicsCaptureItem, IInspectable>::new(move |_, _| {
-                report.finish();
-                Ok(())
-            }),
-        )?;
         session.StartCapture()?;
-        Ok(Self {
+        Ok(Stream {
             session,
             pool,
-            _item: item,
+            active,
         })
     }
 }
 
-impl Drop for Capture {
+impl Drop for Stream {
     fn drop(&mut self) {
+        *self.active.lock().expect("capture state is poisoned") = None;
         let _ = self.session.Close();
         let _ = self.pool.Close();
     }
@@ -102,13 +149,12 @@ impl Drop for Capture {
 fn arrived(
     pool: &Direct3D11CaptureFramePool,
     device: &IDirect3DDevice,
-    current: &Mutex<SizeInt32>,
+    size: &mut SizeInt32,
     pipeline: &Mutex<Pipeline>,
     clock: Clock,
 ) -> Result<()> {
     let frame = pool.TryGetNextFrame()?;
     let content = frame.ContentSize()?;
-    let mut size = current.lock().expect("capture size is poisoned");
     if content != *size {
         *size = content;
         return Ok(pool.Recreate(device, FORMAT, BUFFERS, content)?);

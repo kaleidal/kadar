@@ -9,6 +9,7 @@ use std::{
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
+        mpsc::Sender,
     },
     thread::{self, JoinHandle},
     time::{Duration, Instant},
@@ -38,7 +39,6 @@ enum State {
     Waiting(Instant),
     Hooking(Hook, Instant),
     Capturing(Hook, Frames),
-    Failed,
 }
 
 enum Ready {
@@ -54,6 +54,7 @@ struct Game {
     pipeline: Arc<Mutex<Pipeline>>,
     clock: Clock,
     memory: bool,
+    wake: Sender<()>,
 }
 
 unsafe impl Send for Game {}
@@ -65,6 +66,7 @@ impl GameCapture {
         pipeline: Arc<Mutex<Pipeline>>,
         clock: Clock,
         framerate: u32,
+        wake: Sender<()>,
     ) -> Result<Self> {
         let stop = Arc::new(AtomicBool::new(false));
         let game = Game {
@@ -74,6 +76,7 @@ impl GameCapture {
             pipeline,
             clock,
             memory: false,
+            wake,
         };
         let thread = thread::Builder::new().name("kadar-game".into()).spawn({
             let stop = stop.clone();
@@ -102,14 +105,26 @@ impl Game {
         while !stop.load(Ordering::Relaxed) {
             deadline = (deadline + self.interval).max(Instant::now());
             thread::sleep(deadline.saturating_duration_since(Instant::now()));
-            state = self.advance(state).unwrap_or_else(|error| {
-                eprintln!("Game capture stopped, using window capture: {error:#}");
-                self.pipeline().set_hooked(false);
-                State::Failed
-            });
+            let capturing = matches!(state, State::Capturing(..));
+            state = match self.advance(state) {
+                Ok(next) => next,
+                Err(error) => {
+                    eprintln!("Game capture stopped, using window capture: {error:#}");
+                    self.set_hooked(&mut self.pipeline(), false);
+                    return;
+                }
+            };
+            if capturing && !matches!(state, State::Capturing(..)) {
+                self.set_hooked(&mut self.pipeline(), false);
+            }
         }
-        drop(state);
-        self.pipeline().set_hooked(false);
+    }
+
+    fn set_hooked(&self, pipeline: &mut Pipeline, hooked: bool) {
+        if pipeline.hooked() != hooked {
+            pipeline.set_hooked(hooked);
+            let _ = self.wake.send(());
+        }
     }
 
     fn advance(&mut self, state: State) -> Result<State> {
@@ -175,7 +190,6 @@ impl Game {
 
     fn capture(&self, hook: Hook, frames: Frames) -> Result<State> {
         let mut pipeline = self.pipeline();
-        pipeline.set_hooked(true);
         let mutexes = hook.mutexes().expect("a capturing hook is attached");
         if frames.update(pipeline.context(), mutexes)? {
             let drawn = Drawn {
@@ -185,6 +199,7 @@ impl Game {
                 linear: frames.linear,
             };
             pipeline.game_frame(drawn, self.clock.elapsed())?;
+            self.set_hooked(&mut pipeline, true);
         }
         drop(pipeline);
         Ok(State::Capturing(hook, frames))

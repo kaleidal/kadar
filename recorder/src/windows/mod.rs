@@ -1,5 +1,4 @@
 mod audio;
-mod blind;
 mod capture;
 mod clock;
 mod game;
@@ -7,6 +6,7 @@ mod gpu;
 mod list;
 mod pipeline;
 mod repeat;
+mod window;
 
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -19,13 +19,12 @@ use crate::{
     settings::Settings,
 };
 use audio::{Audio, Input};
-use blind::Blind;
 use capture::Capture;
 use clock::Clock;
-use game::GameCapture;
 use gpu::Gpu;
 use pipeline::Pipeline;
 use repeat::Repeater;
+use window::Window;
 
 pub use list::windows;
 
@@ -80,10 +79,13 @@ fn join_apartment() -> Result<()> {
         .map_err(Into::into)
 }
 
+enum Video {
+    Window { _window: Window },
+    Monitor { _capture: Capture },
+}
+
 struct Sources {
-    _game: Option<GameCapture>,
-    _blind: Option<Blind>,
-    _capture: Capture,
+    _video: Video,
     _repeater: Repeater,
     _audio: Audio,
 }
@@ -136,19 +138,24 @@ impl Session {
         let repeater =
             Repeater::start(pipeline.clone(), clock, settings.framerate, report.clone())?;
         let (blind, blinded) = watch::channel(false);
+        let mut capture = Capture::new(settings.window, device, pipeline, clock, report.clone())?;
+        let video = match settings.window {
+            Some(handle) => Video::Window {
+                _window: Window::start(
+                    handle,
+                    capture,
+                    blind,
+                    settings.game_capture,
+                    settings.framerate,
+                )?,
+            },
+            None => {
+                capture.enable(true)?;
+                Video::Monitor { _capture: capture }
+            }
+        };
         let sources = Sources {
-            _game: settings
-                .window
-                .zip(settings.game_capture)
-                .map(|(window, files)| {
-                    GameCapture::start(files, window, pipeline.clone(), clock, settings.framerate)
-                })
-                .transpose()?,
-            _blind: settings
-                .window
-                .map(|window| Blind::start(window, pipeline.clone(), clock, blind))
-                .transpose()?,
-            _capture: Capture::start(settings.window, device, pipeline, clock, report.clone())?,
+            _video: video,
             _repeater: repeater,
             _audio: audio,
         };
