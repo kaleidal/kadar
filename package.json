@@ -4,21 +4,21 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "svelte-check --tsgo --tsconfig ./tsconfig.json && vite build",
-    "check": "svelte-check --tsgo --tsconfig ./tsconfig.json"
+    "build": "svelte-check --tsconfig ./tsconfig.json && vite build",
+    "check": "svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
     "@lantharos/sabine": "github:Lantharos/Sabine#v0.127"
   },
   "devDependencies": {
     "@iconify-json/solar": "^1.2.18",
+    "@sveltejs/ts-content-mapper": "^0.2.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tailwindcss/vite": "^4.3.5",
-    "@typescript/native": "npm:typescript@7",
     "svelte": "^5.61.1",
     "svelte-check": "^4.8.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "~6",
+    "typescript": "^7.1.2",
     "unplugin-icons": "^24.0.1",
     "vite": "^8.4.4"
   }

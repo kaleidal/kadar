@@ -8,5 +8,6 @@
     "noEmit": true,
     "types": ["vite/client", "unplugin-icons/types/svelte"]
   },
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper", "include": ["ui/src/**/*"] }],
   "include": ["ui/src"]
 }

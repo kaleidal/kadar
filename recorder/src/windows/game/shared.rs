@@ -35,7 +35,7 @@ impl Mapping {
         let view = unsafe { MapViewOfFile(*handle, FILE_MAP_ALL_ACCESS, 0, 0, size) };
         if view.Value.is_null() {
             return Err(windows::core::Error::from_thread())
-                .with_context(|| format!("couldn't map {name}"));
+                .with_context(|| format!("couldn't map {}", name.to_string_lossy()));
         }
         Ok(Some(Self {
             view,

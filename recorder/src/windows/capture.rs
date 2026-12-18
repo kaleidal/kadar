@@ -165,7 +165,7 @@ fn arrived(
             .cast::<IDirect3DDxgiInterfaceAccess>()?
             .GetInterface()
     }?;
-    let pts = clock.since(frame.SystemRelativeTime()?.Duration);
+    let pts = clock.since(frame.SystemRelativeTime()?.duration);
     let mut pipeline = pipeline.lock().expect("capture pipeline is poisoned");
     pipeline.frame(&texture, dimensions(content), pts)
 }

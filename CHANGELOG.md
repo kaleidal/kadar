@@ -1,3 +1,7 @@
+# Kadar 0.2.6
+
+- Fix the mouse pointer disappearing while clipping fullscreen games on Windows.
+
 # Kadar 0.2.5
 
 - When Kadar doesn't find your game, pick its window from the recorder menu and Kadar clips that instead.
